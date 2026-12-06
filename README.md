@@ -293,7 +293,7 @@ cannot be reached); after logging in as the admin, `/status` shows the details.
 ```sh
 cd /opt/holiday-planner
 docker compose exec backup sh /backup.sh now
-# set IMAGE_TAG in .env to the new commit hash
+# set IMAGE_TAG in .env to the new commit hash (the CI run's summary on GitHub shows the line)
 docker compose pull --policy always web api && docker compose up -d --no-build
 ```
 
