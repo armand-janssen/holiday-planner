@@ -294,6 +294,33 @@ jobs:
             done
           done
 
+      # The hash to deploy, so nobody has to search the log for it. Only informative: never fails the job.
+      - name: Write the image tags to the run summary
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          {
+            echo "### Published images"
+            echo
+            echo "Deploy this version with, in the server's \`.env\`:"
+            echo
+            echo '```sh'
+            echo "IMAGE_TAG=$GITHUB_SHA"
+            echo '```'
+            echo
+            echo "| Image | Tag | Digest |"
+            echo "|---|---|---|"
+            for app in web api; do
+              image="${GITHUB_REPOSITORY#*/}-$app"
+              digest=$(docker image inspect -f '{{index .RepoDigests 0}}' "ghcr.io/$GITHUB_REPOSITORY-$app:$GITHUB_SHA" | cut -d@ -f2)
+              # Without the version id (listing failed) the link opens the image's page instead.
+              id=$(gh api "/users/$GITHUB_REPOSITORY_OWNER/packages/container/$image/versions?per_page=20" \
+                --jq "map(select(.metadata.container.tags | index(\"$GITHUB_SHA\")))[0].id // empty") || id=
+              echo "| [$image](https://github.com/users/$GITHUB_REPOSITORY_OWNER/packages/container/$image/$id) | \`$GITHUB_SHA\` | \`$digest\` |"
+            done
+          } >> "$GITHUB_STEP_SUMMARY"
+
       - name: Keep the last 5 versions of each image
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
