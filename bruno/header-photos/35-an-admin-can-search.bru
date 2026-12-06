@@ -1,0 +1,19 @@
+meta {
+  name: An admin can search
+  type: http
+  seq: 35
+}
+
+post {
+  url: {{apiUrl}}/trips/{{headerTripId}}/header-photo/search
+  body: json
+  auth: none
+}
+
+body:json {
+  {}
+}
+
+assert {
+  res.status: eq 200
+}

@@ -1,0 +1,22 @@
+meta {
+  name: The trip is in the writer's list, as writer
+  type: http
+  seq: 13
+}
+
+get {
+  url: {{apiUrl}}/trips
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("the trip, with the role writer", function () {
+    const trip = res.getBody().find((item) => item.id === bru.getVar("writerTripId"));
+    expect(trip.role).to.eql("writer");
+  });
+}

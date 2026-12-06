@@ -1,0 +1,22 @@
+meta {
+  name: A day of another stay is not a day of this one
+  type: http
+  seq: 22
+}
+
+put {
+  url: {{apiUrl}}/trips/{{daysTripId}}/pois/{{daysPoiB}}/day
+  body: json
+  auth: none
+}
+
+body:json {
+  {"day": "2026-07-11"}
+}
+
+assert {
+  res.status: eq 400
+  res.body.code: eq validation_failed
+  res.body.field: eq day
+  res.body.reason: eq outside_stay
+}

@@ -1,0 +1,25 @@
+meta {
+  name: The owner sees the links
+  type: http
+  seq: 25
+}
+
+get {
+  url: {{apiUrl}}/trips/{{sharingTripId}}/invites
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("two active links", function () {
+    expect(res.getBody().map((link) => link.state)).to.eql(["active", "active"]);
+  });
+}
+
+script:post-response {
+  bru.setVar("sharingLinkId", res.getBody()[0].id);
+}

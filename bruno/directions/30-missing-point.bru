@@ -1,0 +1,20 @@
+meta {
+  name: Directions without a point to go to
+  type: http
+  seq: 30
+}
+
+post {
+  url: {{apiUrl}}/routes/directions
+  body: json
+  auth: none
+}
+
+body:json {
+  { "from": { "lat": {{dirParkingLat}}, "lon": 7 }, "profile": "foot-walking" }
+}
+
+assert {
+  res.status: eq 400
+  res.body.code: eq invalid_coordinates
+}

@@ -1,0 +1,20 @@
+meta {
+  name: Searching header photos without a session
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{apiUrl}}/trips/1/header-photo/search
+  body: json
+  auth: none
+}
+
+body:json {
+  {}
+}
+
+assert {
+  res.status: eq 401
+  res.body.code: eq not_authenticated
+}

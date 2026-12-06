@@ -1,0 +1,23 @@
+meta {
+  name: The owner adds a later stay from 10 to 12 July
+  type: http
+  seq: 9
+}
+
+post {
+  url: {{apiUrl}}/trips/{{daysTripId}}/stays
+  body: json
+  auth: none
+}
+
+body:json {
+  {"type": "hotel", "place": {"name": "Hotel", "lat": 52.1, "lon": 5.1}, "arrivalDate": "2026-07-10", "departureDate": "2026-07-12"}
+}
+
+assert {
+  res.status: eq 201
+}
+
+script:post-response {
+  bru.setVar("daysLaterStayId", res.getBody().id);
+}

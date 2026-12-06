@@ -1,0 +1,23 @@
+meta {
+  name: The owner adds a POI at the stay
+  type: http
+  seq: 10
+}
+
+post {
+  url: {{apiUrl}}/trips/{{adminTripId}}/pois
+  body: json
+  auth: none
+}
+
+body:json {
+  {"place": {"name": "Rijksmuseum", "lat": 52.36, "lon": 4.8852, "osm": {"type": "W", "id": 29989787}}, "category": "museum", "source": "search", "stayId": "{{adminStayId}}"}
+}
+
+assert {
+  res.status: eq 201
+}
+
+script:post-response {
+  bru.setVar("adminPoiId", res.getBody().id);
+}

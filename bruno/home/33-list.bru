@@ -1,0 +1,21 @@
+meta {
+  name: The trip list gives home too
+  type: http
+  seq: 33
+}
+
+get {
+  url: {{apiUrl}}/trips
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("the one trip has its home", function () {
+    expect(res.getBody().map((trip) => trip.home)).to.eql([{ name: "-33.85680, 151.21530", lat: -33.8568, lon: 151.2153 }]);
+  });
+}

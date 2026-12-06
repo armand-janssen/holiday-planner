@@ -1,0 +1,21 @@
+meta {
+  name: A search in Dutch works: Photon is not asked for a language it does not have
+  type: http
+  seq: 8
+}
+
+get {
+  url: {{apiUrl}}/geocode/search?q=museumsi&lang=nl
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("the one place that matches", function () {
+    expect(res.getBody()).to.eql([{ name: "Museumsinsel", description: "10178 Berlin, Deutschland", lat: 52.5169, lon: 13.4019, osm: { type: "R", id: 2198573 } }]);
+  });
+}

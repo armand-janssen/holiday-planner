@@ -1,0 +1,23 @@
+meta {
+  name: The admin creates Kim, who will join with a link
+  type: http
+  seq: 8
+}
+
+post {
+  url: {{apiUrl}}/users
+  body: json
+  auth: none
+}
+
+body:json {
+  {"username": "members-kim-{{runId}}", "name": "Members Kim", "password": "kim-password-1"}
+}
+
+assert {
+  res.status: eq 201
+}
+
+script:post-response {
+  bru.setVar("mKimId", res.getBody().id);
+}

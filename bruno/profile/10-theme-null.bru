@@ -1,0 +1,22 @@
+meta {
+  name: No theme: a theme has no "follow the device"
+  type: http
+  seq: 10
+}
+
+put {
+  url: {{apiUrl}}/auth/me
+  body: json
+  auth: none
+}
+
+body:json {
+  { "theme": null }
+}
+
+assert {
+  res.status: eq 400
+  res.body.code: eq validation_failed
+  res.body.field: eq theme
+  res.body.reason: eq invalid
+}

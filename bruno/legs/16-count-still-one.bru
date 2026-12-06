@@ -1,0 +1,16 @@
+meta {
+  name: The repeated request came from the cache
+  type: http
+  seq: 16
+}
+
+get {
+  url: {{fakeUrl}}/control/requests
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+  res.body.ors: eq 1
+}

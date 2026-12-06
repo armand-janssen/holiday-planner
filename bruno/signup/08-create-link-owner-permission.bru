@@ -1,0 +1,22 @@
+meta {
+  name: A link for any other permission is refused
+  type: http
+  seq: 8
+}
+
+post {
+  url: {{apiUrl}}/trips/{{signupTripId}}/invites
+  body: json
+  auth: none
+}
+
+body:json {
+  {"permission": "owner"}
+}
+
+assert {
+  res.status: eq 400
+  res.body.code: eq validation_failed
+  res.body.field: eq permission
+  res.body.reason: eq invalid
+}

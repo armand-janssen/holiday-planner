@@ -1,0 +1,19 @@
+meta {
+  name: A change may make a stay arrive on the day another departs
+  type: http
+  seq: 38
+}
+
+put {
+  url: {{apiUrl}}/trips/{{staysTripId}}/stays/{{lastStayId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  { "type": "bnb", "place": { "name": "B&B Laatst", "lat": 50.8514, "lon": 5.691 }, "arrivalDate": "2026-07-12", "departureDate": "2026-07-17" }
+}
+
+assert {
+  res.status: eq 200
+}

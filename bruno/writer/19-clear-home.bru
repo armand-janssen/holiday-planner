@@ -1,0 +1,19 @@
+meta {
+  name: A writer removes home
+  type: http
+  seq: 19
+}
+
+delete {
+  url: {{apiUrl}}/trips/{{writerTripId}}/home
+  body: json
+  auth: none
+}
+
+body:json {
+  {}
+}
+
+assert {
+  res.status: eq 204
+}

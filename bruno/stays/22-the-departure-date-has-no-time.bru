@@ -1,0 +1,22 @@
+meta {
+  name: The departure date has no time
+  type: http
+  seq: 22
+}
+
+post {
+  url: {{apiUrl}}/trips/{{staysTripId}}/stays
+  body: json
+  auth: none
+}
+
+body:json {
+  { "type": "camping", "place": { "name": "De Berk", "lat": 52.36, "lon": 4.8852 }, "arrivalDate": "2026-07-08", "departureDate": "2026-07-12T10:00:00Z" }
+}
+
+assert {
+  res.status: eq 400
+  res.body.code: eq validation_failed
+  res.body.field: eq departureDate
+  res.body.reason: eq invalid
+}

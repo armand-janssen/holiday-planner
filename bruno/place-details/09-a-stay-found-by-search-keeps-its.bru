@@ -1,0 +1,29 @@
+meta {
+  name: A stay found by search keeps its OpenStreetMap object
+  type: http
+  seq: 9
+}
+
+post {
+  url: {{apiUrl}}/trips/{{detailsTripId}}/stays
+  body: json
+  auth: none
+}
+
+body:json {
+  {"type": "camping", "place": {"name": "Camping De Berk", "lat": 52.36, "lon": 4.9, "osm": {"type": "N", "id": 1000000001}}, "arrivalDate": "2026-07-05", "departureDate": "2026-07-08"}
+}
+
+assert {
+  res.status: eq 201
+}
+
+tests {
+  test("the place with its object", function () {
+    expect(res.getBody().place).to.eql({"name": "Camping De Berk", "lat": 52.36, "lon": 4.9, "osm": {"type": "N", "id": 1000000001}});
+  });
+}
+
+script:post-response {
+  bru.setVar("detailsStayId", res.getBody().id);
+}

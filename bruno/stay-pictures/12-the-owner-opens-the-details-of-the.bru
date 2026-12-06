@@ -1,0 +1,21 @@
+meta {
+  name: The owner opens the details of the stay at the Rijksmuseum, which stores its picture
+  type: http
+  seq: 12
+}
+
+get {
+  url: {{apiUrl}}/trips/{{pictureTripId}}/stays/{{picturePlaceStayId}}/details?lang=en
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("the place has a picture", function () {
+    expect(res.getBody().picture).to.not.equal(null);
+  });
+}

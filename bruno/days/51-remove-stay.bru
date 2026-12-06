@@ -1,0 +1,19 @@
+meta {
+  name: The owner removes the stay
+  type: http
+  seq: 51
+}
+
+delete {
+  url: {{apiUrl}}/trips/{{daysTripId}}/stays/{{daysStayId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {}
+}
+
+assert {
+  res.status: eq 204
+}

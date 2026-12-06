@@ -1,0 +1,20 @@
+meta {
+  name: A sign-up that is not JSON is refused
+  type: http
+  seq: 16
+}
+
+post {
+  url: {{apiUrl}}/invites/{{signupReaderToken}}/accept
+  body: text
+  auth: none
+}
+
+body:text {
+  username=x
+}
+
+assert {
+  res.status: eq 415
+  res.body.code: eq unsupported_media_type
+}

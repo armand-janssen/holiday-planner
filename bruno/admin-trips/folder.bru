@@ -1,0 +1,12 @@
+meta {
+  name: An admin manages someone else's trip as its owner
+  seq: 19
+}
+
+docs {
+  An owner makes a trip with home, a stay, a POI and a reader link. A second admin, made in this
+  folder so the shared admin's trips stay as they are, sees it only in the list of all trips,
+  accepts the link without becoming a member, and walks every trip-scoped endpoint: everything
+  the owner may do is allowed. After the admin flag is removed the trip is gone for them. Finally
+  the shared admin deletes the trip.
+}

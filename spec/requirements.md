@@ -1,0 +1,677 @@
+# Holiday Planner – Requirements
+
+## 1. Overview
+
+A private (non-commercial) web app for planning holidays. The user creates a trip
+from a start location to one or more stays (camping/hotel/b&b), adds points of interest (POIs),
+plans them per day, and sees distances and travel times by car, bike and on foot on a map.
+
+It is a multi-user app in which a household (and occasionally a friend) plans holidays together.
+There are several holiday scenarios. Examples:
+- Weekend trips: Berlin (journey by train is not planned in the app; the trip starts at the stay)
+- City trips: Strasbourg by car
+- Long holiday by car / caravan / camper where multiple stay locations are visited: a tour in Sweden
+
+The app is used for planning at home and during the holiday itself, mostly on a phone (iOS).
+
+## 2. Goal
+A user should be able to plan their trip by creating stays (hotel, camping etc.) and
+points of interest (museum, other city, village, winery etc.), and by assigning POIs to days.
+
+## 3. Scope
+
+### 3.1 In scope (v1)
+- Create and manage trips with an optional home location and an ordered list of stays
+- Travel mode per trip: car, caravan or camper
+- Add POIs manually (search, click on map, paste coordinates)
+- Place details from OpenStreetMap and Wikidata (description, website, opening hours) for places found by search
+- Calculate distance and travel time between places on location (car, bike, foot)
+- Reachability areas (isochrones) around a stay
+- Day planning: assign POIs to specific days
+- Show trip, stays, POIs and routes on a map
+- Send a location to Google Maps on the phone for navigation
+- User accounts / multi-user, with invitation links
+- Multi-language UI (Dutch and English), light and dark mode, holiday themes
+
+### 3.2 Out of scope (v1)
+- Train travel and public transport (routing and travel times)
+- Automatic POI suggestions (planned for later, see section 11)
+- Bookings, payments, weather
+- Offline use (see section 11)
+- Mobile app (responsive web only)
+
+## 4. Functional requirements
+
+### 4.1 Trips
+- FR-01: The user can create, edit and delete a trip (name, start date, end date).
+  Choosing a start date sets an empty or earlier end date to the start date, so the end
+  date's calendar opens in that month; a later end date is left alone. The end date field
+  does not offer dates before the start date.
+- FR-02: Each trip has an optional home location, set per trip. Without a home location
+  the trip starts at the first stay (e.g. when travelling there by train) and no
+  home legs are calculated.
+- FR-03: A trip contains stays, ordered by arrival date. A new trip starts without stays.
+- FR-04: A stay has a type (camping, hotel, b&b, other), a location, arrival date and departure date.
+- FR-05: The user can add, edit and remove stays. The order follows the arrival dates;
+  there is no separate manual reorder.
+- FR-07: Stays must fall within the trip's start and end date and may not overlap
+  (a stay may start on the day the previous one ends). Gaps between stays are allowed.
+  The arrival and departure fields only offer dates within the trip: a stay needs a night,
+  so the arrival up to the day before the trip's end, and the departure only dates after
+  the arrival. A new stay starts with its arrival on the departure date of the trip's last
+  stay, else on the trip's start date; it starts without an arrival when that leaves no
+  night before the trip's end. Choosing an arrival sets an empty or earlier departure to
+  the day after, but never beyond the trip's end; a later departure is left alone. A date
+  typed outside these limits is still sent, and the API's check above gives the message.
+- FR-06: Each trip has a travel mode for the legs between home and stays: car, caravan or camper.
+  Caravan and camper use the car route; the travel time is multiplied by a fixed factor
+  (configurable, defaults: caravan 1.3, camper 1.15). The distance is unchanged.
+
+### 4.2 Points of interest
+- FR-10: The user can add a POI to a trip by:
+  - a) searching by name or address (autocomplete)
+  - b) clicking a location on the map
+  - c) pasting coordinates (e.g. "52.3600, 4.8852")
+- FR-11: A POI has a name, category (museum, parking, restaurant, viewpoint, shop, other),
+  coordinates, optional url and optional notes.
+- FR-12: A POI belongs to a trip and can be assigned to a stay.
+- FR-13: The user can edit, move (drag marker) and delete a POI.
+- FR-14: When placing a POI by map click, the app suggests an address (reverse geocoding).
+- FR-15: A stay or POI whose place is chosen from the search keeps the reference to the
+  OpenStreetMap object it was found as (node, way or relation, and its id). A place made by a
+  map click, by pasted coordinates or by dragging its marker has none; moving a place that way
+  removes the reference. Places saved without one keep working.
+- FR-16: The page of a stay and of a POI with such a reference shows a place card with what
+  OpenStreetMap and Wikidata know about it: a short description (in the user's language when
+  there is one, else English), the website and the opening hours as OpenStreetMap writes them,
+  and a line saying the data comes from OpenStreetMap and Wikidata. The website is a link only
+  when it is an `http` or `https` address; all texts are shown as text. A place without details,
+  or a service that fails or is slow, shows no card and no error, and saving a place never waits
+  for or fails on its details.
+- FR-17: Someone who may edit the trip can refresh a place's details (fetched anew once they are
+  10 minutes old; a newer refresh shows them as they are), and on a POI use the
+  card's website ("use this website") as the POI's url; that is offered only when the two differ.
+  A stay has no url, so its card offers no website to use. Nothing is filled in by itself.
+- FR-18: The place card also shows the place's picture, taken from Wikimedia Commons through the
+  picture (P18) of its Wikidata item, with a meaningful alt text and its credit under it: the
+  author, the licence (a link when Commons gives its address) and a link to the file's page on
+  Commons. A picture whose author or licence cannot be read is not used. The picture is stored on
+  the server and served by the app to whoever may view the trip; the browser never contacts
+  Wikimedia. A place with a picture but no other details still shows the card. The picture is
+  fetched with the details and replaced by their refresh; removing the place or its trip, or
+  moving the place elsewhere, removes the picture when no other place has it. A place without a
+  picture, a failing download or a full disk shows the card without a picture and never fails
+  viewing or saving a place.
+- FR-19: A stay or POI without a picture of its own (FR-18) can get an example photo from Pixabay,
+  on request only: someone who may edit the trip presses "find an example photo", which opens a
+  chooser with up to 9 photos for the category or stay type in English plus the town at the place
+  (asked of the geocoder at its coordinates, in English, at most 2 seconds; never taken from the
+  place's name; without a town the category alone, and "travel" for "other" without a town), a
+  field for other words (searched in the UI language) and a
+  search button, and the line that the photos are from Pixabay. Choosing one stores it; the place
+  then shows it labelled "Example photo: {photographer} / Pixabay", with a link to its page on
+  Pixabay (only an `https://pixabay.com/` address). Who may edit can choose another or remove it; a
+  reader sees it. A real picture comes first: while the place has one, the example photo is
+  neither shown nor offered (it is kept, and shows again if the real picture goes). Removing the
+  place or its trip removes its example photo. The browser never contacts Pixabay: the thumbnails
+  come in the app's answer and the chosen photo is served by the app; the browser sends back only
+  the photo's id. Without `PIXABAY_API_KEY` the feature is off and the button is not shown (a photo
+  chosen before is still shown and can be removed). No result, a time-out, too many requests or
+  any other failure is one line in the chooser and never fails viewing or saving a place. A choice
+  whose answer does not arrive may still have been stored: the chooser then reads the place's
+  example photo once, and the place shows it when there is one.
+
+### 4.3 Routing and travel times
+- FR-20: If the trip has a home location, the app calculates the routes
+  home → first stay and last stay → home.
+- FR-21: The app calculates the route between consecutive stays.
+- FR-22: For each stay, the app shows distance (km) and travel time to its assigned POIs
+  for car, bike and walking.
+  A POI more than 10 km from the stay by car gets no walking result, and one more than
+  40 km no cycling result: the routing service is not asked for them, also when a result
+  is cached, and the app shows "Too far to walk" or "Too far to cycle" instead. Both limits
+  are settings (`MAX_WALKING_CAR_KM`, `MAX_CYCLING_CAR_KM`). Without a car distance (the
+  routing service is unavailable, or there is no car route) walking and cycling are
+  calculated as usual.
+- FR-23: For unassigned POIs, the app shows the straight-line distance from each stay in
+  the trip (no routing call). Real travel times are calculated only on request (FR-24).
+- FR-24: The user can calculate a route between any two places (e.g. parking → museum)
+  for a chosen mode (car, bike, foot).
+- FR-25: Distances are shown in km (1 decimal), durations in hours and minutes.
+- FR-26: Show a reachability area around a stay
+  (e.g. "within 20 min by bike") using isochrones.
+- FR-27: When the routing service is unavailable or its daily limit is reached, the app
+  shows the results it has cached and a clear message that other results are
+  temporarily unavailable; the rest of the app keeps working.
+
+### 4.4 Map
+- FR-30: Show home, stays and POIs as markers with distinct icons per type/category.
+- FR-31: Show routes as lines on the map; the selected route is highlighted.
+- FR-32: Clicking a marker shows details (name, category, notes, travel times).
+- FR-33: The map can zoom to the full trip or to a single stay.
+- FR-34: OpenStreetMap attribution is always visible.
+- FR-35: Every place (home, stay, POI) has an "Open in Google Maps" action that opens
+  Google Maps (the app on a phone) with that place as destination, via the Google Maps
+  URL scheme `https://www.google.com/maps/dir/?api=1&destination=<lat>,<lon>` (no API key).
+
+### 4.5 Overview
+- FR-40: A trip overview lists all legs with distance and duration and the total trip distance.
+- FR-41: A stay overview lists its POIs, sortable by distance or travel time.
+
+### 4.6 Day planning
+- FR-50: A POI assigned to a stay can be assigned to a specific day within that stay's
+  arrival–departure range. Day planning has no clock times.
+- FR-51: POIs within a day have an order the user can change.
+- FR-52: A day overview lists the POIs of that day in order; POIs of the stay without a day
+  are listed separately.
+
+### 4.7 Users and sharing
+- FR-60: A user logs in with a username and password and sees only the trips they own
+  or are a member of.
+- FR-64: There is no public sign-up. Accounts are created through an invitation link
+  (FR-62) or by an admin. The first admin account is created from values in `.env`.
+- FR-65: An admin can list users, create a user, reset a user's password and
+  deactivate a user. A forgotten password is reset by an admin (the app sends no e-mail).
+  An admin changes their own password on the profile page only, with the current password:
+  the user administration refuses it. Deactivating a user revokes every open invitation link
+  they made (FR-61); removing a user's admin flag revokes the open links they made on trips
+  they do not own. Reactivating the user or making them an admin again opens none of them.
+- FR-61: The owner of a trip can create an invitation link with edit or view permission
+  and share it themselves (e.g. via WhatsApp). The app sends no e-mail. A link is valid
+  for 7 days and can be used by several people until it expires or is revoked; it is also
+  revoked when its maker is deactivated or loses the right to share the trip (FR-65).
+- FR-62: Opening an invitation link lets the invitee create an account (or log in) and
+  adds them to the trip with the permission of the link.
+- FR-63: The owner can change or revoke a member's permission and revoke an invitation link.
+  Removing a member also revokes the trip's open invitation links.
+
+### 4.8 Profile and preferences
+- FR-70: The UI is available in Dutch and English. Only the UI is translated;
+  user-entered content (names, notes) is shown as entered.
+- FR-71: The UI has a light mode and a dark mode.
+- FR-72: The user can switch language (Dutch, English, follow device) and mode
+  (light, dark, follow device) on the profile page.
+  Both preferences are stored per user and applied on every device after login.
+- FR-73: Until the user has set a preference (and on the login and invitation pages),
+  the app follows the language and light/dark setting of the phone or browser;
+  the language falls back to English if it is neither Dutch nor English.
+- FR-74: The user can choose a theme on the profile page: default, beach, forest, mountains,
+  sunset, camping, river, desert, coast, vineyard, safari, city (city trip), winter, night, roadtrip
+  (road trip) or aurora (northern lights). A theme is a whole look: its colours (Chakra UI theme tokens,
+  for light and for dark mode), one accent font for headings (with a heading scale in the theme's
+  definition where that font's lowercase letters are small, camping and vineyard: every heading
+  that much larger, so it reads as large as in the other themes; body text and fields keep their
+  size), the corner radius, the shape and
+  style of buttons, the style of surfaces (cards) and the page's background. The shape of a button
+  (`pill`, `rounded` or `square`), the style of the secondary buttons (`outline`: an edge; `soft`: the
+  same edge around a fill of the accent's subtle colour), the background (`plain`, `gradient` or
+  `pattern`, its colours theme tokens; a pattern's motif `dots`, `contours` or `canvas`) and the
+  surface (`shadow`, `border` or `tint`) are codes in the theme's definition. Backgrounds are made in
+  CSS only, nothing is downloaded for them; a gradient is one screen high and ends in the colour that
+  fills the rest of a longer page, so it shows no band. A card has a colour of its own, apart from
+  the page's colours, also in dark mode. A selected row (a leg) is marked by a bar at its start, bold
+  text and a fill from the theme's own palette (in the default theme a neutral grey in light mode and
+  black in dark mode), apart from the card and from the chips on it, with its text and icon at AA
+  contrast on it; it keeps that fill under the pointer.
+  A theme also has an action label style, `icon` or `icon-text`: whether a row action (an action
+  that belongs to one item of a list or card: edit, delete, remove, refresh, open in Google Maps)
+  shows its icon alone or its icon and its text. An icon-only action is a button of the one button
+  size, square, named for a screen reader by the same text it shows in the other style, with that
+  text as a tooltip on hover and on keyboard focus. A row action that is a link (open in Google
+  Maps) stays a link but has the frame of the row's buttons, in both styles. A main action and a form's buttons always show
+  their text, and every action without an icon its text in every theme. The icons are Lucide's,
+  bundled with the app: for edit, delete, remove, add, refresh, close, search, open in Google Maps,
+  whole trip and the four tabs of the trip page (next to their text), and in lists for each kind of
+  place (home, each stay type and POI category: the icon closest to its marker's shape) and each
+  travel mode; each is chosen once, in one module.
+  The look reaches every screen through the shared components and Chakra UI's tokens and recipes,
+  never set per screen; the surface style and the action label style through the theme the page's
+  layout gives the provider, so the server's first HTML already has them. Spacing and page structure are the same in every theme,
+  every theme has a light and a dark version, and the light/dark choice stays separate. The default
+  theme has a rounded, ordered look: rounded surfaces with a light shadow on a softly tinted page,
+  pill-shaped buttons and one filled main action per screen. Each other theme has a look of its own:
+
+  | Theme | Corners (l1/l2/l3) | Buttons | Labels | Surface | Background |
+  |---|---|---|---|---|---|
+  | default | sm/lg/xl | pill, outline | icon | shadow | gradient |
+  | beach | md/xl/2xl | pill, soft | icon-text | shadow | gradient |
+  | forest | sm/md/lg | rounded, outline | icon | border | pattern (dots) |
+  | mountains | xs/sm/md | rounded, outline | icon | border | pattern (contours) |
+  | sunset | sm/lg/2xl | pill, soft | icon-text | border | gradient |
+  | camping | sm/md/xl | rounded, outline | icon-text | tint | pattern (canvas) |
+  | river | md/lg/xl | rounded, soft | icon | shadow | gradient |
+  | desert | none/xs/sm | square, outline | icon-text | tint | gradient |
+  | coast | md/xl/2xl | pill, outline | icon | border | plain |
+  | vineyard | sm/lg/xl | pill, soft | icon-text | tint | plain |
+  | safari | sm/md/lg | pill, outline | icon | tint | pattern (dots) |
+  | city | sm/md/lg | rounded, outline | icon-text | shadow | plain |
+  | winter | md/lg/xl | rounded, soft | icon | tint | plain |
+  | night | xs/sm/md | square, outline | icon | shadow | plain |
+  | roadtrip | none/xs/sm | square, soft | icon-text | border | plain |
+  | aurora | xs/sm/md | square, outline | icon | border | gradient |
+
+  Each theme from coast on differs from every other theme in at least two of the button shape,
+  background, surface and action label style.
+
+  The app's header is a flat band above the page's background in every theme. Delete and remove
+  are red in every theme, a red that differs clearly from the theme's accent (a colour difference
+  ΔE of at least 25 in text and edge); every theme but the default uses a crimson for it. The choice is stored per user and applied on every device after
+  login, without a flash of the default theme; a user who has not chosen gets the default theme, as
+  do the login and invitation pages for a visitor who is not logged in. The fonts are free
+  to use and served by the app itself; headings show the default font while one loads.
+  Text and controls of every theme meet WCAG AA contrast in both modes, checked on the tokens:
+  text (4.5:1) on the page's colours and on the surfaces, also on the tint of a `tint` surface;
+  `fg` and `fg.muted` on the lightest and the darkest colour of the page's background; solid fills
+  and focus rings (3:1); and the edges of fields, selects and outline and soft buttons (3:1) against the
+  surfaces and the page. Between a surface and the page, and for a card's border, no ratio is
+  required: they are decoration. To meet it, the default theme differs from Chakra UI's own colours
+  in a few places: darker error text (red.700) and a darker grey focus ring (gray.500) in light mode,
+  a darker edge for fields and grey and red outline buttons, and placeholder text in plain fg.muted
+  (Chakra UI's is fg.muted at 80%) in every theme. The map has the theme's frame, its zoom buttons the theme's small corners, and keeps
+  the light tiles in every theme, and its markers, lines and reachability area keep the same
+  colours.
+
+### 4.9 Layout
+- FR-80: The trip page shows the trip's name, dates, travel mode and actions on top, with
+  home and the map, and the rest of the trip in tabs: Timeline (FR-83), Route (the route tool
+  and the legs), Stays, POIs and Sharing. On a phone the map is above the tabs; on a wide screen (from
+  1024 px) the map is on the left and the tabs on the right, both filling the window's
+  height without the page itself scrolling, each part scrolling inside itself; the map
+  follows its box when that changes size. The tab shown is the one in the page's address
+  (`?tab=route`, `stays`, `pois` or `sharing`; none for Timeline), also after the browser's Back
+  and Forward; choosing a tab replaces the address, so the tab survives a reload and can be
+  linked to; an unknown tab opens Timeline. The tabs are real tabs for a keyboard and a screen
+  reader (a named tab list, tab roles, arrow keys, a visible focus); each panel is named by
+  its tab, without a heading of the same name. A tab cannot be chosen before the page is
+  ready, like a button. What was typed or chosen in a tab is kept when another tab is
+  opened. A tab a role does not see is left out, not shown empty; today every role that
+  sees the trip sees every tab, because every member sees the members.
+  Where the trip opens after a change: saving the trip or its home reloads the trip page on
+  the tab that was open. A new stay, a removed stay, a cancelled new stay and the trip link on
+  a stay's page open the Stays tab. A new POI without a stay, a deleted POI, a cancelled new
+  POI and the trip link on a POI's page open the POIs tab; a new POI with a stay opens that
+  stay's page. A changed stay or POI opens its own page again. A new stay opened from a gap of
+  the timeline (its address has `arrival` and `departure`, FR-83) opens the Timeline tab after
+  saving and after Cancel.
+- FR-81: The screens are compact: the sizes of headings, the gaps between parts, the size
+  of buttons and the style of list rows are set once in shared components, not per screen.
+  Lists (trips, stays, POIs, legs, members, invitation links, a stay's day plan, the admin's
+  users) show one item per row with its main facts on one line where the width allows,
+  wrapping at phone width without sideways scrolling; a POI's three travel times on a
+  stay's page are one line on a wide screen. Forms place short fields next to each other on
+  a wide screen (dates, travel mode; type and dates of a stay; category and stay of a POI;
+  coordinates and name of a place) and under each other on a phone; text fields keep 16 px
+  text. The route tool is two lines where the width allows: from and to, then the mode, the
+  button and the answer (the answer under the button where there is no room for it). On a wide
+  screen a stay's map is lower than on a tablet, so its reachability tool starts on the first screen. A card's padding and the gap between cards are one value in every theme; a theme changes
+  only a card's corners, shadow, border and tint (FR-74).
+  The sections of a screen are built from a few shared blocks: a section card (a card with a title
+  and its icon; never a title that repeats the tab it is in, FR-80, so the route tool and the stays
+  have none and the POIs card is titled by its list, the POIs without a stay), a list row with a leading icon (the icon of
+  the item's kind: a stay's type, a POI's category, a leg, a member, an invitation link, a trip, a user), a chip
+  for a fact (a distance, a time, a date range, a role, a category or a state), an empty state (an
+  icon and one sentence), a summary line for a total, and a confirm box (a card with the question
+  and its buttons). On the trip page the header, home and the route tool are a card without rows;
+  the legs, stays, POIs, members and invitation links are lists of rows, the legs with their total
+  as the summary line. On a stay's page its facts, its place card and reachability are cards
+  without rows, and its POIs with their travel times and its day plan are lists of rows; on a
+  POI's page its facts and its place card are cards. The trip list and the admin's users list are
+  a card with a list of rows. The place card is last on a stay's and a POI's page: its details
+  arrive after the page, and nothing below it can move then. Every block takes its look from the
+  theme (FR-74).
+- FR-82: The trip page shows a header image above the trip's name: the trip's own header photo
+  when it has one, else the photo of the viewer's theme (FR-74), else none (the default theme and the themes
+  from coast on have no photo). The trip list shows the same image as a small strip per trip; the list's answer says
+  per trip whether it has a photo of its own (`headerPhoto`), so no request per trip is needed to
+  know. Someone who may edit the trip chooses, replaces and removes its own header photo with the
+  chooser of FR-19, the search starting with the trip's name in the UI language; it is kept like
+  an example photo (NFR-18: the same search, limits, offered ids per trip, download, picture
+  store and backup), but in Pixabay's 1280 px size (at most 2 MB), one per trip, removed with
+  the trip, and shown with the credit "Header photo:
+  {photographer} / Pixabay" (with the link of FR-19) on a solid band over the photo. A reader sees
+  it. Without `PIXABAY_API_KEY` the action is not offered and the theme's photo shows; a photo
+  chosen before still shows and can be removed. The photos of the seven themes that have one are picked once from
+  Pixabay and served by the app itself (`/themes/<theme>.jpg`, 1280 × 640 px, under 250 kB), each
+  shown in the strip at a height chosen for it so the strip shows what the theme is; their
+  photographer, Pixabay page and the Pixabay Content License are listed on a "Photo credits" page
+  linked from the profile. The image has a fixed height (low on a phone, so the map stays on the
+  first screen; on a wide screen the page still does not scroll, FR-80), never blocks the page
+  (decoded asynchronously; lazily loaded in the list), and one that fails to load leaves the header
+  without a picture. The name is never on the photo: it is under it on the page, in the theme's
+  text colours, so it meets WCAG AA in every theme and mode; the strips have the theme's corners.
+  No upload from the device, no full-page background photo; a page background made in CSS (FR-74)
+  is allowed.
+- FR-83: The trip page's first tab is the trip's timeline: the journey from home, through each
+  stay in order of date, back home, from top to bottom, as an ordered list in reading order.
+  Home is the first step; then for each leg a connector with the travel mode's icon and the leg's
+  distance and travel time as chips (FR-25), then the stay it leads to as a card: the icon of its
+  type, its name as the link to its page, its type, dates and number of nights as chips, its
+  picture when one is stored (its place's own of FR-18, else its example photo of FR-19), and its
+  POIs grouped per day of the stay in their order (FR-50 to FR-52), then those without a day
+  under "no day"; POIs without a stay are not on the timeline. Home again is the last step, with
+  the trip's total distance as the summary line. A "show on map" action per stay selects it on
+  the map (zoomed in, its popup open) and on a phone scrolls the map into view. It is beside the stay's name,
+  except on a phone in a theme whose row actions show their icon and text (FR-74): there it is under
+  the name, so a long name has the card's whole width. A gap is the
+  nights between one stay's departure date and the next one's arrival date, and also between the
+  trip's start and the first arrival and between the last departure and the trip's end; arriving
+  on a departure day is no gap. A gap shows its number of days ("2 days not planned") and its
+  dates, and for someone who may edit "add a stay here", which opens
+  `/trips/:id/stays/new?arrival=...&departure=...` with the gap's dates filled in; the form
+  ignores values that are not dates inside the trip with a night between them. A trip without
+  stays shows the empty state with "add the first stay" for someone who may edit; a trip without
+  a home has no home steps, only the legs between the stays. The timeline and the Route tab share
+  the one request for the legs: until they are there the connectors keep their place, when they
+  are refused the stays still show, the connectors carry no numbers and the message shows once,
+  and a leg without a route says so as in the legs list. Opening the timeline asks no outside
+  service anything; only the stored pictures shown are fetched from the app. A reader sees the
+  timeline without any edit action.
+  On a wide screen (from 1024 px, FR-80) the timeline is also a strip: one line from the trip's
+  start date to its end date, with each stay a segment as long as its nights in date order and
+  the gaps empty; a trip without stays shows the empty line. On the trip page it is under the
+  trip's name, each segment a button named with the stay's name and dates that opens the Timeline
+  tab, scrolls to that stay and selects it on the map. The trip list shows a small strip per trip,
+  not interactive, with a text alternative ("3 stays, 12 of 14 nights planned"); the list's
+  answer carries each trip's stay dates, so no request per trip is needed. While the trip runs a
+  marker shows today, from the device's date; it is placed once the page is ready, over the line,
+  so nothing moves. A phone shows neither strip.
+
+## 5. Non-functional requirements
+
+- NFR-01: One `docker-compose.yml` runs the whole app (frontend, backend, database) with
+  a single `docker compose up`, locally and on the host where it is reachable for
+  phones during the holiday.
+- NFR-01a: Only the frontend is exposed on the host; its port is configurable via `.env`
+  with a working default, so the app can run next to other software on the same machine.
+  The backend and the database are reachable only inside the docker network.
+- NFR-01b: A separate `docker-compose.test.yml` runs the test setup (own test database,
+  external services replaced by fixed test responses, own configurable ports for
+  frontend, backend and the fake services), so tests can run
+  without touching or stopping the normal app and its data.
+- NFR-02: Uses only free services; no credit card or paid plan required.
+- NFR-03: All external API calls go through the backend; API keys are never exposed
+  to the frontend.
+- NFR-04: Route and matrix results are cached in the database
+  (key: from coordinates, to coordinates, profile) to stay within free API limits.
+  Coordinates are rounded, so moving a place results in a new calculation.
+- NFR-05: The backend respects rate limits (throttling and retry on HTTP 429). One user gets a
+  share of the OpenRouteService calls: at most `ORS_USER_REQUESTS_PER_MINUTE` a minute (a quarter
+  of `ORS_REQUESTS_PER_MINUTE`, at least 1, when not set) and `ORS_USER_REQUESTS_PER_DAY` in any 24 hours
+  (200 when not set), so one user cannot use up the minute's or the day's calls of everyone.
+  Over their share, that user's new routes, travel times and areas are unavailable, as when the
+  budget is used up; cached answers stay available.
+- NFR-06: Search input is debounced (≥ 300 ms) before calling the geocoder.
+- NFR-07: API keys and configuration are stored in `.env` files, not in source control.
+- NFR-08: The UI is responsive and usable on a laptop and a phone (primarily iOS Safari).
+- NFR-09: Coordinates are stored consistently; conversion between [lon, lat] (GeoJSON/ORS)
+  and [lat, lon] (Leaflet) happens in one helper module.
+- NFR-10: The UI is built from reusable components based on Chakra UI; a theme's look (FR-74)
+  comes in through them and Chakra UI's recipes, not through a screen's own corners or shadows.
+- NFR-11: All UI texts come from translation files (NL and EN); no hard-coded UI strings
+  in components.
+- NFR-12: Light and dark mode use Chakra UI's color mode; components use theme tokens,
+  no hard-coded colors, also for a theme's page background. The map keeps the standard light tiles in both modes; only the
+  UI around and on top of the map (popups, controls) follows the mode.
+
+- NFR-13: The database and the place pictures (FR-18, with the example photos of FR-19) are backed up automatically every day by
+  a service in `docker-compose.yml`, to a folder on the host, as a pair with one name. The folder
+  and the number of days kept are configurable via `.env`. Restoring a backup is a documented
+  command and brings back the database and the pictures together, or neither.
+- NFR-29: The backup reports each success to an address set in `.env`; without the address it
+  reports nothing. A success is a backup whose dump and pictures were both written, daily or by
+  hand; a failed backup, a restore or a prune reports nothing. The address must be `https` (the
+  service does not start otherwise); a report that fails or takes over 10 seconds is logged and
+  does not fail the backup.
+- NFR-26: No container of the app runs its process as root, in `docker-compose.yml` and in the test
+  stack; CI fails when one does.
+- NFR-14: When two members edit the same item at the same time, the last save wins.
+- NFR-15: Passwords are stored only as a salted hash; sessions use an http-only cookie.
+- NFR-32: Too many failed logins and wrong current passwords at a password change (FR-65) together
+  (`LOGIN_MAX_ATTEMPTS`, by default 10, within `LOGIN_ATTEMPT_WINDOW_MINUTES`, by default 15) lock a
+  username for the visitor's address, also with the correct password. An IPv6 visitor counts by its
+  /64 network, not by one address, since anyone with IPv6 has a whole /64 to try from. On top of
+  that, `LOGIN_MAX_USERNAME_ATTEMPTS` (by default 10 times `LOGIN_MAX_ATTEMPTS`) of them from all
+  addresses together lock the username from every address, for the same window. A correct password
+  clears the count of its own address only.
+- NFR-33: At most `PASSWORD_CHECKS_AT_ONCE` (by default 2) password hashes and checks run at the
+  same time (login, password change, sign-up, an admin creating a user or resetting a password),
+  and at most `PASSWORD_CHECKS_WAITING` (by default 20) more wait their turn, so logins with ever
+  new usernames, which the lock of NFR-32 does not stop, cannot slow the app for everyone. A login
+  that finds the queue full is answered HTTP 503 `busy` at once, without a check and without
+  counting an attempt; the login page says it is busy and to try again. Any other request that
+  needs a password check then gets the same answer.
+- NFR-16: Place details (FR-16) are cached in the database per OpenStreetMap object, whichever
+  trips have it, including the result that nothing is known; opening a page never asks the
+  services again, except for "nothing known" once it is 7 days old. A failed lookup is not
+  cached; when only Wikidata fails, what OpenStreetMap knows is shown but not cached. A failed or
+  incomplete lookup is answered as it was, for views and refreshes alike, for 10 minutes (kept in
+  the API's memory, at most 1000 of them); a cached entry is answered rather than an incomplete
+  refresh. Lookups of the same object at the same time share one. The backend asks Nominatim at most once a second,
+  asks Wikidata only for the descriptions in the UI languages and the official website, reads no
+  answer larger than 1 MB, names the app in the User-Agent of every call to Nominatim and
+  Wikidata (with a contact address from `.env`, which whoever runs the app should set), and gives
+  one lookup 5 seconds in all, its wait for a turn included. A lookup whose turn would leave it
+  less than 1 second, or that would be a third waiting turn of the same user, is refused: the
+  card shows what is cached, or nothing, and the lookup is not remembered as failed, so the next
+  view asks again.
+- NFR-17: Place pictures (FR-18) are files in a folder on the host (`PICTURES_DIR` in `.env`,
+  mounted into the API), readable by their owner only, written whole or not at all, under a name
+  the server makes up. The backend downloads them only from the Commons hosts in `.env` (Commons'
+  API, and its media hosts over `https`), follows redirects by hand and only to those hosts, at
+  most 3, sends no cookies or keys, reads at most 4 MB, judges the type from the bytes (JPEG,
+  PNG or WebP only), asks a standard thumbnail width (960 px), asks Commons one call at a time
+  for the whole app, and gives the picture 10 seconds on top of the lookup's 5. The author is
+  reduced to plain text, and the licence is a link only to a known licence host, always over
+  `https`. A media address with an encoded slash or backslash in its path is refused. One
+  picture is kept per OpenStreetMap object, like its details. All pictures together take at most
+  `PICTURES_MAX_MB` megabytes (200 when not set): a picture that would go over it, or that cannot
+  be stored, is not stored, and the place's details are cached without it; on a refresh the place
+  keeps the picture it had. The budget bounds the folder, not the disk: the disk needs about
+  (`BACKUP_KEEP_DAYS` + 2) times it free, as each daily backup copies the folder. Details whose picture
+  file cannot be read are forgotten, so the next view fetches them anew. At its start and then
+  daily the API removes the pictures and leftover partial files in the folder that no place picture
+  or example or header photo (FR-19, FR-82) names and that are over an hour old, such as those a
+  crash, a failed removal or a restore left behind, so they do not go into every backup (NFR-13);
+  a younger file may be one being stored. Any other file in the folder is left alone. While the
+  database names none of the old pictures in the folder, as an empty or wrong database, those
+  pictures all stay (only leftover partial files go) and the API logs why. A picture saved while
+  the database write of its details failed is removed at once when no row names it; when the
+  database cannot say, it stays, and counts against `PICTURES_MAX_MB`, until this daily removal.
+- NFR-18: Example photos (FR-19) follow Pixabay's API rules (https://pixabay.com/api/docs/). Only
+  the backend calls Pixabay, with the key from `.env`, which is never logged or sent anywhere else:
+  the search's address carries it, so no address is logged with its query and errors are logged
+  only as fixed texts (with at most an address without its query). A search asks for 9 photos (`image_type=photo`, `orientation=horizontal`,
+  `safesearch=true`), at most 100 characters of words; its answer is cached in the API's memory for
+  24 hours by its words (case and spaces aside) and language, with its thumbnails, so the same
+  search asks nothing of Pixabay or its hosts; at most 1000 answers and 20 MB of thumbnails (an
+  answer is at most about 1.2 MB), and an answer without a single thumbnail is not cached. At most
+  100 searches a minute go out, at most 10 of them for one user; when Pixabay's `X-RateLimit-Remaining` is 0, or it answers HTTP 429,
+  none go out until its `X-RateLimit-Reset` (60 seconds when it gives none) and the chooser says
+  "too many requests". The search gets `PIXABAY_TIMEOUT_SECONDS` (8 when not set) with its
+  thumbnails; the download as much again. Thumbnails (`previewURL`, at most 100 kB each) and the
+  chosen photo (`webformatURL`, at most 640 px, 1 MB; a trip's header photo of FR-82 `largeImageURL`,
+  at most 1280 px, 2 MB, as a header is as wide as a wide screen) are downloaded only from the media hosts in
+  `.env` (`https://pixabay.com/` and `https://cdn.pixabay.com/` by default: Pixabay's documentation
+  puts thumbnails on `cdn.pixabay.com` and photos on `pixabay.com/get/`), with the shared download
+  of NFR-17 (redirects by hand and only to those hosts, at most 3, no cookies or key, encoded
+  slashes refused, size cap while reading) and judged by their bytes (JPEG, PNG or WebP). A search
+  redirected anywhere is refused. A photo can be chosen only by an id the API showed in that trip's
+  chooser within the last 24 hours (Pixabay's photo addresses last that long; a trip keeps the ids
+  of its last 90 results, at most 1000 trips are kept); it takes the photo's
+  address and credit from its own cached answer. The photographer is plain text of at most 100
+  characters. The chosen photo is stored with the place pictures (NFR-17: counts against
+  `PICTURES_MAX_MB`, is in the backup); one per stay or POI. A place removed while its photo is
+  being chosen is not found, and the new file is removed.
+- NFR-27: The images hold only what the app needs to run; their sizes are reported in every CI
+  run that builds the images and a size above the agreed limit fails the run. The limits are in
+  `scripts/image-size-limits.txt`, at the size reached plus 10%, rounded to whole MB.
+- NFR-28: The production images are built by GitHub Actions from `main` and pulled by the server;
+  a deployment is started by hand. Only a push to `main` whose lint and test suites all pass
+  pushes `web` and `api` (`linux/amd64`, private) to `ghcr.io`, tagged with the commit and `main`:
+  the images those suites ran against and NFR-27 measured. The last 5 versions of each image are
+  kept (and the one tagged `main`); older ones are deleted, and so are untagged versions older
+  than the newest tagged one. `docker-compose.yml`
+  names the images by `IMAGE_PREFIX` (default: the compose project's name) and `IMAGE_TAG` in
+  `.env`, so a server starts a chosen version without the sources, and `docker compose up --build`
+  still builds on the machine itself (NFR-01).
+- NFR-25: In production the app runs on one Linux server behind an HTTPS proxy on that server;
+  the server is built by a script in the repository (`scripts/setup-server.sh`, see "Deploy" in
+  the README).
+- NFR-30: One public check tells an outside uptime check whether the app works: `GET /api/health`
+  (the API's `GET /health`, through the web app) answers 200 with the plain text `ok` when the API
+  can reach its database, and 503 with `unavailable` otherwise. It says nothing more, so it gives
+  nothing away. The status page (`/status`) with the details (API reachable, database reachable)
+  is for admins only, after login; other users get "forbidden", a visitor without a session the
+  login page. While the database or the API is down, the admin gets the unavailable page there
+  (who is logged in cannot be checked); the outage signal is the 503 of `/api/health`.
+- NFR-31: In production the logs and the server's figures go to one monitoring service; the keys
+  for it live on the server only. Grafana Alloy, installed by the set-up script with a
+  configuration in the repository, sends the logs of the app's containers (labelled with their
+  service) and the server's processor, memory and disk figures to Grafana Cloud; it reads the keys
+  from a file only root can read, and without that file the script skips it and says so. Grafana
+  Cloud also checks `/api/health` (NFR-30) from outside and alerts when the app is down or the disk is over 80%
+  full (see "Monitoring" in the README).
+
+### 5.1 Testing
+- NFR-20: Unit tests cover the logic in frontend and backend (e.g. coordinate helper,
+  date/stay validation, permissions, cache keys, distance/duration formatting).
+- NFR-21: A Bruno collection in the repository is the regression test for the backend
+  REST API; it covers every endpoint, including permission checks (owner, writer,
+  reader, non-member), and runs from the command line.
+- NFR-22: Playwright end-to-end tests cover the main user flows in the browser
+  (log in, create a trip with stays and POIs, day planning, invite a traveller,
+  switch language and light/dark mode), including a phone-sized WebKit (iOS Safari) run.
+- NFR-23: Automated tests never call the real external services (OpenRouteService,
+  Photon, tile servers, Nominatim, Wikidata, Wikimedia Commons, Pixabay); these are replaced by fixed test responses, so tests are
+  repeatable and do not use API quota.
+- NFR-24: All three test suites can be started with one command each and run against
+  the test compose setup (NFR-01b).
+
+## 6. Tech stack
+
+| Layer        | Choice                                                  |
+|--------------|---------------------------------------------------------|
+| Frontend     | Next.js (TypeScript), react-leaflet (loaded client-side, no SSR) |
+| UI components | Chakra UI, wrapped in reusable app components          |
+| Map tiles    | OpenStreetMap standard tiles (or OpenFreeMap)           |
+| Backend      | Separate Node.js service (TypeScript), REST API         |
+| Database     | PostgreSQL (optionally PostGIS)                         |
+| Routing      | OpenRouteService API (directions, matrix, isochrones)   |
+| Geocoding    | Photon (search + reverse)                               |
+| Place details | OpenStreetMap Nominatim (`lookup` with extra tags) and Wikidata (`wbgetentities`) |
+| Navigation hand-off | Google Maps URL (no API key)                     |
+| Runtime      | Docker; `docker-compose.yml` (app) and `docker-compose.test.yml` (tests) |
+| Testing      | Vitest + React Testing Library (unit), Bruno (API regression), Playwright (end-to-end); run locally and on GitHub Actions on every push |
+
+## 7. External services and limits
+
+| Service               | Used for                         | Limits / rules                                   |
+|-----------------------|----------------------------------|--------------------------------------------------|
+| OpenRouteService (free plan) | Directions, matrix, isochrones | Approx. 2,000 directions/day, 500 matrix/day, 500 isochrones/day, 40 req/min; free API key required. The app gives each user a share: `ORS_USER_REQUESTS_PER_MINUTE` a minute and `ORS_USER_REQUESTS_PER_DAY` a day (NFR-05) |
+| Photon (photon.komoot.io) | Search and reverse geocoding  | Fair use; debounce requests                     |
+| OSM tile servers      | Map display                      | Follow the OSM tile usage policy; show attribution |
+| Nominatim (nominatim.openstreetmap.org) | Tags of a place's OSM object (website, opening hours, Wikidata item) | At most 1 request/second for the whole app; identify the app in the User-Agent; cache results; show attribution (usage policy) |
+| Wikidata (www.wikidata.org) | Description, official website and picture (P18) of an item | Descriptive User-Agent with contact information (Wikimedia User-Agent policy); requests in series; cache what can be cached (API etiquette) |
+| Wikimedia Commons (commons.wikimedia.org, upload.wikimedia.org, thumb.wikimedia.org) | A place's picture and its credit | Same User-Agent; one API request at a time; standard thumbnail sizes only, via the imageinfo API; no hotlinking (the app stores and serves the file); credit author and licence (Commons:Reusing content outside Wikimedia, Robot policy) |
+| Pixabay (pixabay.com/api, cdn.pixabay.com) | Example photos of a stay or POI without a picture (optional, free API key) | 100 requests per 60 seconds per key (`X-RateLimit-*` headers, 429 beyond); cache requests 24 hours; no permanent hotlinking (download the photo to the server); show users where the photos are from; real human requests only, no mass downloads (API documentation) |
+
+Fallback (future): self-host OpenRouteService or Valhalla in Docker for unlimited routing.
+
+## 8. Data model (draft)
+
+- User: id, username, name, passwordHash, isAdmin, active, language (nl | en),
+  colorMode (light | dark), theme (default | beach | forest | mountains | sunset | camping |
+  river | desert | coast | vineyard | safari | city | winter | night | roadtrip | aurora; default
+  when not chosen)
+- Place: id, name, lat, lon
+- Trip: id, ownerId, name, startDate, endDate, home (Place, optional),
+  travelMode (car | caravan | camper)
+- TripMember: tripId, userId, permission (writer | reader)
+- Invite: id, token, tripId, permission (writer | reader), createdBy, expiresAt, revokedAt
+  (only the token's hash is stored; the id names a link in the owner's list and when revoking it)
+- Session: id, userId, expiresAt
+- Stay: id, tripId, type (camping | hotel | b&b | other), place (Place), arrive, depart,
+  osmType (N | W | R, optional), osmId (optional; both or neither)
+- Poi: id, tripId, stayId (optional), day (date, optional), dayOrder, name, lat, lon,
+  category, url, notes, source (search | map-click | coordinates),
+  osmType (N | W | R, optional), osmId (optional; both or neither)
+- PlaceDetails (cache): osmType, osmId, descriptions (per UI language), website, openingHours,
+  picture (optional: file, type, author, licence, licenceUrl, page), fetchedAt
+- ExamplePhoto: stayId, poiId or tripId (one place, or a trip for its header photo of FR-82; all
+  null once it is gone, then removed with its file), file, type, photographer, page (optional), pixabayId
+- Leg (cache): fromLat, fromLon, toLat, toLon,
+  profile (driving-car | cycling-regular | foot-walking),
+  distanceM, durationS, geometry (GeoJSON LineString), calculatedAt
+
+## 9. Backend API (draft)
+
+- GET /health                    (public: 200 `ok` or 503 `unavailable`, nothing more; NFR-30)
+- POST /auth/login, POST /auth/logout, GET /auth/me
+- PUT /auth/me                   { name, language, colorMode, theme, currentPassword, newPassword }
+- GET/POST/PUT /users            (admin only: list, create, reset password, deactivate)
+- GET/POST/PUT/DELETE /trips
+- GET /trips?all=true            (admin only: every trip, each with its owner's name)
+- GET /trips/:id/legs            (legs with the caravan/camper factor applied)
+- GET/POST/PUT/DELETE /trips/:id/stays   (GET gives each stay `picture`: "place" when its
+  place's own picture is stored, else "example" when it has an example photo, else null; read
+  from what is stored, nothing is fetched for it)
+- GET /trips/:id/stays/:stayId/travel-times
+- GET/POST/PUT/DELETE /trips/:id/pois
+  (a stay's and a POI's `place` has `osm`: `{ type, id }` or null; search results have it too)
+- GET /trips/:id/stays/:stayId/details, GET /trips/:id/pois/:poiId/details   (optional `lang`;
+  `{ description, website, openingHours, picture }`, each null when unknown; `picture` is
+  `{ author, licence, licenceUrl, page }`; viewers of the trip)
+- GET /trips/:id/stays/:stayId/picture, GET /trips/:id/pois/:poiId/picture   (the picture's
+  bytes with its type, `nosniff` and private caching; 404 when there is none; viewers of the trip)
+- POST /trips/:id/stays/:stayId/details/refresh, POST /trips/:id/pois/:poiId/details/refresh
+  (fetched anew; whoever may edit the trip)
+- Under /trips/:id/stays/:stayId and /trips/:id/pois/:poiId, the example photo (FR-19):
+  - GET .../example-photo   (`{ available, photo }`: whether photos can be searched, and the
+    chosen photo's `{ photographer, page }` or null; viewers of the trip)
+  - GET .../example-photo/file   (the photo's bytes, with the headers of the place picture; 404
+    when there is none; viewers of the trip)
+  - POST .../example-photo/search   `{ words?, language? }` (the default words when left out;
+    `{ words, photos: [{ id, photographer, preview }] }`, `preview` a `data:` URL; whoever may edit)
+  - PUT .../example-photo   `{ id }` (a photo just shown in this trip's search; answers its
+    `{ photographer, page }`; whoever may edit), DELETE .../example-photo (whoever may edit)
+  - Refusals: 503 `example_photos_off` (no key), 429 `example_photos_busy`, 504
+    `example_photos_timeout`, 502 `example_photos_failed`, 409 `example_photo_unknown` (an id not
+    shown), 503 `example_photo_not_stored`
+- Under /trips/:id, the trip's header photo (FR-82): GET, GET /file, POST /search, PUT and DELETE
+  .../header-photo, as the example photo above, with the same roles and refusals; the default
+  search words are the trip's name. GET /trips gives each trip `headerPhoto` (true when it has one).
+- GET /trips gives each trip `stays: [{ arrivalDate, departureDate }]`, its stays' dates in date
+  order (the timeline strip of FR-83), also in an admin's list of all trips.
+- GET /trips/:id/members, PUT/DELETE /trips/:id/members/:userId   (change a member's permission, remove a member)
+- GET/POST /trips/:id/invites, DELETE /trips/:id/invites/:inviteId   (list without tokens, create, revoke)
+- GET /invites/:token, POST /invites/:token/accept   (accept creates an account or uses the login)
+- GET /geocode/search?q=...            (optional `lang`: the UI language)
+- GET /geocode/reverse?lat=...&lon=...  (optional `lang`: the UI language)
+- POST /routes/directions        { from, to, profile }
+- POST /routes/isochrone         { location, profile, minutes }
+
+## 10. Permissions
+- Users are the household and occasionally a friend.
+- Admin is a global flag: an admin can do everything (manage users + trips from others).
+- Permissions are per trip: the creator is the owner; other users can be added as
+  writer (edit) or reader (view only) via an invitation link (FR-61).
+- A user sees no trips they are not owner or member of (except admins).
+- Who sees user data: member lists show the display name and permission; the owner and an
+  admin also get each member's user id, to change or remove them by.
+
+## 11. Future ideas
+
+- Offline use on the phone during the holiday
+- Train travel and public transport
+- Suggest POIs near a stay via the Overpass API (attractions, supermarkets, viewpoints)
+- Export trip (GPX / PDF)
+- Self-hosted routing (ORS or Valhalla) for offline use
+- Import places from a list or a Google Maps export
+
+## 12. Open questions
+
+- Hosting: settled, see NFR-25.
+
+## 13. Github
+Code: git@github.com:armand-janssen/holiday-planner.git (public)
+Issues and Project board: https://github.com/armand-janssen/holiday-planner-tracker (private)

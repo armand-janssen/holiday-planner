@@ -1,0 +1,20 @@
+meta {
+  name: A body that is no object
+  type: http
+  seq: 34
+}
+
+post {
+  url: {{apiUrl}}/routes/directions
+  body: json
+  auth: none
+}
+
+body:json {
+  null
+}
+
+assert {
+  res.status: eq 400
+  res.body.code: eq invalid_request
+}

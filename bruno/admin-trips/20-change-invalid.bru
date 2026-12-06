@@ -1,0 +1,20 @@
+meta {
+  name: Admin: an invalid change gets past access to validation
+  type: http
+  seq: 20
+}
+
+put {
+  url: {{apiUrl}}/trips/{{adminTripId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {"name": ""}
+}
+
+assert {
+  res.status: eq 400
+  res.body.code: eq validation_failed
+}

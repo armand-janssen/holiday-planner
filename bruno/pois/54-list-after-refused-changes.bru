@@ -1,0 +1,21 @@
+meta {
+  name: The refused changes changed nothing
+  type: http
+  seq: 54
+}
+
+get {
+  url: {{apiUrl}}/trips/{{poisTripId}}/pois
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("the POI is as the last accepted change left it", function () {
+    expect(res.getBody()[0]).to.eql({ id: bru.getVar("poiId"), ...{"place": {"name": "Uitzicht", "lat": 46.5, "lon": 8.1, "osm": null}, "category": "viewpoint", "url": null, "notes": "<b>mooi</b>", "source": "coordinates", "stayId": null}, stayId: bru.getVar("poisStayId"), day: null, dayOrder: null });
+  });
+}

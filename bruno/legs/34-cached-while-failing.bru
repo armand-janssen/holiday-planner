@@ -1,0 +1,16 @@
+meta {
+  name: Legs that are in the cache need no OpenRouteService
+  type: http
+  seq: 34
+}
+
+get {
+  url: {{apiUrl}}/trips/{{legsTripId}}/legs
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+  res.body.legs.length: eq 1
+}

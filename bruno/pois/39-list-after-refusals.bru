@@ -1,0 +1,21 @@
+meta {
+  name: Nothing was added by the refused POIs
+  type: http
+  seq: 39
+}
+
+get {
+  url: {{apiUrl}}/trips/{{poisTripId}}/pois
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("the list is still empty", function () {
+    expect(res.getBody()).to.eql([]);
+  });
+}

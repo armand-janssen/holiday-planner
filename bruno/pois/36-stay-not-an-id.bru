@@ -1,0 +1,22 @@
+meta {
+  name: The stay is an id
+  type: http
+  seq: 36
+}
+
+post {
+  url: {{apiUrl}}/trips/{{poisTripId}}/pois
+  body: json
+  auth: none
+}
+
+body:json {
+  {"place": {"name": "Rijksmuseum", "lat": 52.36, "lon": 4.8852}, "category": "museum", "url": "https://www.rijksmuseum.nl/nl", "notes": "Nachtwacht.\nOp maandag rustig.", "source": "search", "stayId": "De Berk"}
+}
+
+assert {
+  res.status: eq 400
+  res.body.code: eq validation_failed
+  res.body.field: eq stayId
+  res.body.reason: eq invalid
+}

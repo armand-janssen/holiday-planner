@@ -1,0 +1,16 @@
+meta {
+  name: Current user after the refused logout
+  type: http
+  seq: 11
+}
+
+get {
+  url: {{apiUrl}}/auth/me
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+  res.body.name: eq admin
+}

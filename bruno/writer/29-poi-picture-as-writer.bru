@@ -1,0 +1,23 @@
+meta {
+  name: A writer sees the picture of the POI
+  type: http
+  seq: 29
+}
+
+get {
+  url: {{apiUrl}}/trips/{{writerTripId}}/pois/{{writerPoiId}}/picture
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("the picture from the app, as a JPEG, not to be sniffed, cached privately", function () {
+    expect(res.getHeader("content-type")).to.equal("image/jpeg");
+    expect(res.getHeader("x-content-type-options")).to.equal("nosniff");
+    expect(res.getHeader("cache-control")).to.equal("private, no-cache");
+  });
+}

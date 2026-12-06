@@ -1,0 +1,23 @@
+meta {
+  name: A POI whose picture is no picture
+  type: http
+  seq: 19
+}
+
+post {
+  url: {{apiUrl}}/trips/{{detailsTripId}}/pois
+  body: json
+  auth: none
+}
+
+body:json {
+  {"place": {"name": "Het Ei", "lat": 52.36, "lon": 4.8852, "osm": {"type": "N", "id": 1000000006}}, "category": "museum", "source": "search"}
+}
+
+assert {
+  res.status: eq 201
+}
+
+script:post-response {
+  bru.setVar("detailsNotPictureId", res.getBody().id);
+}

@@ -1,0 +1,22 @@
+meta {
+  name: A lookup that does not answer gives no details within the time limit
+  type: http
+  seq: 57
+}
+
+get {
+  url: {{apiUrl}}/trips/{{detailsTripId}}/pois/{{detailsSlowId}}/details
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+  res.responseTime: lt 8000
+}
+
+tests {
+  test("the details", function () {
+    expect(res.getBody()).to.eql({"description": null, "website": null, "openingHours": null, "picture": null});
+  });
+}

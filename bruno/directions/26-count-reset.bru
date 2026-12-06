@@ -1,0 +1,16 @@
+meta {
+  name: The fake counts from zero again
+  type: http
+  seq: 26
+}
+
+get {
+  url: {{fakeUrl}}/control/requests
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+  res.body.ors: eq 0
+}

@@ -1,0 +1,19 @@
+meta {
+  name: A stay gets a photo shown in the same trip
+  type: http
+  seq: 38
+}
+
+put {
+  url: {{apiUrl}}/trips/{{photosTripId}}/stays/{{photosStayId}}/example-photo
+  body: json
+  auth: none
+}
+
+body:json {
+  {"id": 1001}
+}
+
+assert {
+  res.status: eq 200
+}

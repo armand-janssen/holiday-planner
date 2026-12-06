@@ -1,0 +1,20 @@
+meta {
+  name: While Pixabay's limit lasts nothing is asked
+  type: http
+  seq: 44
+}
+
+post {
+  url: {{apiUrl}}/trips/{{photosTripId}}/pois/{{photosPoiId}}/example-photo/search
+  body: json
+  auth: none
+}
+
+body:json {
+  {"words": "rustig {{runId}}"}
+}
+
+assert {
+  res.status: eq 429
+  res.body.code: eq example_photos_busy
+}

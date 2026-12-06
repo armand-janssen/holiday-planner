@@ -1,0 +1,16 @@
+meta {
+  name: The removed header photo is gone
+  type: http
+  seq: 21
+}
+
+get {
+  url: {{apiUrl}}/trips/{{headerTripId}}/header-photo
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+  res.body.photo: isNull
+}

@@ -1,0 +1,22 @@
+meta {
+  name: A link that is not a token, without a session
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{apiUrl}}/invites/not-a-token
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 404
+  res.body.code: eq invite_invalid
+}
+
+tests {
+  test("the answer is only the code, the same for every invalid link", function () {
+    expect(res.getBody()).to.eql({ code: "invite_invalid" });
+  });
+}

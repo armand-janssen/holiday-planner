@@ -1,0 +1,21 @@
+meta {
+  name: After 10 minutes the half lookup is tried again
+  type: http
+  seq: 55
+}
+
+get {
+  url: {{apiUrl}}/trips/{{detailsTripId}}/pois/{{detailsWikidataFailsId}}/details
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("the details", function () {
+    expect(res.getBody()).to.eql({"description": null, "website": null, "openingHours": "Tu-Sa 12:00-22:00", "picture": null});
+  });
+}

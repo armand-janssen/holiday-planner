@@ -1,0 +1,23 @@
+meta {
+  name: The owner logs in
+  type: http
+  seq: 8
+}
+
+post {
+  url: {{apiUrl}}/auth/login
+  body: json
+  auth: none
+}
+
+headers {
+  X-Forwarded-For: 203.0.113.42
+}
+
+body:json {
+  {"username": "pois-owner-{{runId}}", "password": "owner-password-1"}
+}
+
+assert {
+  res.status: eq 200
+}

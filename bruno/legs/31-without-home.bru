@@ -1,0 +1,17 @@
+meta {
+  name: Without the home only the leg between the stays is left
+  type: http
+  seq: 31
+}
+
+get {
+  url: {{apiUrl}}/trips/{{legsTripId}}/legs
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+  res.body.legs.length: eq 1
+  res.body.totalDistanceMeters: eq 156205
+}

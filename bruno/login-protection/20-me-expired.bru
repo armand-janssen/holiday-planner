@@ -1,0 +1,22 @@
+meta {
+  name: Session has expired after 30 days without use
+  type: http
+  seq: 20
+}
+
+get {
+  url: {{apiUrl}}/auth/me
+  body: none
+  auth: none
+}
+
+tests {
+  test("the body is the code only", function () {
+    expect(res.getBody()).to.eql({ code: "not_authenticated" });
+  });
+}
+
+assert {
+  res.status: eq 401
+  res.body.code: eq not_authenticated
+}

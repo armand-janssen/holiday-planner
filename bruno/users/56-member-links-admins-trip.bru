@@ -1,0 +1,23 @@
+meta {
+  name: As an admin, the user makes a link to the admin's trip
+  type: http
+  seq: 56
+}
+
+post {
+  url: {{apiUrl}}/trips/{{adminTripId}}/invites
+  body: json
+  auth: none
+}
+
+body:json {
+  { "permission": "writer" }
+}
+
+assert {
+  res.status: eq 201
+}
+
+script:post-response {
+  bru.setVar("memberAdminLinkToken", res.body.token);
+}

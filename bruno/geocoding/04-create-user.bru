@@ -1,0 +1,19 @@
+meta {
+  name: The admin creates the user who will search
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{apiUrl}}/users
+  body: json
+  auth: none
+}
+
+body:json {
+  { "username": "geocoding-user-{{runId}}", "name": "Geo Coder", "password": "search-password-1" }
+}
+
+assert {
+  res.status: eq 201
+}

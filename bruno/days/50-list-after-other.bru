@@ -1,0 +1,22 @@
+meta {
+  name: The other user changed nothing
+  type: http
+  seq: 50
+}
+
+get {
+  url: {{apiUrl}}/trips/{{daysTripId}}/pois
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("Vondelpark is still on 7 July", function () {
+    const pois = res.getBody();
+    expect(pois.find((poi) => poi.id === bru.getVar("daysPoiB")).day).to.equal("2026-07-07");
+  });
+}

@@ -1,0 +1,19 @@
+meta {
+  name: The owner sees the writer link
+  type: http
+  seq: 10
+}
+
+get {
+  url: {{apiUrl}}/trips/{{writerTripId}}/invites
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+script:post-response {
+  bru.setVar("writerLinkId", res.getBody()[0].id);
+}

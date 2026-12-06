@@ -1,0 +1,19 @@
+meta {
+  name: The owner removes the header photo
+  type: http
+  seq: 20
+}
+
+delete {
+  url: {{apiUrl}}/trips/{{headerTripId}}/header-photo
+  body: json
+  auth: none
+}
+
+body:json {
+  {}
+}
+
+assert {
+  res.status: eq 204
+}

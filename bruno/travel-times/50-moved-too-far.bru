@@ -1,0 +1,22 @@
+meta {
+  name: The moved POI is still too far to cycle and to walk
+  type: http
+  seq: 50
+}
+
+get {
+  url: {{apiUrl}}/trips/{{ttTripId}}/stays/{{ttFarStayId}}/travel-times
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  const times = (name) => res.getBody().find((each) => each.poiId === bru.getVar(name)).times;
+  test("60 km by car, and neither by bike nor on foot", function () {
+    expect(times("ttFarPoiId")).to.eql({ "driving-car": { distanceMeters: 60000, durationSeconds: 2400 }, "cycling-regular": { status: "too_far" }, "foot-walking": { status: "too_far" } });
+  });
+}

@@ -1,0 +1,21 @@
+meta {
+  name: One stay without a home is nothing to connect
+  type: http
+  seq: 9
+}
+
+get {
+  url: {{apiUrl}}/trips/{{legsTripId}}/legs
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("no legs and a total of 0", function () {
+    expect(res.getBody()).to.eql({ legs: [], totalDistanceMeters: 0, totalIncomplete: false });
+  });
+}

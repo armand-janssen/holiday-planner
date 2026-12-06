@@ -1,0 +1,16 @@
+meta {
+  name: A refresh is a POST: reading it is not found
+  type: http
+  seq: 60
+}
+
+get {
+  url: {{apiUrl}}/trips/{{detailsTripId}}/pois/{{detailsFullId}}/details/refresh
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 404
+  res.body.code: eq not_found
+}

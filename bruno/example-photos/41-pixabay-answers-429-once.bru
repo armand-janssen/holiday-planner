@@ -1,0 +1,19 @@
+meta {
+  name: Pixabay answers 429 once
+  type: http
+  seq: 41
+}
+
+put {
+  url: {{fakeUrl}}/control/behaviour/pixabay
+  body: json
+  auth: none
+}
+
+body:json {
+  {"behaviour": "http_429", "requests": 1}
+}
+
+assert {
+  res.status: eq 204
+}

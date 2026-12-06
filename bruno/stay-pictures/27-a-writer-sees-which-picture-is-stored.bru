@@ -1,0 +1,25 @@
+meta {
+  name: A writer sees which picture is stored for each stay
+  type: http
+  seq: 27
+}
+
+get {
+  url: {{apiUrl}}/trips/{{pictureTripId}}/stays
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("each stay with the picture stored for it: its place's own, an example photo, none", function () {
+    expect(res.getBody().map((stay) => [stay.id, stay.picture])).to.eql([
+      [bru.getVar("picturePlaceStayId"), "place"],
+      [bru.getVar("pictureExampleStayId"), "example"],
+      [bru.getVar("pictureNoneStayId"), null],
+    ]);
+  });
+}

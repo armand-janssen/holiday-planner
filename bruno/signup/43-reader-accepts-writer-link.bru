@@ -1,0 +1,19 @@
+meta {
+  name: Accepting a writer link does not make the reader a writer
+  type: http
+  seq: 43
+}
+
+post {
+  url: {{apiUrl}}/invites/{{signupWriterToken}}/accept
+  body: json
+  auth: none
+}
+
+body:json {
+  {}
+}
+
+assert {
+  res.status: eq 200
+}

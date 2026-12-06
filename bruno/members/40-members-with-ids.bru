@@ -1,0 +1,30 @@
+meta {
+  name: Owner: the members with their ids
+  type: http
+  seq: 40
+}
+
+get {
+  url: {{apiUrl}}/trips/{{mTripId}}/members
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("the owner without an id, then the members by name with theirs", function () {
+    const [first, kim, sam] = res.getBody();
+    expect(first).to.eql({ name: "Members Owner", permission: "owner" });
+    expect(kim).to.eql({ name: "Members Kim", permission: "reader", userId: bru.getVar("mKimId") });
+    expect(sam.name).to.eql("Members Sam");
+    expect(sam.permission).to.eql("writer");
+    expect(sam.userId).to.match(/^[1-9]\d*$/);
+  });
+}
+
+script:post-response {
+  bru.setVar("mSamId", res.getBody()[2].userId);
+}

@@ -1,0 +1,143 @@
+# The test stack: the app with its own database, plus a fake for the external services.
+# Its own project name and ports let it run next to the normal compose. Nothing is kept:
+# the database lives in memory and the place pictures in a volume that `down -v` removes. The ports can be changed in .env (see .env.example); they are
+# bound to this machine only, because the test controls need no login. COMPOSE_PROJECT_NAME and
+# other ports in the shell start a second copy next to this one (see CLAUDE.md).
+name: holiday-planner-test
+
+services:
+  web:
+    build:
+      context: .
+      dockerfile: web/Dockerfile
+    ports:
+      - "127.0.0.1:${TEST_WEB_PORT:-3720}:3000"
+    environment:
+      API_URL: http://api:3001
+      # The test browser loads its map tiles from the fake, never from OpenStreetMap.
+      TILE_URL: http://localhost:${TEST_FAKE_PORT:-3722}/tiles/{z}/{x}/{y}.png
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      # The login page: public, so it needs no session (the status page is for admins, NFR-30).
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:3000/login"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  api:
+    build:
+      context: .
+      dockerfile: api/Dockerfile
+    # Exposed so that Bruno can call the API directly.
+    ports:
+      - "127.0.0.1:${TEST_API_PORT:-3721}:3001"
+    environment:
+      PORT: 3001
+      PGHOST: db
+      PGUSER: test
+      PGPASSWORD: test
+      PGDATABASE: test
+      # Adds the endpoints under /test (shift and reset the clock, clear the failed logins). Never set this in docker-compose.yml.
+      TEST_CONTROLS: "true"
+      # The admin that the Bruno and Playwright tests log in with. Not a secret: this stack holds no real data.
+      ADMIN_USERNAME: admin
+      ADMIN_PASSWORD: test-admin-password
+      # Place search and address suggestion go to the fake, never to the real Photon.
+      PHOTON_URL: http://fake:3002/photon
+      # Routes come from the fake too, never from the real OpenRouteService. The key is no real one.
+      ORS_URL: http://fake:3002/ors
+      ORS_API_KEY: test-ors-key
+      # The gateway's calls a minute. Bruno uses them all up (bruno/routing) and knows the number as
+      # orsRequestsPerMinute in bruno/environments/test.bru: change both. Not the 40 of the real
+      # app: a first Playwright run asks for about 35 new routes and matrices, right after Bruno's.
+      ORS_REQUESTS_PER_MINUTE: 100
+      # One user's share of them: Bruno uses it up too and knows it as orsUserRequestsPerMinute.
+      # No day limit worth the name: every Bruno run on one stack spends 50 of the admin's calls.
+      ORS_USER_REQUESTS_PER_MINUTE: 50
+      ORS_USER_REQUESTS_PER_DAY: 100000
+      # Bruno fills the password checks' queue (login-protection/29) and counts on these numbers.
+      PASSWORD_CHECKS_AT_ONCE: 2
+      PASSWORD_CHECKS_WAITING: 20
+      # Not the 10 seconds of the real app: the Bruno request for "no answer" waits this long.
+      ORS_TIMEOUT_SECONDS: 2
+      # Place details come from the fake too, never from the real Nominatim and Wikidata.
+      NOMINATIM_URL: http://fake:3002/nominatim
+      WIKIDATA_URL: http://fake:3002/wikidata
+      # Place pictures too: Commons' API and its media hosts are the fake's.
+      COMMONS_URL: http://fake:3002/commons
+      # Only the fake's /media: its /elsewhere stands for another host, which the API must never ask.
+      COMMONS_MEDIA_URLS: http://fake:3002/media
+      # Not the 200 of the real app; Bruno and Playwright store a few small pictures.
+      PICTURES_MAX_MB: 50
+      # Example photos come from the fake's Pixabay, never from the real one. The key is no real one.
+      PIXABAY_API_KEY: test-pixabay-key
+      PIXABAY_URL: http://fake:3002/pixabay/api/
+      # Only the fake's /pixabay-cdn: its /elsewhere stands for another host.
+      PIXABAY_MEDIA_URLS: http://fake:3002/pixabay-cdn
+      # Not the 8 seconds of the real app: the Bruno request for a slow search waits this long.
+      PIXABAY_TIMEOUT_SECONDS: 2
+      # The most minutes of a reachability area. Not the 60 of the real app on foot, so Bruno sees
+      # that each profile has a maximum of its own (bruno/isochrone).
+      ISOCHRONE_MAX_MINUTES_CAR: 60
+      ISOCHRONE_MAX_MINUTES_BIKE: 60
+      ISOCHRONE_MAX_MINUTES_FOOT: 30
+      # The most km by car that still get a walking and a cycling travel time; bruno/travel-times
+      # has POIs on both sides of each.
+      MAX_WALKING_CAR_KM: 10
+      MAX_CYCLING_CAR_KM: 40
+    # The place pictures in a volume of this stack's own, which `down -v` removes: nothing on this machine.
+    volumes:
+      - pictures:/data/pictures
+    depends_on:
+      db:
+        condition: service_healthy
+      fake:
+        condition: service_healthy
+    healthcheck:
+      # 503 while the database cannot be reached (NFR-30): the API is then unhealthy, but not restarted.
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:3001/health"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  db:
+    image: postgres:18-alpine
+    # Not root (NFR-26), as in docker-compose.yml. The tmpfs below is open to every user (mode 1777).
+    user: postgres
+    environment:
+      POSTGRES_USER: test
+      POSTGRES_PASSWORD: test
+      POSTGRES_DB: test
+    # Exposed so that the startup tests (npm run test:db) can run against a real PostgreSQL.
+    ports:
+      - "127.0.0.1:${TEST_DB_PORT:-3723}:5432"
+    tmpfs:
+      - /var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  # Stands in for OpenRouteService (/ors), Photon (/photon), the tile server (/tiles), Nominatim
+  # (/nominatim), Wikidata (/wikidata), Commons' API (/commons), Wikimedia's media hosts (/media),
+  # Pixabay's API (/pixabay) and media hosts (/pixabay-cdn), and another host a picture redirects to (/elsewhere).
+  # Exposed so that the tests can steer it and the test browser can load tiles from it.
+  fake:
+    build:
+      context: .
+      dockerfile: fake/Dockerfile
+    ports:
+      - "127.0.0.1:${TEST_FAKE_PORT:-3722}:3002"
+    environment:
+      PORT: 3002
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:3002/control/requests"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+volumes:
+  pictures:

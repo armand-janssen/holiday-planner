@@ -1,0 +1,19 @@
+meta {
+  name: The clock is reset for the tests that follow
+  type: http
+  seq: 37
+}
+
+post {
+  url: {{apiUrl}}/test/clock/reset
+  body: json
+  auth: none
+}
+
+body:json {
+  {}
+}
+
+assert {
+  res.status: eq 200
+}

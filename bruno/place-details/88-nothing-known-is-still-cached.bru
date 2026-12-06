@@ -1,0 +1,21 @@
+meta {
+  name: "Nothing known" is still cached
+  type: http
+  seq: 88
+}
+
+get {
+  url: {{apiUrl}}/trips/{{detailsTripId}}/pois/{{detailsNoneId}}/details
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("the details", function () {
+    expect(res.getBody()).to.eql({"description": null, "website": null, "openingHours": null, "picture": null});
+  });
+}

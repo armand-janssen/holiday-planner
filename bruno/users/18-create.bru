@@ -1,0 +1,34 @@
+meta {
+  name: Create a user: the username is trimmed and lowercased
+  type: http
+  seq: 18
+}
+
+post {
+  url: {{apiUrl}}/users
+  body: json
+  auth: none
+}
+
+body:json {
+  { "username": "  Member-{{runId}} ", "name": "  Mem Ber ", "password": "member-password-1" }
+}
+
+assert {
+  res.status: eq 201
+  res.body.username: eq member-{{runId}}
+  res.body.name: eq Mem Ber
+  res.body.isAdmin: eq false
+  res.body.active: eq true
+  res.body.isSelf: eq false
+}
+
+script:post-response {
+  bru.setVar("memberId", res.getBody().id);
+}
+
+tests {
+  test("the answer holds no password or hash", function () {
+    expect(res.getBody()).to.have.all.keys("id", "username", "name", "isAdmin", "active", "isSelf");
+  });
+}

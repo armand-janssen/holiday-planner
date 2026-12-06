@@ -1,0 +1,434 @@
+{
+  "app": {
+    "name": "Vakantieplanner",
+    "needsJavaScript": "Deze app heeft JavaScript nodig. Zet het aan in je browser om de app te gebruiken."
+  },
+  "shell": {
+    "navigation": "Navigatie",
+    "logout": "Uitloggen"
+  },
+  "status": {
+    "title": "Status",
+    "apiReachable": "API bereikbaar",
+    "apiUnreachable": "API niet bereikbaar",
+    "databaseReachable": "Database bereikbaar",
+    "databaseUnreachable": "Database niet bereikbaar",
+    "databaseUnknown": "Database onbekend: de API is niet bereikbaar"
+  },
+  "unavailable": {
+    "title": "Even niet beschikbaar",
+    "text": "De app is druk of niet bereikbaar. Probeer het zo opnieuw.",
+    "retry": "Opnieuw proberen"
+  },
+  "login": {
+    "title": "Inloggen",
+    "username": "Gebruikersnaam",
+    "password": "Wachtwoord",
+    "submit": "Inloggen"
+  },
+  "profile": {
+    "title": "Profiel",
+    "name": "Naam",
+    "language": "Taal",
+    "colorMode": "Weergave",
+    "followDevice": "Apparaat volgen",
+    "languages": {
+      "nl": "Nederlands",
+      "en": "Engels"
+    },
+    "colorModes": {
+      "light": "Licht",
+      "dark": "Donker"
+    },
+    "theme": "Thema",
+    "themes": {
+      "default": "Standaard",
+      "beach": "Strand",
+      "forest": "Bos",
+      "mountains": "Bergen",
+      "sunset": "Zonsondergang",
+      "camping": "Kamperen",
+      "river": "Rivier",
+      "desert": "Woestijn",
+      "coast": "Kust",
+      "vineyard": "Wijngaard",
+      "safari": "Safari",
+      "city": "Stedentrip",
+      "winter": "Winter",
+      "night": "Nacht",
+      "roadtrip": "Roadtrip",
+      "aurora": "Noorderlicht"
+    },
+    "currentPassword": "Huidig wachtwoord",
+    "newPassword": "Nieuw wachtwoord",
+    "passwordHint": "Vul deze alleen in om je wachtwoord te wijzigen.",
+    "save": "Opslaan",
+    "saved": "Opgeslagen.",
+    "invalid": {
+      "name": "Vul een naam in van 1 tot 100 tekens.",
+      "currentPassword": "Het huidige wachtwoord klopt niet.",
+      "currentPasswordRequired": "Vul je huidige wachtwoord in.",
+      "newPassword": "Gebruik een wachtwoord van 10 tot 200 tekens."
+    }
+  },
+  "users": {
+    "title": "Gebruikers",
+    "newUser": "Nieuwe gebruiker",
+    "username": "Gebruikersnaam",
+    "name": "Naam",
+    "password": "Wachtwoord",
+    "create": "Gebruiker aanmaken",
+    "admin": "Beheerder",
+    "inactive": "Gedeactiveerd",
+    "you": "Jij",
+    "makeAdmin": "Beheerder maken",
+    "removeAdmin": "Beheerder af",
+    "deactivate": "Deactiveren",
+    "reactivate": "Heractiveren",
+    "resetPassword": "Wachtwoord resetten",
+    "newPassword": "Nieuw wachtwoord",
+    "save": "Opslaan",
+    "cancel": "Annuleren",
+    "passwordReset": "Wachtwoord gewijzigd. Deze gebruiker is overal uitgelogd.",
+    "invalid": {
+      "username": "Gebruik 3 tot 30 tekens: kleine letters, cijfers, punt, streepje en underscore.",
+      "name": "Vul een naam in van 1 tot 100 tekens.",
+      "password": "Gebruik een wachtwoord van 10 tot 200 tekens."
+    }
+  },
+  "trips": {
+    "title": "Reizen",
+    "tabs": "Onderdelen van de reis",
+    "empty": "Je hebt nog geen reizen.",
+    "createFirst": "Maak je eerste reis",
+    "newTrip": "Nieuwe reis",
+    "showAll": "Alle reizen tonen",
+    "showMine": "Alleen mijn reizen tonen",
+    "owner": "Eigenaar: {name}",
+    "name": "Naam",
+    "startDate": "Begindatum",
+    "endDate": "Einddatum",
+    "travelMode": "Reiswijze",
+    "travelModes": {
+      "car": "Auto",
+      "caravan": "Caravan",
+      "camper": "Camper"
+    },
+    "create": "Reis aanmaken",
+    "edit": "Bewerken",
+    "save": "Opslaan",
+    "cancel": "Annuleren",
+    "delete": "Verwijderen",
+    "deleteConfirm": "De reis “{name}” verwijderen? Alles in de reis wordt ook verwijderd. Dit kan niet ongedaan worden gemaakt.",
+    "deleteConfirmed": "Reis verwijderen",
+    "invalid": {
+      "name": "Vul een naam in van 1 tot 100 tekens.",
+      "startDate": "Vul een begindatum in.",
+      "endDate": "Vul een einddatum in.",
+      "endDateBeforeStart": "De einddatum kan niet voor de begindatum liggen.",
+      "travelMode": "Kies een reiswijze."
+    }
+  },
+  "timeline": {
+    "title": "Tijdlijn",
+    "label": "De reis van begin tot eind",
+    "night": "1 nacht",
+    "nights": "{count} nachten",
+    "gapDay": "1 dag niet gepland",
+    "gapDays": "{count} dagen niet gepland",
+    "addHere": "Hier een verblijf toevoegen",
+    "showOnMap": "Op de kaart tonen",
+    "empty": "Nog geen verblijven: de tijdlijn begint bij het eerste verblijf.",
+    "total": "De hele reis: {distance}",
+    "totalAtLeast": "De hele reis: minstens {distance}",
+    "strip": "{stays}, {nights}",
+    "stripStay": "1 verblijf",
+    "stripStays": "{count} verblijven",
+    "stripNight": "{planned} van 1 nacht gepland",
+    "stripNights": "{planned} van {total} nachten gepland",
+    "stripSegment": "{name}, {dates}"
+  },
+  "home": {
+    "title": "Thuis",
+    "none": "Geen thuislocatie: de reis begint bij het eerste verblijf.",
+    "set": "Thuis instellen",
+    "change": "Thuis wijzigen",
+    "remove": "Thuis verwijderen"
+  },
+  "legs": {
+    "title": "Trajecten",
+    "empty": "Nog geen trajecten.",
+    "loading": "De routes worden berekend…",
+    "leg": "{from} → {to}",
+    "total": "Totale afstand: {distance}",
+    "totalAtLeast": "Totale afstand: minstens {distance}",
+    "unavailable": "Tijdelijk niet beschikbaar",
+    "noRoute": "Geen route gevonden",
+    "someUnavailable": "Sommige routes zijn tijdelijk niet beschikbaar. Probeer het later opnieuw."
+  },
+  "route": {
+    "title": "Route",
+    "from": "Van",
+    "to": "Naar",
+    "mode": "Vervoermiddel",
+    "calculate": "Route berekenen",
+    "none": "Nog geen route berekend.",
+    "empty": "Voeg minstens twee plaatsen toe om een route te berekenen.",
+    "emptyReadOnly": "Deze reis heeft minder dan twee plaatsen, dus er is geen route te berekenen."
+  },
+  "travelTimes": {
+    "mode": "Vervoermiddel",
+    "modes": {
+      "driving-car": "Met de auto",
+      "cycling-regular": "Met de fiets",
+      "foot-walking": "Te voet"
+    },
+    "sortBy": "Sorteren op",
+    "sorts": {
+      "distance": "Afstand",
+      "duration": "Reistijd"
+    },
+    "unavailable": "Tijdelijk niet beschikbaar",
+    "noRoute": "Geen route gevonden",
+    "tooFarToWalk": "Te ver om te lopen",
+    "tooFarToCycle": "Te ver om te fietsen",
+    "someUnavailable": "Sommige reistijden zijn tijdelijk niet beschikbaar. Probeer het later opnieuw."
+  },
+  "reachability": {
+    "title": "Bereikbaarheid",
+    "mode": "Vervoermiddel voor het gebied",
+    "minutes": "Minuten",
+    "minutesOption": "{minutes} min",
+    "show": "Gebied tonen",
+    "hide": "Gebied verbergen",
+    "none": "Geen gebied getoond.",
+    "shown": "Bereikbaar gebied: {mode}, binnen {minutes} min",
+    "noRoute": "Vanaf dit verblijf kan geen gebied worden berekend."
+  },
+  "stays": {
+    "title": "Verblijven",
+    "empty": "Nog geen verblijven.",
+    "addFirst": "Voeg het eerste verblijf toe",
+    "add": "Verblijf toevoegen",
+    "newStay": "Nieuw verblijf",
+    "type": "Type",
+    "types": {
+      "camping": "Camping",
+      "hotel": "Hotel",
+      "bnb": "B&B",
+      "other": "Anders"
+    },
+    "arrivalDate": "Aankomstdatum",
+    "departureDate": "Vertrekdatum",
+    "edit": "Bewerken",
+    "remove": "Verwijderen",
+    "removeConfirm": "Het verblijf “{name}” verwijderen? Dit kan niet ongedaan worden gemaakt.",
+    "removeConfirmPoi": "Het verblijf “{name}” verwijderen? De 1 POI van dit verblijf blijft bewaard en is daarna niet meer toegewezen. Dit kan niet ongedaan worden gemaakt.",
+    "removeConfirmPois": "Het verblijf “{name}” verwijderen? De {count} POI's van dit verblijf blijven bewaard en zijn daarna niet meer toegewezen. Dit kan niet ongedaan worden gemaakt.",
+    "removeConfirmed": "Verblijf verwijderen",
+    "datesConfirmPoi": "Met deze datums heeft het verblijf de dag niet meer waarop 1 POI gepland is. Die blijft bewaard en krijgt geen dag.",
+    "datesConfirmPois": "Met deze datums heeft het verblijf de dagen niet meer waarop {count} POI's gepland zijn. Die blijven bewaard en krijgen geen dag.",
+    "datesConfirmed": "Verblijf opslaan",
+    "cancel": "Annuleren",
+    "invalid": {
+      "type": "Kies een type.",
+      "arrivalDate": "Vul een aankomstdatum in.",
+      "departureDate": "Vul een vertrekdatum in.",
+      "departureNotAfterArrival": "De vertrekdatum moet na de aankomstdatum liggen: een verblijf is minstens één nacht."
+    }
+  },
+  "pois": {
+    "title": "POI's",
+    "empty": "Nog geen POI's.",
+    "unassigned": "Niet toegewezen aan een verblijf",
+    "emptyUnassigned": "Elke POI is aan een verblijf toegewezen.",
+    "emptyAtStay": "Nog geen POI's bij dit verblijf.",
+    "addFirst": "Voeg de eerste POI toe",
+    "add": "POI toevoegen",
+    "newPoi": "Nieuwe POI",
+    "category": "Categorie",
+    "categories": {
+      "museum": "Museum",
+      "parking": "Parkeerplaats",
+      "restaurant": "Restaurant",
+      "viewpoint": "Uitzichtpunt",
+      "shop": "Winkel",
+      "other": "Anders"
+    },
+    "stay": "Verblijf",
+    "url": "Website",
+    "urlHint": "Optioneel. Een volledig adres dat begint met http:// of https://",
+    "notes": "Notities",
+    "distance": "{stay}: {km} km",
+    "edit": "Bewerken",
+    "delete": "Verwijderen",
+    "deleteConfirm": "De POI “{name}” verwijderen? Dit kan niet ongedaan worden gemaakt.",
+    "deleteConfirmed": "POI verwijderen",
+    "cancel": "Annuleren",
+    "moveFailed": "De POI is niet verplaatst.",
+    "invalid": {
+      "category": "Kies een categorie.",
+      "url": "Vul een volledig webadres in van hoogstens 500 tekens dat begint met http:// of https://",
+      "notes": "Notities zijn hoogstens 2.000 tekens.",
+      "stayId": "Dit verblijf bestaat niet meer. Kies een ander verblijf of geen."
+    }
+  },
+  "days": {
+    "title": "Dagplanning",
+    "withoutDay": "Zonder dag",
+    "noDay": "Geen dag",
+    "emptyDay": "Niets gepland.",
+    "emptyWithoutDay": "Elke POI van dit verblijf heeft een dag.",
+    "dayOf": "Dag van “{name}”",
+    "up": "Omhoog",
+    "down": "Omlaag",
+    "moveUp": "“{name}” omhoog",
+    "moveDown": "“{name}” omlaag",
+    "failed": "De dagplanning is niet gewijzigd."
+  },
+  "places": {
+    "hint": "Zoek een plaats, klik op de kaart of vul coördinaten in.",
+    "search": "Zoeken op naam of adres",
+    "results": "Zoekresultaten",
+    "noResults": "Geen resultaten.",
+    "coordinates": "Coördinaten",
+    "coordinatesHint": "Breedtegraad, lengtegraad. Bijvoorbeeld: 52.3600, 4.8852",
+    "name": "Naam",
+    "save": "Opslaan",
+    "cancel": "Annuleren",
+    "invalidName": "Vul een naam in van 1 tot 100 tekens, zonder regeleinden of andere stuurtekens."
+  },
+  "placeDetails": {
+    "title": "Over deze plek",
+    "website": "Website",
+    "openingHours": "Openingstijden",
+    "pictureAlt": "Foto van {name}",
+    "picture": "Foto",
+    "pictureSource": "Wikimedia Commons",
+    "source": "Uit OpenStreetMap en Wikidata",
+    "useWebsite": "Gebruik deze website",
+    "refresh": "Gegevens vernieuwen",
+    "useWebsiteFailed": "De website is niet opgeslagen.",
+    "refreshFailed": "De gegevens zijn niet vernieuwd."
+  },
+  "examplePhoto": {
+    "title": "Voorbeeldfoto",
+    "label": "Voorbeeldfoto",
+    "source": "Pixabay",
+    "alt": "Voorbeeldfoto bij {name}",
+    "find": "Voorbeeldfoto zoeken",
+    "another": "Andere voorbeeldfoto kiezen",
+    "remove": "Voorbeeldfoto verwijderen",
+    "removeFailed": "De voorbeeldfoto is niet verwijderd.",
+    "chooserTitle": "Kies een voorbeeldfoto",
+    "words": "Zoekwoorden",
+    "search": "Zoeken",
+    "close": "Sluiten",
+    "photoBy": "Foto van {photographer}",
+    "foundOne": "1 foto gevonden. Kies hem.",
+    "found": "{count} foto's gevonden. Kies er een.",
+    "nothingFound": "Geen foto's gevonden. Probeer andere woorden.",
+    "fromPixabay": "Foto's van Pixabay",
+    "chooseFailed": "De foto is niet gekozen."
+  },
+  "headerPhoto": {
+    "label": "Omslagfoto",
+    "find": "Omslagfoto kiezen",
+    "another": "Andere omslagfoto kiezen",
+    "remove": "Omslagfoto verwijderen",
+    "removeFailed": "De omslagfoto is niet verwijderd.",
+    "chooserTitle": "Kies een omslagfoto"
+  },
+  "credits": {
+    "link": "Fotoverantwoording",
+    "title": "Fotoverantwoording",
+    "intro": "De omslagfoto van elk thema komt van Pixabay.",
+    "photo": "Foto: {photographer} / Pixabay",
+    "licence": "Pixabay Content License"
+  },
+  "map": {
+    "label": "Kaart",
+    "wholeTrip": "Hele reis",
+    "zoomToPlace": "Zoom naar deze plaats",
+    "openInGoogleMaps": "Openen in Google Maps",
+    "openPlaceInGoogleMaps": "Openen in Google Maps: {name}",
+    "contributors": "bijdragers",
+    "zoomIn": "Inzoomen",
+    "zoomOut": "Uitzoomen"
+  },
+  "sharing": {
+    "title": "Delen",
+    "members": "Leden",
+    "permissions": {
+      "owner": "Eigenaar",
+      "reader": "Lezer",
+      "writer": "Schrijver",
+      "admin": "Beheerder"
+    },
+    "linkPermission": "Recht van de link",
+    "createLink": "Uitnodigingslink maken",
+    "link": "Uitnodigingslink",
+    "linkHints": {
+      "reader": "Iedereen met deze link kan 7 dagen lang meedoen als lezer. Deel hem zelf, bijvoorbeeld in een chat.",
+      "writer": "Iedereen met deze link kan 7 dagen lang meedoen als schrijver. Deel hem zelf, bijvoorbeeld in een chat."
+    },
+    "copy": "Link kopiëren",
+    "copied": "Gekopieerd",
+    "role": "Jouw rol: {role}",
+    "noMembers": "Er doet nog niemand anders mee aan deze reis. Maak een uitnodigingslink om iemand toe te voegen.",
+    "memberPermission": "Recht van {name}",
+    "remove": "Verwijderen",
+    "removeLabel": "{name} verwijderen",
+    "removeConfirm": "{name} uit de reis verwijderen? De open uitnodigingslinks van de reis ({count}) worden ook ingetrokken, zodat niemand daarmee opnieuw kan meedoen.",
+    "removeConfirmed": "Lid verwijderen",
+    "cancel": "Annuleren",
+    "links": "Uitnodigingslinks",
+    "noLinks": "Nog geen uitnodigingslinks. Maak er een om iemand uit te nodigen.",
+    "expires": "verloopt {date}",
+    "states": {
+      "active": "Actief",
+      "expired": "Verlopen",
+      "revoked": "Ingetrokken"
+    },
+    "revoke": "Intrekken",
+    "revokeLabel": "Link intrekken: {permission}, verloopt {date}",
+    "refreshFailed": "De wijziging is opgeslagen, maar de lijsten konden niet worden bijgewerkt. Laad de pagina opnieuw om ze te zien."
+  },
+  "invite": {
+    "title": "Uitnodiging",
+    "trip": "Reis",
+    "permission": "Recht",
+    "inviter": "Uitgenodigd door",
+    "join": "Meedoen met reis",
+    "logInToJoin": "Log in om mee te doen met deze reis.",
+    "invalidTitle": "Uitnodigingslink niet geldig",
+    "invalid": "Deze uitnodigingslink is onbekend, verlopen of ingetrokken. Vraag degene die je uitnodigde om een nieuwe link.",
+    "signUpTitle": "Account aanmaken",
+    "signUpToJoin": "Nog geen account? Maak er een aan om mee te doen met deze reis.",
+    "signUp": "Account aanmaken en meedoen"
+  },
+  "errors": {
+    "invalid_login": "Gebruikersnaam of wachtwoord klopt niet.",
+    "too_many_attempts": "Te veel mislukte pogingen. Probeer het over een tijdje opnieuw.",
+    "busy": "Het is nu erg druk. Probeer het zo opnieuw.",
+    "forbidden": "Je mag dit niet doen.",
+    "username_taken": "Deze gebruikersnaam is al in gebruik.",
+    "not_authenticated": "Je sessie is verlopen. Log opnieuw in.",
+    "geocoding_unavailable": "Zoeken is tijdelijk niet beschikbaar. Je kunt nog wel op de kaart klikken of coördinaten invullen.",
+    "invalid_coordinates": "Vul de coördinaten in als breedtegraad, lengtegraad met een decimale punt, bijvoorbeeld 52.3600, 4.8852.",
+    "routing_unavailable": "Routes zijn tijdelijk niet beschikbaar. Probeer het later opnieuw.",
+    "no_route": "Geen route gevonden tussen deze plaatsen.",
+    "stay_outside_trip": "Het verblijf valt buiten de reisdata.",
+    "stay_overlaps": "Het verblijf overlapt een ander verblijf. Aankomen op de dag dat een ander verblijf eindigt mag wel.",
+    "stays_outside_trip": "Een verblijf zou buiten deze reisdata vallen. Wijzig of verwijder dat verblijf eerst.",
+    "not_found": "Deze pagina bestaat niet.",
+    "invite_invalid": "Deze uitnodigingslink is onbekend, verlopen of ingetrokken. Vraag om een nieuwe link.",
+    "example_photos_off": "Foto's van Pixabay zijn niet beschikbaar.",
+    "example_photos_busy": "Te veel zoekopdrachten bij Pixabay. Probeer het over een minuut opnieuw.",
+    "example_photos_timeout": "Pixabay antwoordde niet op tijd. Probeer het opnieuw.",
+    "example_photos_failed": "Pixabay gaf geen bruikbaar antwoord. Probeer het later opnieuw.",
+    "example_photo_unknown": "Deze foto wordt niet meer aangeboden. Zoek opnieuw.",
+    "example_photo_not_stored": "De foto kon niet worden bewaard. Probeer het later opnieuw.",
+    "unknown": "Er ging iets mis. Probeer het opnieuw."
+  }
+}

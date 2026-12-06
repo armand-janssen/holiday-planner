@@ -1,0 +1,30 @@
+meta {
+  name: A trip without home is a valid trip
+  type: http
+  seq: 43
+}
+
+get {
+  url: {{apiUrl}}/trips/{{homeTripId}}
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("home is null", function () {
+    expect(res.getBody()).to.eql({
+      id: bru.getVar("homeTripId"),
+      name: "Herfst",
+      startDate: "2026-07-04",
+      endDate: "2026-07-18",
+      travelMode: "camper",
+      home: null,
+      // What the user is in the trip (#25).
+      role: "owner",
+    });
+  });
+}

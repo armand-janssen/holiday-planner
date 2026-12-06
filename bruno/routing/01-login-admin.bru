@@ -1,0 +1,28 @@
+meta {
+  name: Login as the admin
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{apiUrl}}/auth/login
+  body: json
+  auth: none
+}
+
+headers {
+  X-Forwarded-For: 203.0.113.71
+}
+
+body:json {
+  { "username": "admin", "password": "test-admin-password" }
+}
+
+assert {
+  res.status: eq 200
+}
+
+script:post-response {
+  // A second user, whose share of the budget is still whole when the owner's is used up (30).
+  bru.setVar("routingAdminSession", [].concat(res.getHeader("set-cookie")).join().split(";")[0]);
+}

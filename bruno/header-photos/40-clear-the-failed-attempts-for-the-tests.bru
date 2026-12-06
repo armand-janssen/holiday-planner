@@ -1,0 +1,19 @@
+meta {
+  name: Clear the failed attempts for the tests that follow
+  type: http
+  seq: 40
+}
+
+post {
+  url: {{apiUrl}}/test/login-attempts/clear
+  body: json
+  auth: none
+}
+
+body:json {
+  {}
+}
+
+assert {
+  res.status: eq 204
+}

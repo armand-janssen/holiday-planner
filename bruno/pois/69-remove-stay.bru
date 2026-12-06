@@ -1,0 +1,19 @@
+meta {
+  name: The owner removes the stay that has two POIs
+  type: http
+  seq: 69
+}
+
+delete {
+  url: {{apiUrl}}/trips/{{poisTripId}}/stays/{{poisStayId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {}
+}
+
+assert {
+  res.status: eq 204
+}

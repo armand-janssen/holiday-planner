@@ -1,0 +1,16 @@
+meta {
+  name: Writer: list the links
+  type: http
+  seq: 27
+}
+
+get {
+  url: {{apiUrl}}/trips/{{mTripId}}/invites
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 403
+  res.body.code: eq forbidden
+}

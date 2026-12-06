@@ -1,0 +1,24 @@
+meta {
+  name: The user logs in as an admin
+  type: http
+  seq: 55
+}
+
+post {
+  url: {{apiUrl}}/auth/login
+  body: json
+  auth: none
+}
+
+headers {
+  X-Forwarded-For: 203.0.113.21
+}
+
+body:json {
+  { "username": "member-{{runId}}", "password": "member-password-2" }
+}
+
+assert {
+  res.status: eq 200
+  res.body.isAdmin: eq true
+}

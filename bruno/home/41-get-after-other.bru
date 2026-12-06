@@ -1,0 +1,30 @@
+meta {
+  name: Home is as the owner left it
+  type: http
+  seq: 41
+}
+
+get {
+  url: {{apiUrl}}/trips/{{homeTripId}}
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("the other user changed nothing", function () {
+    expect(res.getBody()).to.eql({
+      id: bru.getVar("homeTripId"),
+      name: "Herfst",
+      startDate: "2026-07-04",
+      endDate: "2026-07-18",
+      travelMode: "camper",
+      home: { name: "-33.85680, 151.21530", lat: -33.8568, lon: 151.2153 },
+      // What the user is in the trip (#25).
+      role: "owner",
+    });
+  });
+}

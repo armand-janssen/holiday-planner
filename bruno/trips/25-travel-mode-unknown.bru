@@ -1,0 +1,22 @@
+meta {
+  name: The travel mode is car, caravan or camper
+  type: http
+  seq: 25
+}
+
+post {
+  url: {{apiUrl}}/trips
+  body: json
+  auth: none
+}
+
+body:json {
+  { "name": "Zomer", "startDate": "2026-07-04", "endDate": "2026-07-18", "travelMode": "bike" }
+}
+
+assert {
+  res.status: eq 400
+  res.body.code: eq validation_failed
+  res.body.field: eq travelMode
+  res.body.reason: eq invalid
+}

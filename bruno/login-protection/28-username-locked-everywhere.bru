@@ -1,0 +1,24 @@
+meta {
+  name: The username is now locked from an address it never failed from, even with the correct password
+  type: http
+  seq: 28
+}
+
+post {
+  url: {{apiUrl}}/auth/login
+  body: json
+  auth: none
+}
+
+headers {
+  X-Forwarded-For: 198.51.100.77
+}
+
+body:json {
+  { "username": "admin", "password": "test-admin-password" }
+}
+
+assert {
+  res.status: eq 429
+  res.body.code: eq too_many_attempts
+}

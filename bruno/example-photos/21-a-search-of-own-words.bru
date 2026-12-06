@@ -1,0 +1,20 @@
+meta {
+  name: A search of own words
+  type: http
+  seq: 21
+}
+
+post {
+  url: {{apiUrl}}/trips/{{photosTripId}}/pois/{{photosPoiId}}/example-photo/search
+  body: json
+  auth: none
+}
+
+body:json {
+  {"words": "  Strand {{runId}} ", "language": "nl"}
+}
+
+assert {
+  res.status: eq 200
+  res.body.words: eq Strand {{runId}}
+}

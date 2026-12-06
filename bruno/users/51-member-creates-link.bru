@@ -1,0 +1,23 @@
+meta {
+  name: The user makes a link to their own trip
+  type: http
+  seq: 51
+}
+
+post {
+  url: {{apiUrl}}/trips/{{memberTripId}}/invites
+  body: json
+  auth: none
+}
+
+body:json {
+  { "permission": "writer" }
+}
+
+assert {
+  res.status: eq 201
+}
+
+script:post-response {
+  bru.setVar("memberLinkToken", res.body.token);
+}

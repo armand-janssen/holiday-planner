@@ -1,0 +1,41 @@
+meta {
+  name: The owner creates a trip with a caravan
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{apiUrl}}/trips
+  body: json
+  auth: none
+}
+
+body:json {
+  { "name": "Zomer", "startDate": "2026-07-04", "endDate": "2026-07-18", "travelMode": "caravan" }
+}
+
+script:pre-request {
+  // Places of this run alone, so no travel time between them is in the cache yet: the stay
+  // somewhere between 30 and 35 degrees north, by the second. The POIs lie a fixed part of a
+  // degree north or south of it, which gives the fake's matrix round numbers.
+  const lat = (value) => Number(value.toFixed(5));
+  const stayLat = lat(30 + (Math.floor(Date.now() / 1000) % 500000) / 100000);
+  bru.setVar("ttStayLat", stayLat);
+  bru.setVar("ttMuseumLat", lat(stayLat + 0.01));
+  bru.setVar("ttMuseumMovedLat", lat(stayLat + 0.03));
+  bru.setVar("ttBeachLat", lat(stayLat - 0.02));
+  bru.setVar("ttShopLat", lat(stayLat + 0.05));
+  // North of the second stay, which is at the same latitude but a degree further east.
+  bru.setVar("ttWalkableLat", lat(stayLat + 0.05));
+  bru.setVar("ttCyclableLat", lat(stayLat + 0.25));
+  bru.setVar("ttFarPoiLat", lat(stayLat + 0.5));
+  bru.setVar("ttFarPoiMovedLat", lat(stayLat + 0.6));
+}
+
+assert {
+  res.status: eq 201
+}
+
+script:post-response {
+  bru.setVar("ttTripId", res.getBody().id);
+}

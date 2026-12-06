@@ -1,0 +1,25 @@
+meta {
+  name: A writer orders a day
+  type: http
+  seq: 47
+}
+
+put {
+  url: {{apiUrl}}/trips/{{writerTripId}}/stays/{{writerStayId}}/days/2026-07-08
+  body: json
+  auth: none
+}
+
+body:json {
+  {"poiIds": ["{{writerSecondPoiId}}", "{{writerPoiId}}"]}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("in the new order", function () {
+    expect(res.getBody().map((poi) => poi.id)).to.eql([bru.getVar("writerSecondPoiId"), bru.getVar("writerPoiId")]);
+  });
+}

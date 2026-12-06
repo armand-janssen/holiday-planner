@@ -1,0 +1,20 @@
+.git
+**/.env
+**/.env.*
+**/node_modules
+**/.next
+# Not needed in any image. The package.json files of e2e and bruno stay: npm ci checks every
+# workspace of the lockfile.
+**/*.test.ts
+**/*.test.tsx
+**/*.dbtest.ts
+**/vitest*.config.ts
+web/src/test
+e2e
+!e2e/package.json
+bruno
+!bruno/package.json
+analysis
+docs
+backups
+pictures

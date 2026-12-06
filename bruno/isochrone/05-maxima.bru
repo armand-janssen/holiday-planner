@@ -1,0 +1,21 @@
+meta {
+  name: The current user comes with the most minutes per mode: those of the test stack
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{apiUrl}}/auth/me
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("60 minutes by car and by bike, 30 on foot", function () {
+    expect(res.getBody().isochroneMaxMinutes).to.eql({ "driving-car": 60, "cycling-regular": 60, "foot-walking": 30 });
+  });
+}

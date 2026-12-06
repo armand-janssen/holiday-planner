@@ -1,0 +1,16 @@
+meta {
+  name: The picture of a POI without a session
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{apiUrl}}/trips/1/pois/1/picture
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 401
+  res.body.code: eq not_authenticated
+}

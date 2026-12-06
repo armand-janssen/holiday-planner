@@ -1,0 +1,20 @@
+meta {
+  name: Planning a POI on a day without a session
+  type: http
+  seq: 1
+}
+
+put {
+  url: {{apiUrl}}/trips/1/pois/1/day
+  body: json
+  auth: none
+}
+
+body:json {
+  {"day": null}
+}
+
+assert {
+  res.status: eq 401
+  res.body.code: eq not_authenticated
+}

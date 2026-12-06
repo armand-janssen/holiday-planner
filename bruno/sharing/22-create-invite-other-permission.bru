@@ -1,0 +1,22 @@
+meta {
+  name: A link for a permission other than reader or writer is refused
+  type: http
+  seq: 22
+}
+
+post {
+  url: {{apiUrl}}/trips/{{sharingTripId}}/invites
+  body: json
+  auth: none
+}
+
+body:json {
+  {"permission": "editor"}
+}
+
+assert {
+  res.status: eq 400
+  res.body.code: eq validation_failed
+  res.body.field: eq permission
+  res.body.reason: eq invalid
+}

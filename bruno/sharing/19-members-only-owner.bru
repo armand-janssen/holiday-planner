@@ -1,0 +1,21 @@
+meta {
+  name: A trip without members lists its owner
+  type: http
+  seq: 19
+}
+
+get {
+  url: {{apiUrl}}/trips/{{sharingTripId}}/members
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("only the owner, by display name", function () {
+    expect(res.getBody()).to.eql([{ name: "Sharing Owner", permission: "owner" }]);
+  });
+}

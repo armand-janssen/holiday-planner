@@ -1,0 +1,25 @@
+meta {
+  name: The legs go to and from where the stay is now
+  type: http
+  seq: 28
+}
+
+get {
+  url: {{apiUrl}}/trips/{{legsTripId}}/legs
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("the two legs of the moved stay are new routes, the first leg is as it was", function () {
+    const { legs } = res.getBody();
+    expect(legs).to.have.length(3);
+    expect(legs[0].distanceMeters).to.equal(50000);
+    expect([legs[1].to.lon, legs[1].geometry[2].lon, legs[2].from.lon, legs[2].geometry[0].lon]).to.eql([6.4, 6.4, 6.4, 6.4]);
+    expect(legs[1].distanceMeters).to.equal(156205);
+  });
+}

@@ -1,0 +1,21 @@
+meta {
+  name: The replaced photo is a new file
+  type: http
+  seq: 29
+}
+
+get {
+  url: {{apiUrl}}/trips/{{photosTripId}}/pois/{{photosPoiId}}/example-photo/file
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("under a new name", function () {
+    expect(res.getHeader("etag")).not.to.equal(bru.getVar("photosEtag"));
+  });
+}

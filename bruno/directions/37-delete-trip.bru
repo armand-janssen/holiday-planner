@@ -1,0 +1,19 @@
+meta {
+  name: The user deletes the trip
+  type: http
+  seq: 37
+}
+
+delete {
+  url: {{apiUrl}}/trips/{{dirTripId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {}
+}
+
+assert {
+  res.status: eq 204
+}

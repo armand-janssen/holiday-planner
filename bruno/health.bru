@@ -1,0 +1,24 @@
+meta {
+  name: Health
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{apiUrl}}/health
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  // The one public check (NFR-30): only "ok", nothing about the database or the API. With the
+  // database down it answers 503 "unavailable"; the test stack cannot take its database away for that.
+  test("plain text, nothing but ok", function () {
+    expect(res.getHeader("content-type")).to.equal("text/plain; charset=utf-8");
+    expect(res.getBody()).to.equal("ok");
+  });
+}

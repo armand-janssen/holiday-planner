@@ -1,0 +1,22 @@
+meta {
+  name: Login with a control character in the username
+  type: http
+  seq: 15
+}
+
+post {
+  url: {{apiUrl}}/auth/login
+  body: json
+  auth: none
+}
+
+body:json {
+  { "username": "ad\u0000min", "password": "test-admin-password" }
+}
+
+assert {
+  res.status: eq 400
+  res.body.code: eq validation_failed
+  res.body.field: eq username
+  res.body.reason: eq invalid_characters
+}

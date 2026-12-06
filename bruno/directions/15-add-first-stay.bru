@@ -1,0 +1,19 @@
+meta {
+  name: A stay where the parking is
+  type: http
+  seq: 15
+}
+
+post {
+  url: {{apiUrl}}/trips/{{dirTripId}}/stays
+  body: json
+  auth: none
+}
+
+body:json {
+  { "type": "camping", "place": { "name": "De Berk", "lat": {{dirParkingLat}}, "lon": 7 }, "arrivalDate": "2026-07-05", "departureDate": "2026-07-08" }
+}
+
+assert {
+  res.status: eq 201
+}

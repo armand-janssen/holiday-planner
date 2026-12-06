@@ -1,0 +1,21 @@
+meta {
+  name: A new trip has no stays
+  type: http
+  seq: 11
+}
+
+get {
+  url: {{apiUrl}}/trips/{{staysTripId}}/stays
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("the list is empty", function () {
+    expect(res.getBody()).to.eql([]);
+  });
+}

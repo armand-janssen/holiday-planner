@@ -1,0 +1,20 @@
+meta {
+  name: Changing the admin as a user who is not an admin
+  type: http
+  seq: 25
+}
+
+put {
+  url: {{apiUrl}}/users/{{adminId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  { "active": false, "password": "taken-over-password" }
+}
+
+assert {
+  res.status: eq 403
+  res.body.code: eq forbidden
+}

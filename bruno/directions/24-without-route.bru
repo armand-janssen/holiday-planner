@@ -1,0 +1,20 @@
+meta {
+  name: Two places without a route between them
+  type: http
+  seq: 24
+}
+
+post {
+  url: {{apiUrl}}/routes/directions
+  body: json
+  auth: none
+}
+
+body:json {
+  { "from": { "lat": {{dirParkingLat}}, "lon": 7 }, "to": { "lat": {{dirIslandLat}}, "lon": 7 }, "profile": "foot-walking" }
+}
+
+assert {
+  res.status: eq 422
+  res.body.code: eq no_route
+}

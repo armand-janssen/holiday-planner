@@ -1,0 +1,19 @@
+meta {
+  name: The owner adds the stay that comes first
+  type: http
+  seq: 10
+}
+
+post {
+  url: {{apiUrl}}/trips/{{legsTripId}}/stays
+  body: json
+  auth: none
+}
+
+body:json {
+  { "type": "camping", "place": { "name": "De Berk", "lat": {{legsBerkLat}}, "lon": 5.4 }, "arrivalDate": "2026-07-05", "departureDate": "2026-07-08" }
+}
+
+assert {
+  res.status: eq 201
+}

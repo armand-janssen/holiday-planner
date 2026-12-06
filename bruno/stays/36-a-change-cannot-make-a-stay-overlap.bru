@@ -1,0 +1,20 @@
+meta {
+  name: A change cannot make a stay overlap another
+  type: http
+  seq: 36
+}
+
+put {
+  url: {{apiUrl}}/trips/{{staysTripId}}/stays/{{lastStayId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  { "type": "bnb", "place": { "name": "B&B Laatst", "lat": 50.8514, "lon": 5.691 }, "arrivalDate": "2026-07-11", "departureDate": "2026-07-18" }
+}
+
+assert {
+  res.status: eq 409
+  res.body.code: eq stay_overlaps
+}

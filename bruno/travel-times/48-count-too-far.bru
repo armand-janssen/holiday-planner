@@ -1,0 +1,16 @@
+meta {
+  name: Still one matrix per profile, the bike's and the foot's without the POIs too far for them
+  type: http
+  seq: 48
+}
+
+get {
+  url: {{fakeUrl}}/control/requests
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+  res.body.ors: eq 6
+}

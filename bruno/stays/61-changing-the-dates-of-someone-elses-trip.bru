@@ -1,0 +1,26 @@
+meta {
+  name: Changing the dates of someone else's trip with stays
+  type: http
+  seq: 61
+}
+
+put {
+  url: {{apiUrl}}/trips/{{staysTripId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  { "name": "Zomer", "startDate": "2026-07-10", "endDate": "2026-07-11", "travelMode": "car" }
+}
+
+assert {
+  res.status: eq 404
+  res.body.code: eq not_found
+}
+
+tests {
+  test("the answer says nothing about the trip", function () {
+    expect(res.getBody()).to.eql({ code: "not_found" });
+  });
+}

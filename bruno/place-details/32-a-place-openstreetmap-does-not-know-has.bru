@@ -1,0 +1,21 @@
+meta {
+  name: A place OpenStreetMap does not know has no details
+  type: http
+  seq: 32
+}
+
+get {
+  url: {{apiUrl}}/trips/{{detailsTripId}}/pois/{{detailsNoneId}}/details?lang=nl
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("the details", function () {
+    expect(res.getBody()).to.eql({"description": null, "website": null, "openingHours": null, "picture": null});
+  });
+}

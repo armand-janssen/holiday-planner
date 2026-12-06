@@ -1,0 +1,22 @@
+meta {
+  name: Owner: a permission change without a permission
+  type: http
+  seq: 42
+}
+
+put {
+  url: {{apiUrl}}/trips/{{mTripId}}/members/{{mKimId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {}
+}
+
+assert {
+  res.status: eq 400
+  res.body.code: eq validation_failed
+  res.body.field: eq permission
+  res.body.reason: eq required
+}

@@ -1,0 +1,21 @@
+meta {
+  name: Only the car's matrix was asked: the others had no POI left to ask for
+  type: http
+  seq: 51
+}
+
+docs {
+  The other two POIs are cached for every profile, and the moved one is too far by bike and on
+  foot: one request more than before, for the car.
+}
+
+get {
+  url: {{fakeUrl}}/control/requests
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+  res.body.ors: eq 7
+}

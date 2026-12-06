@@ -1,0 +1,19 @@
+meta {
+  name: Pixabay answers again
+  type: http
+  seq: 51
+}
+
+put {
+  url: {{fakeUrl}}/control/behaviour/pixabay
+  body: json
+  auth: none
+}
+
+body:json {
+  {"behaviour": "normal"}
+}
+
+assert {
+  res.status: eq 204
+}

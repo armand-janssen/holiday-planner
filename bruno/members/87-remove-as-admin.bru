@@ -1,0 +1,19 @@
+meta {
+  name: Admin: remove Kim
+  type: http
+  seq: 87
+}
+
+delete {
+  url: {{apiUrl}}/trips/{{mTripId}}/members/{{mKimId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {}
+}
+
+assert {
+  res.status: eq 204
+}

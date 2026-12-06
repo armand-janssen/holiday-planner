@@ -1,0 +1,16 @@
+meta {
+  name: Removed: the members are not found
+  type: http
+  seq: 64
+}
+
+get {
+  url: {{apiUrl}}/trips/{{mTripId}}/members
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 404
+  res.body.code: eq not_found
+}

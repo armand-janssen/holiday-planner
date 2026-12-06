@@ -1,0 +1,32 @@
+meta {
+  name: Changing the trip leaves home alone, also when the body names another
+  type: http
+  seq: 30
+}
+
+put {
+  url: {{apiUrl}}/trips/{{homeTripId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  { "name": "Herfst", "startDate": "2026-07-04", "endDate": "2026-07-18", "travelMode": "camper", "home": null }
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("the trip changed and home did not", function () {
+    expect(res.getBody()).to.eql({
+      id: bru.getVar("homeTripId"),
+      name: "Herfst",
+      startDate: "2026-07-04",
+      endDate: "2026-07-18",
+      travelMode: "camper",
+      home: { name: "Thuis", lat: 52.36, lon: 4.8852 },
+    });
+  });
+}

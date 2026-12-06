@@ -1,0 +1,21 @@
+meta {
+  name: The admin was not added as a member
+  type: http
+  seq: 17
+}
+
+get {
+  url: {{apiUrl}}/trips/{{adminTripId}}/members
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("only the owner", function () {
+    expect(res.getBody()).to.eql([{ name: "Admin Trips Owner", permission: "owner" }]);
+  });
+}

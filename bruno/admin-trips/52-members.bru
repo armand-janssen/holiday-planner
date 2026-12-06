@@ -1,0 +1,21 @@
+meta {
+  name: Admin: members
+  type: http
+  seq: 52
+}
+
+get {
+  url: {{apiUrl}}/trips/{{adminTripId}}/members
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("only the owner", function () {
+    expect(res.getBody()).to.eql([{ name: "Admin Trips Owner", permission: "owner" }]);
+  });
+}

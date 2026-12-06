@@ -1,0 +1,168 @@
+"use client";
+
+import { Flex, Text } from "@chakra-ui/react";
+import type { ApiError, Place, Poi, Stay, Trip } from "@holiday-planner/shared";
+import { useState } from "react";
+import type { Locale, Messages } from "../messages.ts";
+import { loadPage } from "../navigate.ts";
+import { actionIcons } from "../icons.ts";
+import { ActionButton } from "./action-button.tsx";
+import { GoogleMapsLink } from "./google-maps-link.tsx";
+import { sectionIcons } from "../icons.ts";
+import { EmptyState, SectionCard } from "./layout.tsx";
+import { PlaceMap, type PlaceMapProps } from "./place-map.tsx";
+import { PlacePicker } from "./place-picker.tsx";
+import { usePoiMarkers } from "./poi-markers.ts";
+
+/**
+ * The trip's map, with home, the stays and the POIs on it, and its optional home location: set
+ * or changed with the place picker, or removed. After a change the trip's page is loaded afresh.
+ * A POI is moved by dragging its marker. `lines` and `route` are drawn on the trip's map.
+ * With `readOnly` (a reader) the map and home are only shown: nothing to change, no marker to drag.
+ */
+export function TripHome({
+  trip,
+  stays,
+  pois,
+  tileUrl,
+  messages,
+  locale,
+  lines,
+  route,
+  selectedStay,
+  readOnly = false,
+}: {
+  trip: Trip;
+  stays: Stay[];
+  pois: Poi[];
+  tileUrl: string;
+  messages: Pick<Messages, "home" | "pois" | "travelTimes" | "places" | "map" | "errors">;
+  locale: Locale;
+  lines?: PlaceMapProps["lines"];
+  route?: PlaceMapProps["route"];
+  /** The stay chosen elsewhere (the timeline's "show on map"), and how often: shown on the map each time. */
+  selectedStay?: { id: string; count: number };
+  readOnly?: boolean;
+}) {
+  const t = messages.home;
+  const [picking, setPicking] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  // The choices of a stay to show (counted) that the map has had: the map the picker's Cancel brings back must not show them again.
+  const [chosenBefore, setChosenBefore] = useState(0);
+  const { markers, moveFailed } = usePoiMarkers(trip.id, pois, messages, locale, !readOnly);
+
+  /** Saves `home` as the trip's home, or removes home with null. */
+  async function save(home: Place | null) {
+    setBusy(true);
+    setError(null);
+    let failure: ApiError = { code: "unknown" };
+    try {
+      const response = await fetch(`/api/trips/${trip.id}/home`, {
+        method: home ? "PUT" : "DELETE",
+        headers: { "content-type": "application/json" },
+        body: home ? JSON.stringify(home) : undefined,
+      });
+      // Afresh at the address as it is: the tab that is open stays open.
+      if (response.ok) return loadPage(window.location.pathname + window.location.search);
+      failure = (await response.json()) as ApiError;
+    } catch {
+      // The web app or the API did not answer as expected: the general message.
+    }
+    setError(
+      failure.code === "validation_failed"
+        ? messages.places.invalidName
+        : ((messages.errors as Record<string, string>)[failure.code] ?? messages.errors.unknown),
+    );
+    setBusy(false);
+  }
+
+  return (
+    // On a wide screen it fills the height beside the tabs, with the map taking what home leaves.
+    <SectionCard title={t.title} icon={sectionIcons.home} flex={{ lg: "1" }}>
+      {picking ? (
+        <PlacePicker
+          tileUrl={tileUrl}
+          messages={messages}
+          locale={locale}
+          initial={trip.home ?? undefined}
+          busy={busy}
+          error={error}
+          onPick={save}
+          onCancel={() => {
+            setPicking(false);
+            setError(null);
+            setChosenBefore(selectedStay?.count ?? 0);
+          }}
+        />
+      ) : (
+        <>
+          {/* Home on one line: its name, its link to Google Maps and what can be done with it. The title has home's icon. */}
+          <Flex wrap="wrap" align="center" columnGap="3" rowGap="1">
+            {trip.home ? (
+              <Text overflowWrap="anywhere" minW="0">
+                {trip.home.name}
+              </Text>
+            ) : (
+              <EmptyState overflowWrap="anywhere" minW="0">
+                {t.none}
+              </EmptyState>
+            )}
+            {trip.home && <GoogleMapsLink place={trip.home} messages={messages.map} />}
+            {!readOnly && (
+              <Flex wrap="wrap" gap="2">
+                <ActionButton
+                  // Change is a row action; Set home, the only action without a home, always shows its text.
+                  row={!!trip.home}
+                  icon={trip.home ? actionIcons.edit : actionIcons.add}
+                  variant="outline"
+                  disabled={busy}
+                  onClick={() => {
+                    // What went wrong with removing home is not about the place being picked.
+                    setError(null);
+                    setPicking(true);
+                  }}
+                >
+                  {trip.home ? t.change : t.set}
+                </ActionButton>
+                {trip.home && (
+                  <ActionButton row icon={actionIcons.remove} variant="outline" colorPalette="red" loading={busy} onClick={() => save(null)}>
+                    {t.remove}
+                  </ActionButton>
+                )}
+              </Flex>
+            )}
+          </Flex>
+          {error && (
+            <Text role="alert" color="fg.error">
+              {error}
+            </Text>
+          )}
+          <PlaceMap
+            tileUrl={tileUrl}
+            messages={messages.map}
+            markers={[
+              ...(trip.home ? [{ kind: "home" as const, place: trip.home }] : []),
+              ...stays.map((stay) => ({
+                kind: stay.type,
+                place: stay.place,
+                href: `/trips/${trip.id}/stays/${stay.id}`,
+                selected: selectedStay?.id === stay.id && selectedStay.count > chosenBefore ? selectedStay.count : undefined,
+              })),
+              ...markers,
+            ]}
+            lines={lines}
+            route={route}
+            wholeTrip
+            fill
+          />
+          {moveFailed && (
+            <Text role="alert" color="fg.error">
+              {moveFailed}
+            </Text>
+          )}
+        </>
+      )}
+    </SectionCard>
+  );
+}

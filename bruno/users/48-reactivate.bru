@@ -1,0 +1,36 @@
+meta {
+  name: Reactivate the user
+  type: http
+  seq: 48
+}
+
+put {
+  url: {{apiUrl}}/users/{{memberId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  { "active": true }
+}
+
+assert {
+  res.status: eq 200
+  res.body.active: eq true
+  res.body.username: eq member-{{runId}}
+}
+
+tests {
+  // Asks an endpoint with a session cookie, outside Bruno's own cookies.
+  const statusFor = async (path) => {
+    let status;
+    await bru.sendRequest(
+      { url: bru.interpolate("{{apiUrl}}") + path, headers: { Cookie: bru.getVar("memberSession") } },
+      (error, response) => { status = (response ?? error).status; },
+    );
+    return status;
+  };
+  test("the session from before the deactivation stays ended", async function () {
+    expect(await statusFor("/auth/me")).to.equal(401);
+  });
+}

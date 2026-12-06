@@ -1,0 +1,26 @@
+meta {
+  name: Changing someone else's trip
+  type: http
+  seq: 47
+}
+
+put {
+  url: {{apiUrl}}/trips/{{tripId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  { "name": "Zomer", "startDate": "2026-07-04", "endDate": "2026-07-18", "travelMode": "car" }
+}
+
+assert {
+  res.status: eq 404
+  res.body.code: eq not_found
+}
+
+tests {
+  test("the answer says nothing about the trip", function () {
+    expect(res.getBody()).to.eql({ code: "not_found" });
+  });
+}

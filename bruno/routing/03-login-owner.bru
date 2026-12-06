@@ -1,0 +1,28 @@
+meta {
+  name: The owner logs in
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{apiUrl}}/auth/login
+  body: json
+  auth: none
+}
+
+headers {
+  X-Forwarded-For: 203.0.113.71
+}
+
+body:json {
+  { "username": "routing-owner-{{runId}}", "password": "owner-password-1" }
+}
+
+assert {
+  res.status: eq 200
+}
+
+script:post-response {
+  // For the requests a script sends itself, outside Bruno's own cookies.
+  bru.setVar("routingSession", [].concat(res.getHeader("set-cookie")).join().split(";")[0]);
+}

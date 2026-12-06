@@ -1,0 +1,19 @@
+meta {
+  name: Nominatim starts to fail
+  type: http
+  seq: 84
+}
+
+put {
+  url: {{fakeUrl}}/control/behaviour/nominatim
+  body: json
+  auth: none
+}
+
+body:json {
+  {"behaviour": "error"}
+}
+
+assert {
+  res.status: eq 204
+}

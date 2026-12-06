@@ -1,0 +1,19 @@
+meta {
+  name: The admin creates the reader
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{apiUrl}}/users
+  body: json
+  auth: none
+}
+
+body:json {
+  {"username": "stay-pictures-reader-{{runId}}", "name": "Pictures Reader", "password": "reader-password-1"}
+}
+
+assert {
+  res.status: eq 201
+}

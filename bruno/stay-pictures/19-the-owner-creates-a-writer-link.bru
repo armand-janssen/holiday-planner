@@ -1,0 +1,23 @@
+meta {
+  name: The owner creates a writer link
+  type: http
+  seq: 19
+}
+
+post {
+  url: {{apiUrl}}/trips/{{pictureTripId}}/invites
+  body: json
+  auth: none
+}
+
+body:json {
+  {"permission": "writer"}
+}
+
+assert {
+  res.status: eq 201
+}
+
+script:post-response {
+  bru.setVar("pictureWriterToken", res.getBody().token);
+}

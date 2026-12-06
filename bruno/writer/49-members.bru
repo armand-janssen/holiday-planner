@@ -1,0 +1,21 @@
+meta {
+  name: A writer sees the members
+  type: http
+  seq: 49
+}
+
+get {
+  url: {{apiUrl}}/trips/{{writerTripId}}/members
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("the owner, then the writer", function () {
+    expect(res.getBody()).to.eql([{ name: "Writer Owner", permission: "owner" }, { name: "Writer Member", permission: "writer" }]);
+  });
+}

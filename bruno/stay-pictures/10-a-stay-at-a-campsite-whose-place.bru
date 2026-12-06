@@ -1,0 +1,23 @@
+meta {
+  name: A stay at a campsite whose place has no picture
+  type: http
+  seq: 10
+}
+
+post {
+  url: {{apiUrl}}/trips/{{pictureTripId}}/stays
+  body: json
+  auth: none
+}
+
+body:json {
+  {"type": "camping", "place": {"name": "De Berk", "lat": 52.37, "lon": 4.9, "osm": {"type": "N", "id": 1000000001}}, "arrivalDate": "2026-07-06", "departureDate": "2026-07-09"}
+}
+
+assert {
+  res.status: eq 201
+}
+
+script:post-response {
+  bru.setVar("pictureExampleStayId", res.getBody().id);
+}

@@ -1,0 +1,19 @@
+meta {
+  name: The owner logs out
+  type: http
+  seq: 52
+}
+
+post {
+  url: {{apiUrl}}/auth/logout
+  body: json
+  auth: none
+}
+
+body:json {
+  {}
+}
+
+assert {
+  res.status: eq 204
+}

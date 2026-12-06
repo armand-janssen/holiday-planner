@@ -1,0 +1,20 @@
+meta {
+  name: Another photo replaces it
+  type: http
+  seq: 28
+}
+
+put {
+  url: {{apiUrl}}/trips/{{photosTripId}}/pois/{{photosPoiId}}/example-photo
+  body: json
+  auth: none
+}
+
+body:json {
+  {"id": 1002}
+}
+
+assert {
+  res.status: eq 200
+  res.body.photographer: eq Bram
+}

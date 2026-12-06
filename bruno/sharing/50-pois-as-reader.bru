@@ -1,0 +1,21 @@
+meta {
+  name: A reader sees the POIs
+  type: http
+  seq: 50
+}
+
+get {
+  url: {{apiUrl}}/trips/{{sharingTripId}}/pois
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("the one POI", function () {
+    expect(res.getBody().map((poi) => poi.id)).to.eql([bru.getVar("sharingPoiId")]);
+  });
+}

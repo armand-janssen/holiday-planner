@@ -1,0 +1,20 @@
+meta {
+  name: An id the search did not show is refused
+  type: http
+  seq: 19
+}
+
+put {
+  url: {{apiUrl}}/trips/{{headerTripId}}/header-photo
+  body: json
+  auth: none
+}
+
+body:json {
+  {"id": 999999}
+}
+
+assert {
+  res.status: eq 409
+  res.body.code: eq example_photo_unknown
+}

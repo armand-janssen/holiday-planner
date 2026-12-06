@@ -1,0 +1,17 @@
+meta {
+  name: Travel times from a stay to its POIs
+  seq: 14
+}
+
+docs {
+  The admin creates two users of this run: the owner, who makes a caravan trip with a stay and
+  POIs and asks for the travel times from the stay, and another user, who is not a member of it.
+  OpenRouteService is the fake service of the test stack: in its matrix a pair is 100 km for every
+  degree, at 90 km/h by car, 18 km/h by bike and 4.5 km/h on foot, and twice as long to a
+  destination south of the source. Its request count shows what came from the cache (one matrix
+  is one request, and one call of the gateway's budget); because the cache keeps what an earlier
+  run asked for, every run has places of its own. A second stay has POIs 5, 25 and 50 km away
+  by car, on both sides of the limits for walking (10 km) and cycling (40 km). The clock is shifted a minute for a fresh
+  budget of calls and reset afterwards, as is the fake. Bruno's own cookie is the session of
+  whoever logged in last.
+}

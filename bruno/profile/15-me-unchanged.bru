@@ -1,0 +1,19 @@
+meta {
+  name: Nothing was changed by the refused requests
+  type: http
+  seq: 15
+}
+
+get {
+  url: {{apiUrl}}/auth/me
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+  res.body.name: eq Profile Tester
+  res.body.language: eq null
+  res.body.colorMode: eq null
+  res.body.theme: eq default
+}

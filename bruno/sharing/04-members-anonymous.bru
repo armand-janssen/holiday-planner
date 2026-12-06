@@ -1,0 +1,16 @@
+meta {
+  name: The member list without a session
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{apiUrl}}/trips/1/members
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 401
+  res.body.code: eq not_authenticated
+}

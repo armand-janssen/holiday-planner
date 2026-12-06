@@ -1,0 +1,20 @@
+meta {
+  name: Owner: Sam is no member any more
+  type: http
+  seq: 57
+}
+
+delete {
+  url: {{apiUrl}}/trips/{{mTripId}}/members/{{mSamId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {}
+}
+
+assert {
+  res.status: eq 404
+  res.body.code: eq not_found
+}

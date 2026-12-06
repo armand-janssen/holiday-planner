@@ -1,0 +1,22 @@
+meta {
+  name: Owner: a member cannot be made owner
+  type: http
+  seq: 43
+}
+
+put {
+  url: {{apiUrl}}/trips/{{mTripId}}/members/{{mKimId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {"permission": "owner"}
+}
+
+assert {
+  res.status: eq 400
+  res.body.code: eq validation_failed
+  res.body.field: eq permission
+  res.body.reason: eq invalid
+}

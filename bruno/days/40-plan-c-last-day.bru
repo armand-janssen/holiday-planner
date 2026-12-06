@@ -1,0 +1,20 @@
+meta {
+  name: Markt on 8 July
+  type: http
+  seq: 40
+}
+
+put {
+  url: {{apiUrl}}/trips/{{daysTripId}}/pois/{{daysPoiC}}/day
+  body: json
+  auth: none
+}
+
+body:json {
+  {"day": "2026-07-08"}
+}
+
+assert {
+  res.status: eq 200
+  res.body.dayOrder: eq 1
+}

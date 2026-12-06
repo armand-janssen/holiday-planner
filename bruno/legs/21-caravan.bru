@@ -1,0 +1,28 @@
+meta {
+  name: With a caravan every leg takes 1.3 times as long
+  type: http
+  seq: 21
+}
+
+get {
+  url: {{apiUrl}}/trips/{{legsTripId}}/legs
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  const home = { name: "Thuis", lat: bru.getVar("legsHomeLat"), lon: 5 };
+  const berk = { name: "De Berk", lat: bru.getVar("legsBerkLat"), lon: 5.4 };
+  const maas = { name: "Hotel Maas", lat: bru.getVar("legsMaasLat"), lon: 5.9 };
+  test("the times are 1.3 times the car's, the distances are the same", function () {
+    const { legs, totalDistanceMeters } = res.getBody();
+    expect(legs.map((leg) => [leg.from, leg.to])).to.eql([[home, berk], [berk, maas], [maas, home]]);
+    expect(legs.map((leg) => leg.distanceMeters)).to.eql([50000, 130000, 127279]);
+    expect(legs.map((leg) => leg.durationSeconds)).to.eql([2600, 6760, 6619]);
+    expect(totalDistanceMeters).to.equal(307279);
+  });
+}

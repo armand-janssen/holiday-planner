@@ -1,0 +1,20 @@
+meta {
+  name: For someone else a POI of the trip does not exist
+  type: http
+  seq: 46
+}
+
+put {
+  url: {{apiUrl}}/trips/{{daysTripId}}/pois/{{daysPoiB}}/day
+  body: json
+  auth: none
+}
+
+body:json {
+  {"day": null}
+}
+
+assert {
+  res.status: eq 404
+  res.body.code: eq not_found
+}

@@ -1,0 +1,25 @@
+meta {
+  name: All trips holds the owner's trip, with the owner's name and the admin's role
+  type: http
+  seq: 15
+}
+
+get {
+  url: {{apiUrl}}/trips?all=true
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("once, with the owner's name", function () {
+    const found = res.getBody().filter((trip) => trip.id === bru.getVar("adminTripId"));
+    expect(found.map((trip) => [trip.name, trip.ownerName, trip.role])).to.eql([["Van een ander", "Admin Trips Owner", "admin"]]);
+  });
+  test("every trip has its owner's name", function () {
+    expect(res.getBody().every((trip) => typeof trip.ownerName === "string")).to.equal(true);
+  });
+}

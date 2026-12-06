@@ -1,0 +1,20 @@
+meta {
+  name: A reader cannot set home
+  type: http
+  seq: 41
+}
+
+put {
+  url: {{apiUrl}}/trips/{{sharingTripId}}/home
+  body: json
+  auth: none
+}
+
+body:json {
+  {"name": "Thuis", "lat": 52.0, "lon": 5.0}
+}
+
+assert {
+  res.status: eq 403
+  res.body.code: eq forbidden
+}

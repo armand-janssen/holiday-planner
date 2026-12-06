@@ -1,0 +1,16 @@
+meta {
+  name: Home has no address to read it at: it comes with the trip
+  type: http
+  seq: 28
+}
+
+get {
+  url: {{apiUrl}}/trips/{{homeTripId}}/home
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 404
+  res.body.code: eq not_found
+}

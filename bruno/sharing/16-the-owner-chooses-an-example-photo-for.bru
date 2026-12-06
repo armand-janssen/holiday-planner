@@ -1,0 +1,19 @@
+meta {
+  name: The owner chooses an example photo for the POI
+  type: http
+  seq: 16
+}
+
+put {
+  url: {{apiUrl}}/trips/{{sharingTripId}}/pois/{{sharingPoiId}}/example-photo
+  body: json
+  auth: none
+}
+
+body:json {
+  {"id": 1001}
+}
+
+assert {
+  res.status: eq 200
+}

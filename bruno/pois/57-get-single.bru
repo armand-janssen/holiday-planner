@@ -1,0 +1,16 @@
+meta {
+  name: A single POI has no address to read it from
+  type: http
+  seq: 57
+}
+
+get {
+  url: {{apiUrl}}/trips/{{poisTripId}}/pois/{{poiId}}
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 404
+  res.body.code: eq not_found
+}

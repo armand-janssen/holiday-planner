@@ -1,0 +1,20 @@
+meta {
+  name: A deleted POI cannot be deleted again
+  type: http
+  seq: 73
+}
+
+delete {
+  url: {{apiUrl}}/trips/{{poisTripId}}/pois/{{poiId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {}
+}
+
+assert {
+  res.status: eq 404
+  res.body.code: eq not_found
+}

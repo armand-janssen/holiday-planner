@@ -1,0 +1,20 @@
+meta {
+  name: There is no sign-up: creating an account needs an admin
+  type: http
+  seq: 14
+}
+
+post {
+  url: {{apiUrl}}/users
+  body: json
+  auth: none
+}
+
+body:json {
+  { "username": "stranger", "password": "stranger-password" }
+}
+
+assert {
+  res.status: eq 401
+  res.body.code: eq not_authenticated
+}

@@ -1,0 +1,22 @@
+meta {
+  name: An admin sees the trip's header photo in the list of all trips
+  type: http
+  seq: 43
+}
+
+get {
+  url: {{apiUrl}}/trips?all=true
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("the trip list says whether the trip has a header photo", function () {
+    const trip = res.getBody().find((found) => found.id === bru.getVar("adminTripId"));
+    expect(trip.headerPhoto).to.equal(true);
+  });
+}

@@ -1,0 +1,22 @@
+meta {
+  name: A theme that does not exist
+  type: http
+  seq: 9
+}
+
+put {
+  url: {{apiUrl}}/auth/me
+  body: json
+  auth: none
+}
+
+body:json {
+  { "theme": "pink" }
+}
+
+assert {
+  res.status: eq 400
+  res.body.code: eq validation_failed
+  res.body.field: eq theme
+  res.body.reason: eq invalid
+}

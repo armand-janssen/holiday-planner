@@ -1,0 +1,24 @@
+meta {
+  name: A POI made by a click has no OpenStreetMap object
+  type: http
+  seq: 15
+}
+
+post {
+  url: {{apiUrl}}/trips/{{detailsTripId}}/pois
+  body: json
+  auth: none
+}
+
+body:json {
+  {"place": {"name": "Ergens", "lat": 52.36, "lon": 4.8852}, "category": "museum", "source": "map-click"}
+}
+
+assert {
+  res.status: eq 201
+  res.body.place.osm: isNull
+}
+
+script:post-response {
+  bru.setVar("detailsClickedId", res.getBody().id);
+}

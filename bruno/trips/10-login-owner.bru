@@ -1,0 +1,28 @@
+meta {
+  name: The owner logs in
+  type: http
+  seq: 10
+}
+
+post {
+  url: {{apiUrl}}/auth/login
+  body: json
+  auth: none
+}
+
+headers {
+  X-Forwarded-For: 203.0.113.31
+}
+
+body:json {
+  { "username": "trip-owner-{{runId}}", "password": "owner-password-1" }
+}
+
+assert {
+  res.status: eq 200
+  res.body.isAdmin: eq false
+}
+
+script:post-response {
+  bru.setVar("tripOwnerSession", [].concat(res.getHeader("set-cookie")).join().split(";")[0]);
+}

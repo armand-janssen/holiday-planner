@@ -1,0 +1,22 @@
+meta {
+  name: A change needs real dates
+  type: http
+  seq: 35
+}
+
+put {
+  url: {{apiUrl}}/trips/{{tripId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  { "name": "Zomer", "startDate": "2026-02-30", "endDate": "2026-07-18", "travelMode": "car" }
+}
+
+assert {
+  res.status: eq 400
+  res.body.code: eq validation_failed
+  res.body.field: eq startDate
+  res.body.reason: eq invalid
+}

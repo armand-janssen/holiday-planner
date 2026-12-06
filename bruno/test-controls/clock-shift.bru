@@ -1,0 +1,24 @@
+meta {
+  name: Shift the clock
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{apiUrl}}/test/clock/shift
+  body: json
+  auth: none
+}
+
+body:json {
+  { "seconds": 3600 }
+}
+
+assert {
+  res.status: eq 200
+  res.body.now: isString
+}
+
+script:post-response {
+  bru.setVar("shiftedNow", res.body.now);
+}

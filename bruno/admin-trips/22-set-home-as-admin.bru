@@ -1,0 +1,20 @@
+meta {
+  name: Admin: set home
+  type: http
+  seq: 22
+}
+
+put {
+  url: {{apiUrl}}/trips/{{adminTripId}}/home
+  body: json
+  auth: none
+}
+
+body:json {
+  {"name": "Thuis van admin", "lat": 52.1, "lon": 5.1}
+}
+
+assert {
+  res.status: eq 200
+  res.body.home.name: eq Thuis van admin
+}

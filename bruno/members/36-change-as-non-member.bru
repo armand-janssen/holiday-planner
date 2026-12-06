@@ -1,0 +1,20 @@
+meta {
+  name: Non-member: change a member's permission
+  type: http
+  seq: 36
+}
+
+put {
+  url: {{apiUrl}}/trips/{{mTripId}}/members/{{mKimId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {"permission": "writer"}
+}
+
+assert {
+  res.status: eq 404
+  res.body.code: eq not_found
+}

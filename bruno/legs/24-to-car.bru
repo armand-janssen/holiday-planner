@@ -1,0 +1,19 @@
+meta {
+  name: The owner changes the travel mode back to car
+  type: http
+  seq: 24
+}
+
+put {
+  url: {{apiUrl}}/trips/{{legsTripId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  { "name": "Zomer", "startDate": "2026-07-04", "endDate": "2026-07-18", "travelMode": "car" }
+}
+
+assert {
+  res.status: eq 200
+}

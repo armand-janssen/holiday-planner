@@ -1,0 +1,34 @@
+meta {
+  name: Over 10 km by car a POI is too far to walk, over 40 km too far to cycle
+  type: http
+  seq: 47
+}
+
+get {
+  url: {{apiUrl}}/trips/{{ttTripId}}/stays/{{ttFarStayId}}/travel-times
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+docs {
+  The test stack has the default limits: MAX_WALKING_CAR_KM 10 and MAX_CYCLING_CAR_KM 40.
+}
+
+tests {
+  const times = (name) => res.getBody().find((each) => each.poiId === bru.getVar(name)).times;
+  const travel = (distanceMeters, durationSeconds) => ({ distanceMeters, durationSeconds });
+  const tooFar = { status: "too_far" };
+  test("5 km by car: every travel time", function () {
+    expect(times("ttWalkableId")).to.eql({ "driving-car": travel(5000, 200), "cycling-regular": travel(5000, 1000), "foot-walking": travel(5000, 4000) });
+  });
+  test("25 km by car: by bike, but too far to walk", function () {
+    expect(times("ttCyclableId")).to.eql({ "driving-car": travel(25000, 1000), "cycling-regular": travel(25000, 5000), "foot-walking": tooFar });
+  });
+  test("50 km by car: too far to cycle and to walk", function () {
+    expect(times("ttFarPoiId")).to.eql({ "driving-car": travel(50000, 2000), "cycling-regular": tooFar, "foot-walking": tooFar });
+  });
+}

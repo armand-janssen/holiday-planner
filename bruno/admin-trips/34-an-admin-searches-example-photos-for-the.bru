@@ -1,0 +1,20 @@
+meta {
+  name: An admin searches example photos for the POI
+  type: http
+  seq: 34
+}
+
+post {
+  url: {{apiUrl}}/trips/{{adminTripId}}/pois/{{adminPoiId}}/example-photo/search
+  body: json
+  auth: none
+}
+
+body:json {
+  {}
+}
+
+assert {
+  res.status: eq 200
+  res.body.photos: length 9
+}

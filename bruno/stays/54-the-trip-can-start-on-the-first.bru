@@ -1,0 +1,25 @@
+meta {
+  name: The trip can start on the first arrival and end on the last departure
+  type: http
+  seq: 54
+}
+
+put {
+  url: {{apiUrl}}/trips/{{staysTripId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  { "name": "Zomer", "startDate": "2026-07-04", "endDate": "2026-07-17", "travelMode": "car" }
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("the trip has the new dates", function () {
+    expect(res.getBody()).to.include({ startDate: "2026-07-04", endDate: "2026-07-17" });
+  });
+}

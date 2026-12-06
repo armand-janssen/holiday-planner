@@ -1,0 +1,22 @@
+meta {
+  name: A deactivated user stays in the list, as not active
+  type: http
+  seq: 46
+}
+
+get {
+  url: {{apiUrl}}/users
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("the user is listed as not active", function () {
+    const member = res.getBody().find((user) => user.id === bru.getVar("memberId"));
+    expect(member).to.include({ username: "member-" + bru.getVar("runId"), name: "Mem Ber", active: false });
+  });
+}

@@ -1,0 +1,31 @@
+meta {
+  name: Login
+  type: http
+  seq: 8
+}
+
+post {
+  url: {{apiUrl}}/auth/login
+  body: json
+  auth: none
+}
+
+body:json {
+  { "username": "  Admin ", "password": "test-admin-password" }
+}
+
+assert {
+  res.status: eq 200
+  res.body.name: eq admin
+  res.body.isAdmin: eq true
+}
+
+tests {
+  test("the session cookie is http-only, SameSite=Lax, not Secure, and kept when the browser closes", function () {
+    const cookie = [].concat(res.getHeader("set-cookie")).join();
+    expect(cookie).to.match(/^session=[A-Za-z0-9_-]{43}; Path=\/; HttpOnly; SameSite=Lax; Max-Age=34560000$/);
+  });
+  test("the answer holds no password or hash", function () {
+    expect(res.getBody()).to.have.all.keys("name", "isAdmin", "language", "colorMode", "theme");
+  });
+}

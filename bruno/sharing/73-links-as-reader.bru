@@ -1,0 +1,16 @@
+meta {
+  name: A reader cannot see the invitation links
+  type: http
+  seq: 73
+}
+
+get {
+  url: {{apiUrl}}/trips/{{sharingTripId}}/invites
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 403
+  res.body.code: eq forbidden
+}

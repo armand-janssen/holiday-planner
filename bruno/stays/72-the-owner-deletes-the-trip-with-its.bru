@@ -1,0 +1,19 @@
+meta {
+  name: The owner deletes the trip, with its stays
+  type: http
+  seq: 72
+}
+
+delete {
+  url: {{apiUrl}}/trips/{{staysTripId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {}
+}
+
+assert {
+  res.status: eq 204
+}

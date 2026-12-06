@@ -1,0 +1,21 @@
+meta {
+  name: Pixabay was asked once for both
+  type: http
+  seq: 23
+}
+
+get {
+  url: {{fakeUrl}}/control/requests
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("Pixabay was asked 1", function () {
+    expect(res.getBody()["pixabay"]).to.equal(bru.getVar("photosPixabayBefore") + 1);
+  });
+}

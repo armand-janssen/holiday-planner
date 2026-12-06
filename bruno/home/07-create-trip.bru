@@ -1,0 +1,29 @@
+meta {
+  name: A new trip has no home, also when the body names one
+  type: http
+  seq: 7
+}
+
+post {
+  url: {{apiUrl}}/trips
+  body: json
+  auth: none
+}
+
+body:json {
+  { "name": "Zomer", "startDate": "2026-07-04", "endDate": "2026-07-18", "travelMode": "car", "home": { "name": "Thuis", "lat": 52.36, "lon": 4.8852 } }
+}
+
+assert {
+  res.status: eq 201
+}
+
+script:post-response {
+  bru.setVar("homeTripId", res.getBody().id);
+}
+
+tests {
+  test("home is null", function () {
+    expect(res.getBody().home).to.equal(null);
+  });
+}

@@ -1,0 +1,32 @@
+meta {
+  name: The owner changes the trip
+  type: http
+  seq: 31
+}
+
+put {
+  url: {{apiUrl}}/trips/{{tripId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  { "name": " Herfst ", "startDate": "2026-10-17", "endDate": "2026-10-25", "travelMode": "camper" }
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("the trip is as it was changed", function () {
+    expect(res.getBody()).to.eql({
+      id: bru.getVar("tripId"),
+      name: "Herfst",
+      startDate: "2026-10-17",
+      endDate: "2026-10-25",
+      travelMode: "camper",
+      home: null,
+    });
+  });
+}

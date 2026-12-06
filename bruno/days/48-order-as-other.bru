@@ -1,0 +1,20 @@
+meta {
+  name: For someone else a day of the trip's stay does not exist
+  type: http
+  seq: 48
+}
+
+put {
+  url: {{apiUrl}}/trips/{{daysTripId}}/stays/{{daysStayId}}/days/2026-07-07
+  body: json
+  auth: none
+}
+
+body:json {
+  {"poiIds": ["{{daysPoiB}}"]}
+}
+
+assert {
+  res.status: eq 404
+  res.body.code: eq not_found
+}

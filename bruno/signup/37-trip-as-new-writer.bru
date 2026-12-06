@@ -1,0 +1,16 @@
+meta {
+  name: The new writer is a member with the link's permission
+  type: http
+  seq: 37
+}
+
+get {
+  url: {{apiUrl}}/trips/{{signupTripId}}
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+  res.body.role: eq writer
+}

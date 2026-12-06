@@ -1,0 +1,16 @@
+meta {
+  name: A POI without an example photo has no file
+  type: http
+  seq: 14
+}
+
+get {
+  url: {{apiUrl}}/trips/{{photosTripId}}/pois/{{photosPoiId}}/example-photo/file
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 404
+  res.body.code: eq not_found
+}

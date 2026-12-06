@@ -1,0 +1,19 @@
+meta {
+  name: Admin: delete someone else's trip
+  type: http
+  seq: 71
+}
+
+delete {
+  url: {{apiUrl}}/trips/{{adminTripId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {}
+}
+
+assert {
+  res.status: eq 204
+}

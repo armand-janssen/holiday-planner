@@ -1,0 +1,26 @@
+meta {
+  name: A one-day trip with a name of 100 characters is allowed
+  type: http
+  seq: 28
+}
+
+post {
+  url: {{apiUrl}}/trips
+  body: json
+  auth: none
+}
+
+body:json {
+  { "name": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd", "startDate": "2026-05-01", "endDate": "2026-05-01", "travelMode": "camper" }
+}
+
+assert {
+  res.status: eq 201
+  res.body.startDate: eq 2026-05-01
+  res.body.endDate: eq 2026-05-01
+  res.body.travelMode: eq camper
+}
+
+script:post-response {
+  bru.setVar("dayTripId", res.getBody().id);
+}

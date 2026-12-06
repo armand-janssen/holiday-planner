@@ -1,0 +1,23 @@
+meta {
+  name: The owner creates a trip
+  type: http
+  seq: 8
+}
+
+post {
+  url: {{apiUrl}}/trips
+  body: json
+  auth: none
+}
+
+body:json {
+  {"name": "Stays in the list", "startDate": "2026-07-04", "endDate": "2026-07-18", "travelMode": "car"}
+}
+
+assert {
+  res.status: eq 201
+}
+
+script:post-response {
+  bru.setVar("listStaysTripId", res.getBody().id);
+}

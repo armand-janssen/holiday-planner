@@ -1,0 +1,20 @@
+meta {
+  name: Too many requests
+  type: http
+  seq: 42
+}
+
+post {
+  url: {{apiUrl}}/trips/{{photosTripId}}/pois/{{photosPoiId}}/example-photo/search
+  body: json
+  auth: none
+}
+
+body:json {
+  {"words": "druk {{runId}}"}
+}
+
+assert {
+  res.status: eq 429
+  res.body.code: eq example_photos_busy
+}

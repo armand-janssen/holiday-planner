@@ -1,0 +1,23 @@
+meta {
+  name: The owner adds a POI 25 km north of the second stay
+  type: http
+  seq: 45
+}
+
+post {
+  url: {{apiUrl}}/trips/{{ttTripId}}/pois
+  body: json
+  auth: none
+}
+
+body:json {
+  { "place": { "name": "Meer", "lat": {{ttCyclableLat}}, "lon": 8 }, "category": "museum", "source": "coordinates", "stayId": "{{ttFarStayId}}" }
+}
+
+assert {
+  res.status: eq 201
+}
+
+script:post-response {
+  bru.setVar("ttCyclableId", res.getBody().id);
+}

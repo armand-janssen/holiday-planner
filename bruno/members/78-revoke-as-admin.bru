@@ -1,0 +1,19 @@
+meta {
+  name: Admin: revoke a link
+  type: http
+  seq: 78
+}
+
+delete {
+  url: {{apiUrl}}/trips/{{mTripId}}/invites/{{mAdminLinkId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {}
+}
+
+assert {
+  res.status: eq 204
+}

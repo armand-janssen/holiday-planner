@@ -1,0 +1,19 @@
+meta {
+  name: The admin creates the reader
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{apiUrl}}/users
+  body: json
+  auth: none
+}
+
+body:json {
+  {"username": "list-stays-reader-{{runId}}", "name": "List Stays Reader", "password": "reader-password-1"}
+}
+
+assert {
+  res.status: eq 201
+}

@@ -1,0 +1,22 @@
+meta {
+  name: Its POIs are kept, without a stay and without a day
+  type: http
+  seq: 52
+}
+
+get {
+  url: {{apiUrl}}/trips/{{daysTripId}}/pois
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("Vondelpark has no stay and no day", function () {
+    const vondelpark = res.getBody().find((poi) => poi.id === bru.getVar("daysPoiB"));
+    expect([vondelpark.stayId, vondelpark.day, vondelpark.dayOrder]).to.eql([null, null, null]);
+  });
+}

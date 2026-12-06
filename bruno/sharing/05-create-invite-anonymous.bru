@@ -1,0 +1,20 @@
+meta {
+  name: Creating a link without a session
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{apiUrl}}/trips/1/invites
+  body: json
+  auth: none
+}
+
+body:json {
+  {"permission": "reader"}
+}
+
+assert {
+  res.status: eq 401
+  res.body.code: eq not_authenticated
+}

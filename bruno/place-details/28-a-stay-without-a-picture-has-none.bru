@@ -1,0 +1,16 @@
+meta {
+  name: A stay whose place has no picture has none
+  type: http
+  seq: 28
+}
+
+get {
+  url: {{apiUrl}}/trips/{{detailsTripId}}/stays/{{detailsStayId}}/picture
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 404
+  res.body.code: eq not_found
+}

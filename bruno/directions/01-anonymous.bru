@@ -1,0 +1,20 @@
+meta {
+  name: Directions without a session
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{apiUrl}}/routes/directions
+  body: json
+  auth: none
+}
+
+body:json {
+  { "from": { "lat": 52.36, "lon": 7 }, "to": { "lat": 52.39, "lon": 7 }, "profile": "foot-walking" }
+}
+
+assert {
+  res.status: eq 401
+  res.body.code: eq not_authenticated
+}

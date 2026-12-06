@@ -1,0 +1,16 @@
+meta {
+  name: A writer sees the example photo
+  type: http
+  seq: 34
+}
+
+get {
+  url: {{apiUrl}}/trips/{{writerTripId}}/pois/{{writerPoiId}}/example-photo
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+  res.body.photo.photographer: eq Anna de Vries
+}

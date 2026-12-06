@@ -1,0 +1,20 @@
+meta {
+  name: Anonymous: remove a member
+  type: http
+  seq: 5
+}
+
+delete {
+  url: {{apiUrl}}/trips/1/members/1
+  body: json
+  auth: none
+}
+
+body:json {
+  {}
+}
+
+assert {
+  res.status: eq 401
+  res.body.code: eq not_authenticated
+}

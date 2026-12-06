@@ -1,0 +1,16 @@
+meta {
+  name: Searching after logout
+  type: http
+  seq: 31
+}
+
+get {
+  url: {{apiUrl}}/geocode/search?q=museum
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 401
+  res.body.code: eq not_authenticated
+}

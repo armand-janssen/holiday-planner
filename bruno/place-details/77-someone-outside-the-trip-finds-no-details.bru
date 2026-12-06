@@ -1,0 +1,16 @@
+meta {
+  name: Someone outside the trip finds no details
+  type: http
+  seq: 77
+}
+
+get {
+  url: {{apiUrl}}/trips/{{detailsTripId}}/pois/{{detailsFullId}}/details
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 404
+  res.body.code: eq not_found
+}

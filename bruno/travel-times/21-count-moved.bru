@@ -1,0 +1,16 @@
+meta {
+  name: One more matrix per profile, for the new pair
+  type: http
+  seq: 21
+}
+
+get {
+  url: {{fakeUrl}}/control/requests
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+  res.body.ors: eq 6
+}

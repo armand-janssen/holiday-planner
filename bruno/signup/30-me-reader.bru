@@ -1,0 +1,17 @@
+meta {
+  name: The new reader is logged in, and not an admin
+  type: http
+  seq: 30
+}
+
+get {
+  url: {{apiUrl}}/auth/me
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+  res.body.name: eq Signup Reader
+  res.body.isAdmin: eq false
+}

@@ -1,0 +1,23 @@
+meta {
+  name: The other user logs in
+  type: http
+  seq: 53
+}
+
+post {
+  url: {{apiUrl}}/auth/login
+  body: json
+  auth: none
+}
+
+headers {
+  X-Forwarded-For: 203.0.113.42
+}
+
+body:json {
+  {"username": "photos-other-{{runId}}", "password": "other-password-1"}
+}
+
+assert {
+  res.status: eq 200
+}

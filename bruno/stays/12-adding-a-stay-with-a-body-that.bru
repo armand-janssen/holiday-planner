@@ -1,0 +1,24 @@
+meta {
+  name: Adding a stay with a body that is not JSON
+  type: http
+  seq: 12
+}
+
+post {
+  url: {{apiUrl}}/trips/{{staysTripId}}/stays
+  body: text
+  auth: none
+}
+
+headers {
+  Content-Type: text/plain
+}
+
+body:text {
+  type=camping
+}
+
+assert {
+  res.status: eq 415
+  res.body.code: eq unsupported_media_type
+}

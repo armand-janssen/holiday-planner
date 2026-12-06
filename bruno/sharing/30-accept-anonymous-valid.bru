@@ -1,0 +1,22 @@
+meta {
+  name: Without a session accepting a valid link is signing up, which needs the new user's fields
+  type: http
+  seq: 30
+}
+
+post {
+  url: {{apiUrl}}/invites/{{sharingToken}}/accept
+  body: json
+  auth: none
+}
+
+body:json {
+  {}
+}
+
+assert {
+  res.status: eq 400
+  res.body.code: eq validation_failed
+  res.body.field: eq username
+  res.body.reason: eq required
+}

@@ -1,0 +1,34 @@
+meta {
+  name: The area by car within 60 minutes: the most by car
+  type: http
+  seq: 8
+}
+
+post {
+  url: {{apiUrl}}/routes/isochrone
+  body: json
+  auth: none
+}
+
+body:json {
+  { "location": { "lat": {{isoLat}}, "lon": 8 }, "profile": "driving-car", "minutes": 60 }
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("the area as rings of lat and lon: 90 km/h for an hour", function () {
+    const lat = bru.getVar("isoLat");
+    // The fake's area: a diamond around the stay, as far as the profile goes in the time, 100 km a degree.
+    expect(Object.keys(res.getBody())).to.eql(["area"]);
+    const [outline, ...holes] = res.getBody().area;
+    expect(holes).to.have.length(0);
+    expect(outline).to.have.length(5);
+    expect(outline[0].lat).to.be.closeTo(lat, 1e-6);
+    expect(outline[0].lon).to.be.closeTo(8 + 0.9, 1e-6);
+    expect(outline[1].lat).to.be.closeTo(lat + 0.9, 1e-6);
+    expect(outline[4]).to.eql(outline[0]);
+  });
+}

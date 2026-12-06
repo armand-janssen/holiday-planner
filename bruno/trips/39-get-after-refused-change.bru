@@ -1,0 +1,30 @@
+meta {
+  name: A refused change leaves the trip as it was
+  type: http
+  seq: 39
+}
+
+get {
+  url: {{apiUrl}}/trips/{{tripId}}
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("the trip is as it was changed", function () {
+    expect(res.getBody()).to.eql({
+      id: bru.getVar("tripId"),
+      name: "Herfst",
+      startDate: "2026-10-17",
+      endDate: "2026-10-25",
+      travelMode: "camper",
+      home: null,
+      // What the user is in the trip (#25).
+      role: "owner",
+    });
+  });
+}

@@ -1,0 +1,21 @@
+meta {
+  name: Without a session the link tells the trip name, permission and inviter, nothing else
+  type: http
+  seq: 29
+}
+
+get {
+  url: {{apiUrl}}/invites/{{sharingToken}}
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("exactly these three", function () {
+    expect(res.getBody()).to.eql({ tripName: "Gedeeld", permission: "reader", inviterName: "Sharing Owner" });
+  });
+}

@@ -1,0 +1,16 @@
+meta {
+  name: Logout that is not JSON
+  type: http
+  seq: 10
+}
+
+post {
+  url: {{apiUrl}}/auth/logout
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 415
+  res.body.code: eq unsupported_media_type
+}

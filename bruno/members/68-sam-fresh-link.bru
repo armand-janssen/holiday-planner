@@ -1,0 +1,20 @@
+meta {
+  name: Removed: nor does the link made before the removal
+  type: http
+  seq: 68
+}
+
+post {
+  url: {{apiUrl}}/invites/{{mFreshToken}}/accept
+  body: json
+  auth: none
+}
+
+body:json {
+  {}
+}
+
+assert {
+  res.status: eq 404
+  res.body.code: eq invite_invalid
+}

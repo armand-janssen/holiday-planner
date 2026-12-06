@@ -1,0 +1,23 @@
+meta {
+  name: The user creates a trip with a caravan
+  type: http
+  seq: 14
+}
+
+post {
+  url: {{apiUrl}}/trips
+  body: json
+  auth: none
+}
+
+body:json {
+  { "name": "Zomer", "startDate": "2026-07-04", "endDate": "2026-07-18", "travelMode": "caravan" }
+}
+
+assert {
+  res.status: eq 201
+}
+
+script:post-response {
+  bru.setVar("dirTripId", res.getBody().id);
+}

@@ -1,0 +1,20 @@
+meta {
+  name: Owner: the owner is no member, so cannot be changed
+  type: http
+  seq: 44
+}
+
+put {
+  url: {{apiUrl}}/trips/{{mTripId}}/members/{{mOwnerId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {"permission": "reader"}
+}
+
+assert {
+  res.status: eq 404
+  res.body.code: eq not_found
+}

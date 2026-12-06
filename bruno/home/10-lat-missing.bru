@@ -1,0 +1,26 @@
+meta {
+  name: Home without a latitude
+  type: http
+  seq: 10
+}
+
+put {
+  url: {{apiUrl}}/trips/{{homeTripId}}/home
+  body: json
+  auth: none
+}
+
+body:json {
+  { "name": "Thuis", "lon": 4.8852 }
+}
+
+assert {
+  res.status: eq 400
+  res.body.code: eq invalid_coordinates
+}
+
+tests {
+  test("the answer is the code and nothing else", function () {
+    expect(res.getBody()).to.eql({ code: "invalid_coordinates" });
+  });
+}

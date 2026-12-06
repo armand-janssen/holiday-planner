@@ -1,0 +1,20 @@
+meta {
+  name: A writer chooses an example photo
+  type: http
+  seq: 33
+}
+
+put {
+  url: {{apiUrl}}/trips/{{writerTripId}}/pois/{{writerPoiId}}/example-photo
+  body: json
+  auth: none
+}
+
+body:json {
+  {"id": 1001}
+}
+
+assert {
+  res.status: eq 200
+  res.body.photographer: eq Anna de Vries
+}

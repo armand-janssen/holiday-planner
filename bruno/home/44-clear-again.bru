@@ -1,0 +1,19 @@
+meta {
+  name: Removing a home that is not there leaves the trip as asked
+  type: http
+  seq: 44
+}
+
+delete {
+  url: {{apiUrl}}/trips/{{homeTripId}}/home
+  body: json
+  auth: none
+}
+
+body:json {
+  {}
+}
+
+assert {
+  res.status: eq 204
+}

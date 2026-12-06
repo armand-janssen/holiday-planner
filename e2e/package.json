@@ -1,0 +1,13 @@
+{
+  "name": "@holiday-planner/e2e",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.1",
+    "@types/pg": "^8.23.1",
+    "pg": "^8.23.1"
+  }
+}

@@ -1,0 +1,21 @@
+meta {
+  name: A place made by a click has no details
+  type: http
+  seq: 58
+}
+
+get {
+  url: {{apiUrl}}/trips/{{detailsTripId}}/pois/{{detailsClickedId}}/details
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("the details", function () {
+    expect(res.getBody()).to.eql({"description": null, "website": null, "openingHours": null, "picture": null});
+  });
+}

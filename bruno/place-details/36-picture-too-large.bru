@@ -1,0 +1,21 @@
+meta {
+  name: A picture larger than the most allowed is not stored
+  type: http
+  seq: 36
+}
+
+get {
+  url: {{apiUrl}}/trips/{{detailsTripId}}/pois/{{detailsHugeId}}/details?lang=en
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("no picture, and nothing else is known", function () {
+    expect(res.getBody()).to.eql({"description": null, "website": null, "openingHours": null, "picture": null});
+  });
+}

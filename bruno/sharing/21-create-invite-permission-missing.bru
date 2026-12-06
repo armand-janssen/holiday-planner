@@ -1,0 +1,22 @@
+meta {
+  name: A link needs a permission
+  type: http
+  seq: 21
+}
+
+post {
+  url: {{apiUrl}}/trips/{{sharingTripId}}/invites
+  body: json
+  auth: none
+}
+
+body:json {
+  {}
+}
+
+assert {
+  res.status: eq 400
+  res.body.code: eq validation_failed
+  res.body.field: eq permission
+  res.body.reason: eq required
+}

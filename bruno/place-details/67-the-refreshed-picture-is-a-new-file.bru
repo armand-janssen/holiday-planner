@@ -1,0 +1,26 @@
+meta {
+  name: The refreshed picture is a new file
+  type: http
+  seq: 67
+}
+
+get {
+  url: {{apiUrl}}/trips/{{detailsTripId}}/pois/{{detailsFullId}}/picture
+  body: none
+  auth: none
+}
+
+headers {
+  If-None-Match: {{detailsPictureEtag}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("another file than before the refresh, so the browser gets it anew", function () {
+    expect(res.getHeader("etag")).to.be.a("string");
+    expect(res.getHeader("etag")).to.not.equal(bru.getVar("detailsPictureEtag"));
+  });
+}

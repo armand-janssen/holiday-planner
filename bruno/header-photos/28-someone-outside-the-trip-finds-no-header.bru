@@ -1,0 +1,16 @@
+meta {
+  name: Someone outside the trip finds no header photo file
+  type: http
+  seq: 28
+}
+
+get {
+  url: {{apiUrl}}/trips/{{headerTripId}}/header-photo/file
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 404
+  res.body.code: eq not_found
+}

@@ -1,0 +1,35 @@
+meta {
+  name: The user logs in
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{apiUrl}}/auth/login
+  body: json
+  auth: none
+}
+
+headers {
+  X-Forwarded-For: 203.0.113.63
+}
+
+body:json {
+  { "username": "directions-user-{{runId}}", "password": "user-password-1" }
+}
+
+assert {
+  res.status: eq 200
+}
+
+script:pre-request {
+  // Places of this run alone, so no route between them is in the cache yet: the parking somewhere
+  // between 20 and 25 degrees north, by the second. The others lie a fixed part of a degree north
+  // of it: the museum 3 km by the fake's routes.
+  const lat = (value) => Number(value.toFixed(5));
+  const parkingLat = lat(20 + (Math.floor(Date.now() / 1000) % 500000) / 100000);
+  bru.setVar("dirParkingLat", parkingLat);
+  bru.setVar("dirMuseumLat", lat(parkingLat + 0.03));
+  bru.setVar("dirUnreachedLat", lat(parkingLat + 0.05));
+  bru.setVar("dirIslandLat", lat(parkingLat + 0.07));
+}

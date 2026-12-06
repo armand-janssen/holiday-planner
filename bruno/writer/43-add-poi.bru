@@ -1,0 +1,23 @@
+meta {
+  name: A writer adds a POI
+  type: http
+  seq: 43
+}
+
+post {
+  url: {{apiUrl}}/trips/{{writerTripId}}/pois
+  body: json
+  auth: none
+}
+
+body:json {
+  {"place": {"name": "Vondelpark", "lat": 52.36, "lon": 4.8852}, "category": "museum", "source": "search", "stayId": "{{writerStayId}}"}
+}
+
+assert {
+  res.status: eq 201
+}
+
+script:post-response {
+  bru.setVar("writerSecondPoiId", res.getBody().id);
+}

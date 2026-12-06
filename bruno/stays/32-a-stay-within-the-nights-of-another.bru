@@ -1,0 +1,20 @@
+meta {
+  name: A stay within the nights of another overlaps
+  type: http
+  seq: 32
+}
+
+post {
+  url: {{apiUrl}}/trips/{{staysTripId}}/stays
+  body: json
+  auth: none
+}
+
+body:json {
+  { "type": "camping", "place": { "name": "De Berk", "lat": 52.36, "lon": 4.8852 }, "arrivalDate": "2026-07-09", "departureDate": "2026-07-10" }
+}
+
+assert {
+  res.status: eq 409
+  res.body.code: eq stay_overlaps
+}

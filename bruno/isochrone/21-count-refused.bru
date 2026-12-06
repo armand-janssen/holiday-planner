@@ -1,0 +1,16 @@
+meta {
+  name: Nothing refused reached OpenRouteService
+  type: http
+  seq: 21
+}
+
+get {
+  url: {{fakeUrl}}/control/requests
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+  res.body.ors: eq 3
+}

@@ -1,0 +1,20 @@
+meta {
+  name: Admin: the owner is no member, so their permission is not found
+  type: http
+  seq: 57
+}
+
+put {
+  url: {{apiUrl}}/trips/{{adminTripId}}/members/{{adminOwnerId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {"permission": "reader"}
+}
+
+assert {
+  res.status: eq 404
+  res.body.code: eq not_found
+}

@@ -1,0 +1,22 @@
+meta {
+  name: A change with an unknown type is refused
+  type: http
+  seq: 39
+}
+
+put {
+  url: {{apiUrl}}/trips/{{staysTripId}}/stays/{{stayId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  { "type": "b&b", "place": { "name": "Bij oma", "lat": 53.2194, "lon": 6.5665 }, "arrivalDate": "2026-07-08", "departureDate": "2026-07-12" }
+}
+
+assert {
+  res.status: eq 400
+  res.body.code: eq validation_failed
+  res.body.field: eq type
+  res.body.reason: eq invalid
+}

@@ -1,0 +1,26 @@
+meta {
+  name: A reader's list gives the shared trip the dates of its stays
+  type: http
+  seq: 18
+}
+
+get {
+  url: {{apiUrl}}/trips
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("only the trip shared with the reader, with its stays' dates in date order", function () {
+    expect(res.getBody().map((trip) => [trip.id, trip.role, trip.stays])).to.eql([
+      [bru.getVar("listStaysTripId"), "reader", [
+        { arrivalDate: "2026-07-04", departureDate: "2026-07-07" },
+        { arrivalDate: "2026-07-09", departureDate: "2026-07-12" },
+      ]],
+    ]);
+  });
+}

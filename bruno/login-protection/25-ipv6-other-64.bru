@@ -1,0 +1,24 @@
+meta {
+  name: An address in another IPv6 /64 is not locked
+  type: http
+  seq: 25
+}
+
+post {
+  url: {{apiUrl}}/auth/login
+  body: json
+  auth: none
+}
+
+headers {
+  X-Forwarded-For: 2001:db8:1:3::1
+}
+
+body:json {
+  { "username": "admin", "password": "test-admin-password" }
+}
+
+assert {
+  res.status: eq 200
+  res.body.name: eq admin
+}

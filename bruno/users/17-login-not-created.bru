@@ -1,0 +1,24 @@
+meta {
+  name: Nothing was created by the refused requests
+  type: http
+  seq: 17
+}
+
+post {
+  url: {{apiUrl}}/auth/login
+  body: json
+  auth: none
+}
+
+headers {
+  X-Forwarded-For: 203.0.113.21
+}
+
+body:json {
+  { "username": "member-{{runId}}", "password": "member-password-1" }
+}
+
+assert {
+  res.status: eq 401
+  res.body.code: eq invalid_login
+}

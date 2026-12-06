@@ -1,0 +1,23 @@
+meta {
+  name: An admin sees the example photo's file
+  type: http
+  seq: 37
+}
+
+get {
+  url: {{apiUrl}}/trips/{{adminTripId}}/pois/{{adminPoiId}}/example-photo/file
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("a JPEG from the app, not to be sniffed, cached privately", function () {
+    expect(res.getHeader("content-type")).to.equal("image/jpeg");
+    expect(res.getHeader("x-content-type-options")).to.equal("nosniff");
+    expect(res.getHeader("cache-control")).to.equal("private, no-cache");
+  });
+}

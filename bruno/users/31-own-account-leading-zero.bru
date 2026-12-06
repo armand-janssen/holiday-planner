@@ -1,0 +1,42 @@
+meta {
+  name: The own-account rules cannot be passed by writing the admin's own number with a leading zero
+  type: http
+  seq: 31
+}
+
+put {
+  url: {{apiUrl}}/users/0{{adminId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  { "active": false, "isAdmin": false, "password": "another-password-1" }
+}
+
+assert {
+  res.status: eq 404
+  res.body.code: eq not_found
+}
+
+tests {
+  // Each change on its own, as an attacker would try them.
+  const statusFor = async (data) => {
+    let status;
+    await bru.sendRequest(
+      {
+        method: "PUT",
+        url: bru.interpolate("{{apiUrl}}/users/00{{adminId}}"),
+        headers: { "content-type": "application/json", Cookie: bru.getVar("adminSession") },
+        data,
+      },
+      (error, response) => { status = (response ?? error).status; },
+    );
+    return status;
+  };
+  test("not to deactivate, not to remove the admin flag, not to reset the password", async function () {
+    expect(await statusFor({ active: false })).to.equal(404);
+    expect(await statusFor({ isAdmin: false })).to.equal(404);
+    expect(await statusFor({ password: "another-password-1" })).to.equal(404);
+  });
+}

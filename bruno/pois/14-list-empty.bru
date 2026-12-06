@@ -1,0 +1,21 @@
+meta {
+  name: A new trip has no POIs
+  type: http
+  seq: 14
+}
+
+get {
+  url: {{apiUrl}}/trips/{{poisTripId}}/pois
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("the list is empty", function () {
+    expect(res.getBody()).to.eql([]);
+  });
+}

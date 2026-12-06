@@ -1,0 +1,19 @@
+meta {
+  name: The admin creates the user who will own the trip
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{apiUrl}}/users
+  body: json
+  auth: none
+}
+
+body:json {
+  {"username": "days-owner-{{runId}}", "name": "Days Owner", "password": "owner-password-1"}
+}
+
+assert {
+  res.status: eq 201
+}

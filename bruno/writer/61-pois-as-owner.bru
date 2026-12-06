@@ -1,0 +1,21 @@
+meta {
+  name: The owner sees the writer's day plan
+  type: http
+  seq: 61
+}
+
+get {
+  url: {{apiUrl}}/trips/{{writerTripId}}/pois
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("the owner's POI, planned by the writer", function () {
+    expect(res.getBody().map((poi) => [poi.id, poi.day])).to.eql([[bru.getVar("writerPoiId"), "2026-07-08"]]);
+  });
+}

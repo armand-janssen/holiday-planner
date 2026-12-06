@@ -1,0 +1,22 @@
+meta {
+  name: The end date cannot be before the start date
+  type: http
+  seq: 23
+}
+
+post {
+  url: {{apiUrl}}/trips
+  body: json
+  auth: none
+}
+
+body:json {
+  { "name": "Zomer", "startDate": "2026-07-04", "endDate": "2026-07-03", "travelMode": "car" }
+}
+
+assert {
+  res.status: eq 400
+  res.body.code: eq validation_failed
+  res.body.field: eq endDate
+  res.body.reason: eq before_start
+}

@@ -1,0 +1,30 @@
+meta {
+  name: Login that is not JSON
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{apiUrl}}/auth/login
+  body: text
+  auth: none
+}
+
+headers {
+  Content-Type: text/plain
+}
+
+body:text {
+  { "username": "admin", "password": "test-admin-password" }
+}
+
+assert {
+  res.status: eq 415
+  res.body.code: eq unsupported_media_type
+}
+
+tests {
+  test("no session cookie is set", function () {
+    expect(res.getHeader("set-cookie")).to.equal(undefined);
+  });
+}

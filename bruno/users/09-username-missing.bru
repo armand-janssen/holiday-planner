@@ -1,0 +1,22 @@
+meta {
+  name: Creating a user without a username
+  type: http
+  seq: 9
+}
+
+post {
+  url: {{apiUrl}}/users
+  body: json
+  auth: none
+}
+
+body:json {
+  { "name": "Mem Ber", "password": "member-password-1" }
+}
+
+assert {
+  res.status: eq 400
+  res.body.code: eq validation_failed
+  res.body.field: eq username
+  res.body.reason: eq required
+}

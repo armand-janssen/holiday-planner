@@ -1,0 +1,20 @@
+meta {
+  name: Changing a user without a session
+  type: http
+  seq: 3
+}
+
+put {
+  url: {{apiUrl}}/users/1
+  body: json
+  auth: none
+}
+
+body:json {
+  { "isAdmin": true }
+}
+
+assert {
+  res.status: eq 401
+  res.body.code: eq not_authenticated
+}

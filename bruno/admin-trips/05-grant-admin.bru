@@ -1,0 +1,20 @@
+meta {
+  name: The admin makes the second user admin
+  type: http
+  seq: 5
+}
+
+put {
+  url: {{apiUrl}}/users/{{adminHelperId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {"isAdmin": true}
+}
+
+assert {
+  res.status: eq 200
+  res.body.isAdmin: eq true
+}

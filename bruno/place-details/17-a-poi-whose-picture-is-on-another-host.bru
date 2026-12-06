@@ -1,0 +1,23 @@
+meta {
+  name: A POI whose picture is on another host
+  type: http
+  seq: 17
+}
+
+post {
+  url: {{apiUrl}}/trips/{{detailsTripId}}/pois
+  body: json
+  auth: none
+}
+
+body:json {
+  {"place": {"name": "Magere Brug", "lat": 52.36, "lon": 4.8852, "osm": {"type": "N", "id": 1000000004}}, "category": "museum", "source": "search"}
+}
+
+assert {
+  res.status: eq 201
+}
+
+script:post-response {
+  bru.setVar("detailsElsewhereId", res.getBody().id);
+}

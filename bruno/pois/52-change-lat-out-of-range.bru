@@ -1,0 +1,20 @@
+meta {
+  name: A change cannot move a POI off the earth
+  type: http
+  seq: 52
+}
+
+put {
+  url: {{apiUrl}}/trips/{{poisTripId}}/pois/{{poiId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {"place": {"name": "Uitzicht", "lat": -91, "lon": 8.1}, "category": "viewpoint", "url": null, "notes": "<b>mooi</b>", "source": "coordinates", "stayId": null}
+}
+
+assert {
+  res.status: eq 400
+  res.body.code: eq invalid_coordinates
+}

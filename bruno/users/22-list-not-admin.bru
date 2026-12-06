@@ -1,0 +1,22 @@
+meta {
+  name: The user list as a user who is not an admin
+  type: http
+  seq: 22
+}
+
+get {
+  url: {{apiUrl}}/users
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 403
+  res.body.code: eq forbidden
+}
+
+tests {
+  test("the answer holds no user data", function () {
+    expect(res.getBody()).to.eql({ code: "forbidden" });
+  });
+}

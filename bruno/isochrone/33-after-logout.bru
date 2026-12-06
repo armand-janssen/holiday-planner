@@ -1,0 +1,20 @@
+meta {
+  name: An area after logout
+  type: http
+  seq: 33
+}
+
+post {
+  url: {{apiUrl}}/routes/isochrone
+  body: json
+  auth: none
+}
+
+body:json {
+  { "location": { "lat": {{isoLat}}, "lon": 8 }, "profile": "driving-car", "minutes": 60 }
+}
+
+assert {
+  res.status: eq 401
+  res.body.code: eq not_authenticated
+}

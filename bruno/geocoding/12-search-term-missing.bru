@@ -1,0 +1,18 @@
+meta {
+  name: A search without a term is refused
+  type: http
+  seq: 12
+}
+
+get {
+  url: {{apiUrl}}/geocode/search
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 400
+  res.body.code: eq validation_failed
+  res.body.field: eq q
+  res.body.reason: eq required
+}

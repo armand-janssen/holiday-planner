@@ -1,0 +1,20 @@
+meta {
+  name: A writer sets home
+  type: http
+  seq: 18
+}
+
+put {
+  url: {{apiUrl}}/trips/{{writerTripId}}/home
+  body: json
+  auth: none
+}
+
+body:json {
+  {"name": "Thuis van de schrijver", "lat": 52.1, "lon": 5.1}
+}
+
+assert {
+  res.status: eq 200
+  res.body.home.name: eq Thuis van de schrijver
+}

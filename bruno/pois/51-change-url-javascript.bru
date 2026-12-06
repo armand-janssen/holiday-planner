@@ -1,0 +1,22 @@
+meta {
+  name: A change cannot give a POI a javascript url
+  type: http
+  seq: 51
+}
+
+put {
+  url: {{apiUrl}}/trips/{{poisTripId}}/pois/{{poiId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {"place": {"name": "Uitzicht", "lat": 46.5, "lon": 8.1}, "category": "viewpoint", "url": "javascript:alert(1)", "notes": "<b>mooi</b>", "source": "coordinates", "stayId": null}
+}
+
+assert {
+  res.status: eq 400
+  res.body.code: eq validation_failed
+  res.body.field: eq url
+  res.body.reason: eq invalid
+}

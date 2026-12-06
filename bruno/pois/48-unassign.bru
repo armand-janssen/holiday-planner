@@ -1,0 +1,25 @@
+meta {
+  name: The owner makes the POI unassigned
+  type: http
+  seq: 48
+}
+
+put {
+  url: {{apiUrl}}/trips/{{poisTripId}}/pois/{{poiId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {"place": {"name": "Uitzicht", "lat": 46.5, "lon": 8.1}, "category": "viewpoint", "url": null, "notes": "<b>mooi</b>", "source": "coordinates", "stayId": null}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("the POI has no stay", function () {
+    expect(res.getBody().stayId).to.equal(null);
+  });
+}

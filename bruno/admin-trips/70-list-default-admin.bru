@@ -1,0 +1,21 @@
+meta {
+  name: The admin's default list does not hold the owner's trip
+  type: http
+  seq: 70
+}
+
+get {
+  url: {{apiUrl}}/trips
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("not there", function () {
+    expect(res.getBody().filter((trip) => trip.id === bru.getVar("adminTripId"))).to.eql([]);
+  });
+}

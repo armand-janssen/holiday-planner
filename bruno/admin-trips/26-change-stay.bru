@@ -1,0 +1,20 @@
+meta {
+  name: Admin: change a stay
+  type: http
+  seq: 26
+}
+
+put {
+  url: {{apiUrl}}/trips/{{adminTripId}}/stays/{{adminSecondStayId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {"type": "hotel", "place": {"name": "Hotel", "lat": 52.37, "lon": 4.89}, "arrivalDate": "2026-07-12", "departureDate": "2026-07-15"}
+}
+
+assert {
+  res.status: eq 200
+  res.body.departureDate: eq 2026-07-15
+}

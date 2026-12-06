@@ -1,0 +1,21 @@
+meta {
+  name: The owner chooses a header photo by its id
+  type: http
+  seq: 15
+}
+
+put {
+  url: {{apiUrl}}/trips/{{headerTripId}}/header-photo
+  body: json
+  auth: none
+}
+
+body:json {
+  {"id": 1001}
+}
+
+assert {
+  res.status: eq 200
+  res.body.photographer: eq Anna de Vries
+  res.body.page: eq https://pixabay.com/photos/example-1001/
+}

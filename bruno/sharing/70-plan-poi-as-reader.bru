@@ -1,0 +1,20 @@
+meta {
+  name: A reader cannot plan a POI on a day
+  type: http
+  seq: 70
+}
+
+put {
+  url: {{apiUrl}}/trips/{{sharingTripId}}/pois/{{sharingPoiId}}/day
+  body: json
+  auth: none
+}
+
+body:json {
+  {"day": "2026-07-08"}
+}
+
+assert {
+  res.status: eq 403
+  res.body.code: eq forbidden
+}

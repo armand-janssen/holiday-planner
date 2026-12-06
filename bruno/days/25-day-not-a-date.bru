@@ -1,0 +1,22 @@
+meta {
+  name: The day is a real calendar date
+  type: http
+  seq: 25
+}
+
+put {
+  url: {{apiUrl}}/trips/{{daysTripId}}/pois/{{daysPoiB}}/day
+  body: json
+  auth: none
+}
+
+body:json {
+  {"day": "2026-02-30"}
+}
+
+assert {
+  res.status: eq 400
+  res.body.code: eq validation_failed
+  res.body.field: eq day
+  res.body.reason: eq invalid
+}

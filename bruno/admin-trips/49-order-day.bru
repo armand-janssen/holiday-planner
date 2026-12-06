@@ -1,0 +1,25 @@
+meta {
+  name: Admin: order a day
+  type: http
+  seq: 49
+}
+
+put {
+  url: {{apiUrl}}/trips/{{adminTripId}}/stays/{{adminStayId}}/days/2026-07-08
+  body: json
+  auth: none
+}
+
+body:json {
+  {"poiIds": ["{{adminSecondPoiId}}", "{{adminPoiId}}"]}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("in the new order", function () {
+    expect(res.getBody().map((poi) => poi.id)).to.eql([bru.getVar("adminSecondPoiId"), bru.getVar("adminPoiId")]);
+  });
+}

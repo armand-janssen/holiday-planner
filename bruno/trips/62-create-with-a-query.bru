@@ -1,0 +1,33 @@
+meta {
+  name: A query string does not change the route: a post to the list with one creates a trip
+  type: http
+  seq: 62
+}
+
+post {
+  url: {{apiUrl}}/trips?x=1
+  body: json
+  auth: none
+}
+
+body:json {
+  { "name": "Herfst", "startDate": "2026-10-10", "endDate": "2026-10-17", "travelMode": "car" }
+}
+
+assert {
+  res.status: eq 201
+  res.body.name: eq Herfst
+  res.body.startDate: eq 2026-10-10
+  res.body.endDate: eq 2026-10-17
+  res.body.travelMode: eq car
+}
+
+script:post-response {
+  bru.setVar("queryTripId", res.getBody().id);
+}
+
+tests {
+  test("the answer is the created trip, as without the query", function () {
+    expect(res.getBody()).to.have.all.keys("id", "name", "startDate", "endDate", "travelMode", "home");
+  });
+}

@@ -1,0 +1,22 @@
+meta {
+  name: A stay with a refused reference is refused
+  type: http
+  seq: 23
+}
+
+post {
+  url: {{apiUrl}}/trips/{{detailsTripId}}/stays
+  body: json
+  auth: none
+}
+
+body:json {
+  {"type": "hotel", "place": {"name": "Hotel", "lat": 52.36, "lon": 4.9, "osm": {"type": "N", "id": 0}}, "arrivalDate": "2026-07-10", "departureDate": "2026-07-12"}
+}
+
+assert {
+  res.status: eq 400
+  res.body.code: eq validation_failed
+  res.body.field: eq osm
+  res.body.reason: eq invalid
+}

@@ -1,0 +1,22 @@
+meta {
+  name: An empty name
+  type: http
+  seq: 5
+}
+
+put {
+  url: {{apiUrl}}/auth/me
+  body: json
+  auth: none
+}
+
+body:json {
+  { "name": "   " }
+}
+
+assert {
+  res.status: eq 400
+  res.body.code: eq validation_failed
+  res.body.field: eq name
+  res.body.reason: eq required
+}

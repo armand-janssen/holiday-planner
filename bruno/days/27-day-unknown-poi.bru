@@ -1,0 +1,20 @@
+meta {
+  name: Planning a POI that does not exist
+  type: http
+  seq: 27
+}
+
+put {
+  url: {{apiUrl}}/trips/{{daysTripId}}/pois/999999999/day
+  body: json
+  auth: none
+}
+
+body:json {
+  {"day": null}
+}
+
+assert {
+  res.status: eq 404
+  res.body.code: eq not_found
+}

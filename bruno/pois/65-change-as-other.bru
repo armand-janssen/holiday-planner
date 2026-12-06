@@ -1,0 +1,26 @@
+meta {
+  name: Changing a POI of someone else's trip
+  type: http
+  seq: 65
+}
+
+put {
+  url: {{apiUrl}}/trips/{{poisTripId}}/pois/{{poiId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {"place": {"name": "Rijksmuseum", "lat": 52.36, "lon": 4.8852}, "category": "museum", "url": "https://www.rijksmuseum.nl/nl", "notes": "Nachtwacht.\nOp maandag rustig.", "source": "search", "stayId": null}
+}
+
+assert {
+  res.status: eq 404
+  res.body.code: eq not_found
+}
+
+tests {
+  test("the answer says nothing about the trip", function () {
+    expect(res.getBody()).to.eql({ code: "not_found" });
+  });
+}

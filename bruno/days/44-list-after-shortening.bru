@@ -1,0 +1,23 @@
+meta {
+  name: Markt, planned on 8 July, has no day now; Vondelpark keeps 7 July
+  type: http
+  seq: 44
+}
+
+get {
+  url: {{apiUrl}}/trips/{{daysTripId}}/pois
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("the days after the stay was shortened", function () {
+    const pois = res.getBody();
+    expect(pois.find((poi) => poi.id === bru.getVar("daysPoiC")).day).to.equal(null);
+    expect(pois.find((poi) => poi.id === bru.getVar("daysPoiB")).day).to.equal("2026-07-07");
+  });
+}

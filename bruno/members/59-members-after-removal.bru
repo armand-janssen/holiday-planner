@@ -1,0 +1,21 @@
+meta {
+  name: Owner: Sam is gone, Kim stays
+  type: http
+  seq: 59
+}
+
+get {
+  url: {{apiUrl}}/trips/{{mTripId}}/members
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("the owner and Kim", function () {
+    expect(res.getBody().map((member) => member.name)).to.eql(["Members Owner", "Members Kim"]);
+  });
+}

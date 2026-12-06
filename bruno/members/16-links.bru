@@ -1,0 +1,36 @@
+meta {
+  name: Owner: the links, newest first, without their tokens
+  type: http
+  seq: 16
+}
+
+get {
+  url: {{apiUrl}}/trips/{{mTripId}}/invites
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("permission, expiry and state, newest first", function () {
+    const links = res.getBody();
+    expect(links.map((link) => [link.permission, link.state])).to.eql([["writer", "active"], ["reader", "active"]]);
+    for (const link of links) {
+      expect(Object.keys(link)).to.eql(["id", "permission", "expiresAt", "state"]);
+      expect(link.id).to.match(/^[1-9]\d*$/);
+    }
+  });
+  test("no token anywhere", function () {
+    const text = JSON.stringify(res.getBody());
+    expect(text).not.to.contain(bru.getVar("mReaderToken"));
+    expect(text).not.to.contain(bru.getVar("mWriterToken"));
+  });
+}
+
+script:post-response {
+  bru.setVar("mWriterLinkId", res.getBody()[0].id);
+  bru.setVar("mReaderLinkId", res.getBody()[1].id);
+}

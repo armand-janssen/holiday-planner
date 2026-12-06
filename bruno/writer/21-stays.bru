@@ -1,0 +1,21 @@
+meta {
+  name: A writer sees the stays
+  type: http
+  seq: 21
+}
+
+get {
+  url: {{apiUrl}}/trips/{{writerTripId}}/stays
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("the owner's stay", function () {
+    expect(res.getBody().map((stay) => stay.id)).to.eql([bru.getVar("writerStayId")]);
+  });
+}

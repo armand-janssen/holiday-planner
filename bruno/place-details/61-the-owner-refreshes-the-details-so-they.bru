@@ -1,0 +1,25 @@
+meta {
+  name: The owner refreshes the details, so they are fetched on this run's clock
+  type: http
+  seq: 61
+}
+
+post {
+  url: {{apiUrl}}/trips/{{detailsTripId}}/pois/{{detailsFullId}}/details/refresh?lang=nl
+  body: json
+  auth: none
+}
+
+body:json {
+  {}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("the details", function () {
+    expect(res.getBody()).to.eql({"description": "Nederlands rijksmuseum voor kunst en geschiedenis in Amsterdam", "website": "https://www.rijksmuseum.nl/nl", "openingHours": "Mo-Su 09:00-17:00", "picture": {"author": "Jan & Fotograaf", "licence": "CC BY-SA 4.0", "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0", "page": "https://commons.wikimedia.org/wiki/File:Rijksmuseum_in_Amsterdam.jpg"}});
+  });
+}

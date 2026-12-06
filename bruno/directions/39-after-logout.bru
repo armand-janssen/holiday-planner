@@ -1,0 +1,20 @@
+meta {
+  name: Directions after logout
+  type: http
+  seq: 39
+}
+
+post {
+  url: {{apiUrl}}/routes/directions
+  body: json
+  auth: none
+}
+
+body:json {
+  { "from": { "lat": {{dirParkingLat}}, "lon": 7 }, "to": { "lat": {{dirMuseumLat}}, "lon": 7 }, "profile": "foot-walking" }
+}
+
+assert {
+  res.status: eq 401
+  res.body.code: eq not_authenticated
+}

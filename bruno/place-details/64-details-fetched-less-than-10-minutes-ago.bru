@@ -1,0 +1,21 @@
+meta {
+  name: Details fetched less than 10 minutes ago are not asked for again
+  type: http
+  seq: 64
+}
+
+get {
+  url: {{fakeUrl}}/control/requests
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("no new lookup", function () {
+    expect(res.getBody().nominatim).to.equal(Number(bru.getVar("detailsNominatimRefresh")) + 0);
+  });
+}

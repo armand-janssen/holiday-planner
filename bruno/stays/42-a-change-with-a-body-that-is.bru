@@ -1,0 +1,24 @@
+meta {
+  name: A change with a body that is not JSON
+  type: http
+  seq: 42
+}
+
+put {
+  url: {{apiUrl}}/trips/{{staysTripId}}/stays/{{stayId}}
+  body: text
+  auth: none
+}
+
+headers {
+  Content-Type: text/plain
+}
+
+body:text {
+  type=camping
+}
+
+assert {
+  res.status: eq 415
+  res.body.code: eq unsupported_media_type
+}

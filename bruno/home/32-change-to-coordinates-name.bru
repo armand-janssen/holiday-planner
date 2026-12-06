@@ -1,0 +1,32 @@
+meta {
+  name: A place made by coordinates has them as its name, kept exactly as sent
+  type: http
+  seq: 32
+}
+
+put {
+  url: {{apiUrl}}/trips/{{homeTripId}}/home
+  body: json
+  auth: none
+}
+
+body:json {
+  { "name": "-33.85680, 151.21530", "lat": -33.8568, "lon": 151.2153 }
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("home is the new one", function () {
+    expect(res.getBody()).to.eql({
+      id: bru.getVar("homeTripId"),
+      name: "Herfst",
+      startDate: "2026-07-04",
+      endDate: "2026-07-18",
+      travelMode: "camper",
+      home: { name: "-33.85680, 151.21530", lat: -33.8568, lon: 151.2153 },
+    });
+  });
+}

@@ -1,0 +1,21 @@
+meta {
+  name: All trips no longer holds it
+  type: http
+  seq: 72
+}
+
+get {
+  url: {{apiUrl}}/trips?all=true
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("gone", function () {
+    expect(res.getBody().filter((trip) => trip.id === bru.getVar("adminTripId"))).to.eql([]);
+  });
+}

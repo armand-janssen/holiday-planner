@@ -1,0 +1,19 @@
+meta {
+  name: Owner: Kim becomes writer
+  type: http
+  seq: 47
+}
+
+put {
+  url: {{apiUrl}}/trips/{{mTripId}}/members/{{mKimId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {"permission": "writer"}
+}
+
+assert {
+  res.status: eq 204
+}

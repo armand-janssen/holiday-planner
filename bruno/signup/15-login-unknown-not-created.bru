@@ -1,0 +1,24 @@
+meta {
+  name: No account was made through the unknown link
+  type: http
+  seq: 15
+}
+
+post {
+  url: {{apiUrl}}/auth/login
+  body: json
+  auth: none
+}
+
+headers {
+  X-Forwarded-For: 203.0.113.42
+}
+
+body:json {
+  {"username": "signup-unknown-{{runId}}", "password": "signup-password-1"}
+}
+
+assert {
+  res.status: eq 401
+  res.body.code: eq invalid_login
+}

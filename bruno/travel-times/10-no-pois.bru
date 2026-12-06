@@ -1,0 +1,21 @@
+meta {
+  name: A stay without POIs has no travel times
+  type: http
+  seq: 10
+}
+
+get {
+  url: {{apiUrl}}/trips/{{ttTripId}}/stays/{{ttStayId}}/travel-times
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("an empty list", function () {
+    expect(res.getBody()).to.eql([]);
+  });
+}

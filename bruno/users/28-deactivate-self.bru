@@ -1,0 +1,22 @@
+meta {
+  name: An admin cannot deactivate their own account
+  type: http
+  seq: 28
+}
+
+put {
+  url: {{apiUrl}}/users/{{adminId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  { "active": false }
+}
+
+assert {
+  res.status: eq 400
+  res.body.code: eq validation_failed
+  res.body.field: eq active
+  res.body.reason: eq own_account
+}

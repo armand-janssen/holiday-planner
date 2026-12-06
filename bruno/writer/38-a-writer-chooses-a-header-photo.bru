@@ -1,0 +1,20 @@
+meta {
+  name: A writer chooses a header photo
+  type: http
+  seq: 38
+}
+
+put {
+  url: {{apiUrl}}/trips/{{writerTripId}}/header-photo
+  body: json
+  auth: none
+}
+
+body:json {
+  {"id": 1001}
+}
+
+assert {
+  res.status: eq 200
+  res.body.photographer: eq Anna de Vries
+}

@@ -1,0 +1,20 @@
+meta {
+  name: A slow Pixabay is a time-out
+  type: http
+  seq: 50
+}
+
+post {
+  url: {{apiUrl}}/trips/{{photosTripId}}/pois/{{photosPoiId}}/example-photo/search
+  body: json
+  auth: none
+}
+
+body:json {
+  {"words": "traag {{runId}}"}
+}
+
+assert {
+  res.status: eq 504
+  res.body.code: eq example_photos_timeout
+}

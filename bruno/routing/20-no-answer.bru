@@ -1,0 +1,19 @@
+meta {
+  name: OpenRouteService does not answer at all
+  type: http
+  seq: 20
+}
+
+put {
+  url: {{fakeUrl}}/control/behaviour/ors
+  body: json
+  auth: none
+}
+
+body:json {
+  { "behaviour": "no_answer" }
+}
+
+assert {
+  res.status: eq 204
+}

@@ -1,0 +1,19 @@
+meta {
+  name: The fake service is left as it was found
+  type: http
+  seq: 51
+}
+
+post {
+  url: {{fakeUrl}}/control/reset
+  body: json
+  auth: none
+}
+
+body:json {
+  {}
+}
+
+assert {
+  res.status: eq 204
+}

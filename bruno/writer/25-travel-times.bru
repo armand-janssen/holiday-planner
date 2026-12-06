@@ -1,0 +1,15 @@
+meta {
+  name: A writer sees the travel times from a stay
+  type: http
+  seq: 25
+}
+
+get {
+  url: {{apiUrl}}/trips/{{writerTripId}}/stays/{{writerStayId}}/travel-times
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}

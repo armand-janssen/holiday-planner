@@ -1,0 +1,26 @@
+meta {
+  name: Signing up through something that is no token is refused the same way
+  type: http
+  seq: 14
+}
+
+post {
+  url: {{apiUrl}}/invites/not-a-token/accept
+  body: json
+  auth: none
+}
+
+body:json {
+  {"username": "signup-unknown-{{runId}}", "name": "New Comer", "password": "signup-password-1"}
+}
+
+assert {
+  res.status: eq 404
+  res.body.code: eq invite_invalid
+}
+
+tests {
+  test("the answer is only the code", function () {
+    expect(res.getBody()).to.eql({ code: "invite_invalid" });
+  });
+}

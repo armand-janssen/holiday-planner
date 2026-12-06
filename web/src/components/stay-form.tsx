@@ -1,0 +1,182 @@
+"use client";
+
+import { Field, Input } from "@chakra-ui/react";
+import {
+  STAY_TYPES,
+  followDeparture,
+  newStayArrival,
+  poisOutsideStay,
+  stayDateLimits,
+  type ApiError,
+  type OsmRef,
+  type Place,
+  type Poi,
+  type Stay,
+  type StayDates,
+  type Trip,
+} from "@holiday-planner/shared";
+import { useState } from "react";
+import type { Locale, Messages } from "../messages.ts";
+import { loadPage } from "../navigate.ts";
+import { Button } from "./button.tsx";
+import { NativeSelect } from "./native-select.tsx";
+import { PlacePicker } from "./place-picker.tsx";
+import { ConfirmBox, FormRow } from "./layout.tsx";
+import { tabAddress } from "../trip-tabs.ts";
+
+/**
+ * A new stay in the trip `tripId`, or with `stay` a change of that one: its place (the place
+ * picker), type and dates. A value the API refuses shows its message at that field; a date rule
+ * the stay breaks shows its message at the save button. Dates that leave POIs of the stay without
+ * the day they are planned on are saved only after a confirmation that says how many. The date
+ * fields offer the trip's dates; a chosen arrival moves an empty or earlier departure to the day
+ * after, and a new stay starts when the trip's last stay departs, or on `dates` when given (a gap
+ * of the timeline). After saving, a new stay opens `back` (the trip's Stays tab unless given) and a
+ * changed stay its own page, both loaded afresh.
+ */
+export function StayForm({
+  tripId,
+  trip,
+  stays = [],
+  stay,
+  pois = [],
+  tileUrl,
+  messages,
+  locale,
+  dates,
+  back = tabAddress(tripId, "stays"),
+  onCancel = () => loadPage(back),
+}: {
+  tripId: string;
+  /** The trip's dates, which the date fields offer. Without them the fields have no limits. */
+  trip?: Pick<Trip, "startDate" | "endDate">;
+  /** The trip's stays: a new stay arrives when the last one departs. */
+  stays?: StayDates[];
+  stay?: Stay;
+  /** The POIs assigned to the stay. */
+  pois?: Poi[];
+  tileUrl: string;
+  messages: Pick<Messages, "stays" | "places" | "map" | "errors">;
+  locale: Locale;
+  /** The dates a new stay starts with, in place of those after the trip's last stay. */
+  dates?: StayDates;
+  /** Where a new stay goes after saving, and cancelling it without `onCancel`. */
+  back?: string;
+  /** Called when the user cancels. Without it, cancelling opens `back`. */
+  onCancel?: () => void;
+}) {
+  const t = messages.stays;
+  const [values, setValues] = useState(() => {
+    const arrivalDate = stay?.arrivalDate ?? dates?.arrivalDate ?? newStayArrival(trip, stays);
+    return {
+      type: stay?.type ?? STAY_TYPES[0],
+      arrivalDate,
+      departureDate: stay?.departureDate ?? dates?.departureDate ?? followDeparture(arrivalDate, "", trip),
+    };
+  });
+  const [error, setError] = useState<ApiError | null>(null);
+  const [busy, setBusy] = useState(false);
+  // Whether the POIs that lose their day were asked about: the next save of these dates saves.
+  const [asking, setAsking] = useState(false);
+  const set = (field: keyof typeof values) => (event: { target: { value: string } }) => {
+    const value = event.target.value;
+    // From the latest values: the hand-over of a page that was not ready changes several fields at
+    // once, the arrival before a departure typed then, which therefore wins.
+    setValues((latest) => ({
+      ...latest,
+      [field]: value,
+      ...(field === "arrivalDate" && { departureDate: followDeparture(value, latest.departureDate, trip) }),
+    }));
+    setAsking(false);
+  };
+  const limits = stayDateLimits(trip, values.arrivalDate);
+  // Without both dates the API refuses the stay anyway: nothing to ask.
+  const losingDay = values.arrivalDate && values.departureDate ? poisOutsideStay(pois, values).length : 0;
+
+  async function save(place: Place & { osm?: OsmRef }) {
+    if (losingDay > 0 && !asking) return setAsking(true);
+    setBusy(true);
+    setError(null);
+    let failure: ApiError = { code: "unknown" };
+    try {
+      const response = await fetch(`/api/trips/${tripId}/stays${stay ? `/${stay.id}` : ""}`, {
+        method: stay ? "PUT" : "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ ...values, place: { ...place, osm: place.osm ?? null } }),
+      });
+      if (response.ok) return loadPage(stay ? `/trips/${tripId}/stays/${stay.id}` : back);
+      failure = (await response.json()) as ApiError;
+    } catch {
+      // The web app or the API did not answer as expected: the general message.
+    }
+    setError(failure);
+    setBusy(false);
+  }
+
+  // The message for the field the API refused, when it is one of the fields here.
+  const refusedMessage =
+    error?.code === "validation_failed"
+      ? (t.invalid as Record<string, string | undefined>)[
+          error.field === "departureDate" && error.reason === "not_after_arrival" ? "departureNotAfterArrival" : (error.field ?? "")
+        ]
+      : undefined;
+  const fieldMessage = (field: string) => (error?.field === field ? refusedMessage : undefined);
+  // Anything else is said at the save button. What is left of a refused value is the place's name.
+  const generalMessage =
+    error && !refusedMessage
+      ? error.code === "validation_failed"
+        ? messages.places.invalidName
+        : ((messages.errors as Record<string, string>)[error.code] ?? messages.errors.unknown)
+      : null;
+
+  const date = (name: "arrivalDate" | "departureDate") => (
+    <Field.Root invalid={!!fieldMessage(name)}>
+      <Field.Label>{t[name]}</Field.Label>
+      <Input type="date" value={values[name]} onChange={set(name)} {...limits[name]} />
+      <Field.ErrorText>{fieldMessage(name)}</Field.ErrorText>
+    </Field.Root>
+  );
+
+  return (
+    <PlacePicker
+      tileUrl={tileUrl}
+      messages={messages}
+      locale={locale}
+      initial={stay?.place}
+      busy={busy}
+      error={generalMessage}
+      onPick={(place) => save(place)}
+      onCancel={onCancel}
+    >
+      <FormRow>
+        <Field.Root invalid={!!fieldMessage("type")}>
+          <Field.Label>{t.type}</Field.Label>
+          <NativeSelect.Root>
+            <NativeSelect.Field value={values.type} onChange={set("type")}>
+              {STAY_TYPES.map((code) => (
+                <option key={code} value={code}>
+                  {t.types[code]}
+                </option>
+              ))}
+            </NativeSelect.Field>
+            <NativeSelect.Indicator />
+          </NativeSelect.Root>
+          <Field.ErrorText>{fieldMessage("type")}</Field.ErrorText>
+        </Field.Root>
+        {date("arrivalDate")}
+        {date("departureDate")}
+      </FormRow>
+      {asking && (
+        <ConfirmBox question={(losingDay === 1 ? t.datesConfirmPoi : t.datesConfirmPois).replace("{count}", String(losingDay))}>
+          {/* Submits the form, so the place is saved as it is now. */}
+          <Button type="submit" loading={busy}>
+            {t.datesConfirmed}
+          </Button>
+          <Button variant="outline" disabled={busy} onClick={() => setAsking(false)}>
+            {t.cancel}
+          </Button>
+        </ConfirmBox>
+      )}
+    </PlacePicker>
+  );
+}

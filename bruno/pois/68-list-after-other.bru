@@ -1,0 +1,23 @@
+meta {
+  name: The other user changed nothing
+  type: http
+  seq: 68
+}
+
+get {
+  url: {{apiUrl}}/trips/{{poisTripId}}/pois
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("four POIs, the first as the owner left it", function () {
+    const pois = res.getBody();
+    expect(pois).to.have.length(4);
+    expect(pois[0]).to.eql({ id: bru.getVar("poiId"), ...{"place": {"name": "Uitzicht", "lat": 46.5, "lon": 8.1, "osm": null}, "category": "viewpoint", "url": null, "notes": "<b>mooi</b>", "source": "coordinates", "stayId": null}, stayId: bru.getVar("poisStayId"), day: null, dayOrder: null });
+  });
+}

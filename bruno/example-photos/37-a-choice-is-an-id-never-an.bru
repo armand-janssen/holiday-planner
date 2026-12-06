@@ -1,0 +1,21 @@
+meta {
+  name: A choice is an id, never an address
+  type: http
+  seq: 37
+}
+
+put {
+  url: {{apiUrl}}/trips/{{photosTripId}}/pois/{{photosPoiId}}/example-photo
+  body: json
+  auth: none
+}
+
+body:json {
+  {"id": "https://pixabay.com/get/1001_640.jpg"}
+}
+
+assert {
+  res.status: eq 400
+  res.body.code: eq validation_failed
+  res.body.field: eq id
+}

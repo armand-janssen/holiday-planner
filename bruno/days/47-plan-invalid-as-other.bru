@@ -1,0 +1,20 @@
+meta {
+  name: Nor with a day that would be refused
+  type: http
+  seq: 47
+}
+
+put {
+  url: {{apiUrl}}/trips/{{daysTripId}}/pois/{{daysPoiB}}/day
+  body: json
+  auth: none
+}
+
+body:json {
+  {"day": "x"}
+}
+
+assert {
+  res.status: eq 404
+  res.body.code: eq not_found
+}

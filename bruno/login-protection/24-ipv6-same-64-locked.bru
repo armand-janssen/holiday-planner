@@ -1,0 +1,24 @@
+meta {
+  name: Yet another address in the same IPv6 /64 is locked, even with the correct password
+  type: http
+  seq: 24
+}
+
+post {
+  url: {{apiUrl}}/auth/login
+  body: json
+  auth: none
+}
+
+headers {
+  X-Forwarded-For: 2001:db8:1:2:ffff:ffff:ffff:ffff
+}
+
+body:json {
+  { "username": "admin", "password": "test-admin-password" }
+}
+
+assert {
+  res.status: eq 429
+  res.body.code: eq too_many_attempts
+}

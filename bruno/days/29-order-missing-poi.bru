@@ -1,0 +1,22 @@
+meta {
+  name: An order that leaves out a POI of the day is refused
+  type: http
+  seq: 29
+}
+
+put {
+  url: {{apiUrl}}/trips/{{daysTripId}}/stays/{{daysStayId}}/days/2026-07-06
+  body: json
+  auth: none
+}
+
+body:json {
+  {"poiIds": ["{{daysPoiC}}", "{{daysPoiA}}"]}
+}
+
+assert {
+  res.status: eq 400
+  res.body.code: eq validation_failed
+  res.body.field: eq poiIds
+  res.body.reason: eq invalid
+}

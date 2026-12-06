@@ -1,0 +1,20 @@
+meta {
+  name: A writer changes a stay
+  type: http
+  seq: 23
+}
+
+put {
+  url: {{apiUrl}}/trips/{{writerTripId}}/stays/{{writerSecondStayId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {"type": "hotel", "place": {"name": "Hotel", "lat": 52.36, "lon": 4.8852}, "arrivalDate": "2026-07-12", "departureDate": "2026-07-15"}
+}
+
+assert {
+  res.status: eq 200
+  res.body.departureDate: eq 2026-07-15
+}

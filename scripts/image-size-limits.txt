@@ -1,0 +1,8 @@
+# The most MB each image of the test stack may take (NFR-27), checked by scripts/image-sizes.sh in
+# every CI run that builds the images. Set at the size reached plus 10%, rounded to whole MB,
+# measured on linux/amd64 like CI (2026-12-05: web 209, api 186, fake 181 MB). Raise a limit only
+# on purpose, in the PR that makes the image larger.
+# image                   limit (MB)
+holiday-planner-test-web  230
+holiday-planner-test-api  205
+holiday-planner-test-fake 199

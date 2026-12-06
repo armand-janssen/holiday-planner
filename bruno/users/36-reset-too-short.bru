@@ -1,0 +1,37 @@
+meta {
+  name: Resetting to a password of 9 characters
+  type: http
+  seq: 36
+}
+
+put {
+  url: {{apiUrl}}/users/{{memberId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  { "password": "only-nine" }
+}
+
+assert {
+  res.status: eq 400
+  res.body.code: eq validation_failed
+  res.body.field: eq password
+  res.body.reason: eq too_short
+}
+
+tests {
+  // Asks an endpoint with a session cookie, outside Bruno's own cookies.
+  const statusFor = async (path) => {
+    let status;
+    await bru.sendRequest(
+      { url: bru.interpolate("{{apiUrl}}") + path, headers: { Cookie: bru.getVar("memberSession") } },
+      (error, response) => { status = (response ?? error).status; },
+    );
+    return status;
+  };
+  test("the refused changes ended no session", async function () {
+    expect(await statusFor("/auth/me")).to.equal(200);
+  });
+}

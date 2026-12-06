@@ -1,0 +1,16 @@
+meta {
+  name: An address lookup with a longitude off the earth is refused
+  type: http
+  seq: 20
+}
+
+get {
+  url: {{apiUrl}}/geocode/reverse?lat=52.36&lon=-180.1
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 400
+  res.body.code: eq invalid_coordinates
+}

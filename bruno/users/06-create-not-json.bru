@@ -1,0 +1,20 @@
+meta {
+  name: Creating a user with a body that is not JSON
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{apiUrl}}/users
+  body: text
+  auth: none
+}
+
+body:text {
+  username=stranger&password=stranger-password
+}
+
+assert {
+  res.status: eq 415
+  res.body.code: eq unsupported_media_type
+}

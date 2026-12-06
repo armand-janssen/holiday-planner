@@ -1,0 +1,21 @@
+meta {
+  name: The writer link tells its permission
+  type: http
+  seq: 9
+}
+
+get {
+  url: {{apiUrl}}/invites/{{signupWriterToken}}
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("trip, permission and inviter", function () {
+    expect(res.getBody()).to.eql({ tripName: "Aanmelden", permission: "writer", inviterName: "Signup Owner" });
+  });
+}

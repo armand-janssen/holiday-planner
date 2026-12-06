@@ -1,0 +1,21 @@
+meta {
+  name: Owner: Kim is writer now
+  type: http
+  seq: 48
+}
+
+get {
+  url: {{apiUrl}}/trips/{{mTripId}}/members
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("Kim is writer", function () {
+    expect(res.getBody()[1]).to.eql({ name: "Members Kim", permission: "writer", userId: bru.getVar("mKimId") });
+  });
+}

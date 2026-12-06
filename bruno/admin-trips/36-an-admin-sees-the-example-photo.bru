@@ -1,0 +1,16 @@
+meta {
+  name: An admin sees the example photo
+  type: http
+  seq: 36
+}
+
+get {
+  url: {{apiUrl}}/trips/{{adminTripId}}/pois/{{adminPoiId}}/example-photo
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+  res.body.photo.photographer: eq Anna de Vries
+}

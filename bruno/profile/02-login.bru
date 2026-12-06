@@ -1,0 +1,55 @@
+meta {
+  name: Login
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{apiUrl}}/auth/login
+  body: json
+  auth: none
+}
+
+headers {
+  X-Forwarded-For: 203.0.113.11
+}
+
+body:json {
+  { "username": "profile-{{runId}}", "password": "profile-password-1" }
+}
+
+script:pre-request {
+  // The user whose profile this folder changes, created by the admin.
+  const api = bru.interpolate("{{apiUrl}}");
+  const headers = { "content-type": "application/json" };
+  let cookie;
+  await bru.sendRequest(
+    { method: "POST", url: api + "/auth/login", headers, data: { username: "admin", password: "test-admin-password" } },
+    (error, response) => { cookie = [].concat((response ?? error).headers["set-cookie"]).join().split(";")[0]; },
+  );
+  let created;
+  await bru.sendRequest(
+    {
+      method: "POST",
+      url: api + "/users",
+      headers: { ...headers, Cookie: cookie },
+      data: { username: "profile-" + bru.getVar("runId"), name: "Profile Tester", password: "profile-password-1" },
+    },
+    (error, response) => { created = (response ?? error).status; },
+  );
+  bru.setVar("profileUserCreated", created);
+}
+
+assert {
+  res.status: eq 200
+  res.body.name: eq Profile Tester
+  res.body.language: eq null
+  res.body.colorMode: eq null
+  res.body.theme: eq default
+}
+
+tests {
+  test("the admin created this folder's user", function () {
+    expect(bru.getVar("profileUserCreated")).to.equal(201);
+  });
+}

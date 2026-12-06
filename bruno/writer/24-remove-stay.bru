@@ -1,0 +1,19 @@
+meta {
+  name: A writer removes a stay
+  type: http
+  seq: 24
+}
+
+delete {
+  url: {{apiUrl}}/trips/{{writerTripId}}/stays/{{writerSecondStayId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {}
+}
+
+assert {
+  res.status: eq 204
+}

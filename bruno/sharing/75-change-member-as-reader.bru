@@ -1,0 +1,20 @@
+meta {
+  name: A reader cannot change a permission (their own)
+  type: http
+  seq: 75
+}
+
+put {
+  url: {{apiUrl}}/trips/{{sharingTripId}}/members/{{sharingReaderId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {"permission": "writer"}
+}
+
+assert {
+  res.status: eq 403
+  res.body.code: eq forbidden
+}

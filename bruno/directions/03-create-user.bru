@@ -1,0 +1,19 @@
+meta {
+  name: The admin creates the user who asks for routes
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{apiUrl}}/users
+  body: json
+  auth: none
+}
+
+body:json {
+  { "username": "directions-user-{{runId}}", "name": "Directions User", "password": "user-password-1" }
+}
+
+assert {
+  res.status: eq 201
+}

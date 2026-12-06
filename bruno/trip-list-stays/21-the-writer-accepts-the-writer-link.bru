@@ -1,0 +1,19 @@
+meta {
+  name: The writer accepts the writer link
+  type: http
+  seq: 21
+}
+
+post {
+  url: {{apiUrl}}/invites/{{listStaysWriterToken}}/accept
+  body: json
+  auth: none
+}
+
+body:json {
+  {}
+}
+
+assert {
+  res.status: eq 200
+}

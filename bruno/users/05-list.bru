@@ -1,0 +1,32 @@
+meta {
+  name: The user list
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{apiUrl}}/users
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  const admin = res.getBody().find((user) => user.username === "admin");
+  test("the list holds the admin, marked as the one who asked", function () {
+    expect(admin).to.include({ name: "admin", isAdmin: true, active: true, isSelf: true });
+  });
+  test("a user is the id, username, name, admin flag and active state: no password or hash", function () {
+    for (const user of res.getBody()) {
+      expect(user).to.have.all.keys("id", "username", "name", "isAdmin", "active", "isSelf");
+    }
+  });
+  test("the list is in the order of the usernames", function () {
+    const usernames = res.getBody().map((user) => user.username);
+    expect(usernames).to.eql([...usernames].sort());
+  });
+  bru.setVar("adminId", admin.id);
+}

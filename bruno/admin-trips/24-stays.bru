@@ -1,0 +1,21 @@
+meta {
+  name: Admin: stays
+  type: http
+  seq: 24
+}
+
+get {
+  url: {{apiUrl}}/trips/{{adminTripId}}/stays
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("the one stay", function () {
+    expect(res.getBody().map((stay) => stay.id)).to.eql([bru.getVar("adminStayId")]);
+  });
+}

@@ -1,0 +1,20 @@
+meta {
+  name: A writer cannot create a reader link
+  type: http
+  seq: 50
+}
+
+post {
+  url: {{apiUrl}}/trips/{{writerTripId}}/invites
+  body: json
+  auth: none
+}
+
+body:json {
+  {"permission": "reader"}
+}
+
+assert {
+  res.status: eq 403
+  res.body.code: eq forbidden
+}

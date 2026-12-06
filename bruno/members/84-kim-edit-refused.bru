@@ -1,0 +1,20 @@
+meta {
+  name: Kim, reader again, may not edit on her next request
+  type: http
+  seq: 84
+}
+
+put {
+  url: {{apiUrl}}/trips/{{mTripId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {"name": "Leden", "startDate": "2026-07-04", "endDate": "2026-07-18", "travelMode": "car"}
+}
+
+assert {
+  res.status: eq 403
+  res.body.code: eq forbidden
+}

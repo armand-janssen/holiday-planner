@@ -1,0 +1,31 @@
+meta {
+  name: The admin deactivates the owner
+  type: http
+  seq: 52
+}
+
+put {
+  url: {{apiUrl}}/users/{{tripOwnerId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  { "active": false }
+}
+
+assert {
+  res.status: eq 200
+  res.body.active: eq false
+}
+
+tests {
+  test("the owner's session no longer reaches the trip", async function () {
+    let status;
+    await bru.sendRequest(
+      { url: bru.interpolate("{{apiUrl}}/trips/{{tripId}}"), headers: { Cookie: bru.getVar("tripOwnerSession") } },
+      (error, response) => { status = (response ?? error).status; },
+    );
+    expect(status).to.equal(401);
+  });
+}

@@ -1,0 +1,218 @@
+import { randomBytes } from "node:crypto";
+import { createServer, type Server } from "node:http";
+import type { AddressInfo } from "node:net";
+import { Pool } from "pg";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { createApp } from "./app.ts";
+import { migrate } from "./migrate.ts";
+import { createRouteCache, createRouter } from "./routing.ts";
+import { createUser } from "./users.ts";
+
+// As in auth.dbtest.ts: every test gets its own empty database on the test stack's server.
+const connection = { host: "127.0.0.1", port: Number(process.env.TEST_DB_PORT ?? 3723), user: "test", password: "test" };
+
+let server: Pool;
+let db: Pool;
+let name: string;
+let http: Server;
+let url: string;
+// An OpenRouteService of the test's own: every route is 100 km and an hour, and it counts what it is asked.
+let ors: Server;
+let asked: number;
+let orsStatus: number;
+// The latitude of a starting point that OpenRouteService finds no route from.
+let noRouteFrom: number | null;
+
+beforeEach(async () => {
+  vi.spyOn(console, "log").mockImplementation(() => {});
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  name = `t_${randomBytes(8).toString("hex")}`;
+  server = new Pool({ ...connection, database: "test" });
+  await server.query(`create database ${name}`);
+  db = new Pool({ ...connection, database: name });
+  await migrate(db);
+  asked = 0;
+  orsStatus = 200;
+  noRouteFrom = null;
+  ors = createServer(async (request, response) => {
+    const chunks: Buffer[] = [];
+    for await (const chunk of request) chunks.push(chunk as Buffer);
+    const { coordinates } = JSON.parse(Buffer.concat(chunks).toString()) as { coordinates: [number, number][] };
+    asked++;
+    if (coordinates[0]![1] === noRouteFrom) {
+      return void response.writeHead(404, { "content-type": "application/json" }).end(JSON.stringify({ error: { code: 2009, message: "Route could not be found" } }));
+    }
+    response.writeHead(orsStatus, { "content-type": "application/json" }).end(
+      JSON.stringify({
+        type: "FeatureCollection",
+        features: [{ type: "Feature", properties: { summary: { distance: 100000, duration: 3600 } }, geometry: { type: "LineString", coordinates } }],
+      }),
+    );
+  }).listen(0);
+  const router = createRouter({ baseUrl: `http://localhost:${(ors.address() as AddressInfo).port}`, apiKey: "the-secret-key" }, createRouteCache(db));
+  http = createServer(createApp(db, { router, travelFactors: { caravan: 1.3, camper: 1.15 } })).listen(0);
+  url = `http://localhost:${(http.address() as AddressInfo).port}`;
+});
+
+afterEach(async () => {
+  http.close();
+  ors.closeAllConnections();
+  ors.close();
+  await db.end();
+  await server.query(`drop database ${name}`);
+  await server.end();
+  vi.restoreAllMocks();
+});
+
+/** A new user, logged in: sends requests with that user's session. */
+async function userWithSession(username: string) {
+  await createUser(db, username, username, "a-test-password");
+  const login = await fetch(`${url}/auth/login`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ username, password: "a-test-password" }),
+  });
+  const cookie = (login.headers.get("set-cookie") ?? "").split(";")[0];
+  return async (method: string, path: string, body?: unknown) => {
+    const response = await fetch(url + path, {
+      method,
+      headers: { cookie, "content-type": "application/json" },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+    return { status: response.status, body: response.status === 204 ? null : await response.json() };
+  };
+}
+
+const summer = { name: "Zomer", startDate: "2026-07-04", endDate: "2026-07-18", travelMode: "car" };
+const home = { name: "Thuis", lat: 52.08, lon: 4.3 };
+const berk = { name: "De Berk", lat: 52.36, lon: 4.8852 };
+const maas = { name: "Hotel Maas", lat: 50.8514, lon: 5.691 };
+const stay = (place: typeof berk, arrivalDate: string, departureDate: string) => ({ type: "camping", place, arrivalDate, departureDate });
+const leg = (from: typeof berk, to: typeof berk, durationSeconds = 3600) => ({
+  from,
+  to,
+  distanceMeters: 100000,
+  durationSeconds,
+  geometry: [{ lat: from.lat, lon: from.lon }, { lat: to.lat, lon: to.lon }],
+});
+
+test("the legs of a trip: none until there are two points, then stay to stay, and with a home from and to it", async () => {
+  const owner = await userWithSession("owner");
+  const path = `/trips/${(await owner("POST", "/trips", summer)).body.id}`;
+  const nothing = { status: 200, body: { legs: [], totalDistanceMeters: 0, totalIncomplete: false } };
+  expect(await owner("GET", `${path}/legs`)).toEqual(nothing);
+  // Added first, but it arrives last.
+  await owner("POST", `${path}/stays`, stay(maas, "2026-07-10", "2026-07-14"));
+  expect(await owner("GET", `${path}/legs`)).toEqual(nothing);
+  expect(asked).toBe(0);
+  const first = await owner("POST", `${path}/stays`, stay(berk, "2026-07-05", "2026-07-08"));
+  expect(await owner("GET", `${path}/legs`)).toEqual({ status: 200, body: { legs: [leg(berk, maas)], totalDistanceMeters: 100000, totalIncomplete: false } });
+
+  await owner("PUT", `${path}/home`, home);
+  const withHome = { status: 200, body: { legs: [leg(home, berk), leg(berk, maas), leg(maas, home)], totalDistanceMeters: 300000, totalIncomplete: false } };
+  expect(await owner("GET", `${path}/legs`)).toEqual(withHome);
+  // Three routes, each asked from OpenRouteService once.
+  expect(asked).toBe(3);
+  expect(await owner("GET", `${path}/legs`)).toEqual(withHome);
+  expect(asked).toBe(3);
+
+  // A stay that is moved gets new routes to and from it; the others are still the cached ones.
+  const moved = { name: "De Berk", lat: 52.5, lon: 4.9 };
+  await owner("PUT", `${path}/stays/${first.body.id}`, stay(moved, "2026-07-05", "2026-07-08"));
+  expect((await owner("GET", `${path}/legs`)).body.legs).toEqual([leg(home, moved), leg(moved, maas), leg(maas, home)]);
+  expect(asked).toBe(5);
+  // The same for a home that is moved, and for a trip without its home.
+  await owner("PUT", `${path}/home`, { ...home, lat: 52.09 });
+  expect((await owner("GET", `${path}/legs`)).body.legs).toHaveLength(3);
+  expect(asked).toBe(7);
+  await owner("DELETE", `${path}/home`);
+  expect((await owner("GET", `${path}/legs`)).body).toEqual({ legs: [leg(moved, maas)], totalDistanceMeters: 100000, totalIncomplete: false });
+  expect(asked).toBe(7);
+});
+
+test("changing the travel mode changes the travel times, not the distances, without asking OpenRouteService again", async () => {
+  const owner = await userWithSession("owner");
+  const path = `/trips/${(await owner("POST", "/trips", summer)).body.id}`;
+  await owner("POST", `${path}/stays`, stay(berk, "2026-07-05", "2026-07-08"));
+  await owner("POST", `${path}/stays`, stay(maas, "2026-07-10", "2026-07-14"));
+  expect((await owner("GET", `${path}/legs`)).body).toEqual({ legs: [leg(berk, maas, 3600)], totalDistanceMeters: 100000, totalIncomplete: false });
+  await owner("PUT", path, { ...summer, travelMode: "caravan" });
+  expect((await owner("GET", `${path}/legs`)).body).toEqual({ legs: [leg(berk, maas, 4680)], totalDistanceMeters: 100000, totalIncomplete: false });
+  await owner("PUT", path, { ...summer, travelMode: "camper" });
+  expect((await owner("GET", `${path}/legs`)).body).toEqual({ legs: [leg(berk, maas, 4140)], totalDistanceMeters: 100000, totalIncomplete: false });
+  expect(asked).toBe(1);
+  // The cache holds the car's route, whatever the travel mode was when it was asked for.
+  const cached = await db.query("select profile, duration_s from route_cache");
+  expect(cached.rows).toEqual([{ profile: "driving-car", duration_s: 3600 }]);
+});
+
+test("only who may see the trip gets its legs, and only with GET", async () => {
+  const owner = await userWithSession("owner");
+  const other = await userWithSession("other");
+  const path = `/trips/${(await owner("POST", "/trips", summer)).body.id}`;
+  await owner("POST", `${path}/stays`, stay(berk, "2026-07-05", "2026-07-08"));
+  await owner("POST", `${path}/stays`, stay(maas, "2026-07-10", "2026-07-14"));
+  expect(await other("GET", `${path}/legs`)).toEqual({ status: 404, body: { code: "not_found" } });
+  const anonymous = await fetch(`${url}${path}/legs`);
+  expect([anonymous.status, await anonymous.json()]).toEqual([401, { code: "not_authenticated" }]);
+  // Neither of them made the API ask for a route.
+  expect(asked).toBe(0);
+  expect(await owner("GET", "/trips/999999/legs")).toEqual({ status: 404, body: { code: "not_found" } });
+  expect(await owner("POST", `${path}/legs`, {})).toEqual({ status: 404, body: { code: "not_found" } });
+  expect(await owner("GET", `${path}/legs/1`)).toEqual({ status: 404, body: { code: "not_found" } });
+});
+
+test("when OpenRouteService fails the answer is still 200: cached legs with their routes, the others unavailable, and nothing of the failure is cached", async () => {
+  const owner = await userWithSession("owner");
+  const path = `/trips/${(await owner("POST", "/trips", summer)).body.id}`;
+  await owner("POST", `${path}/stays`, stay(berk, "2026-07-05", "2026-07-08"));
+  await owner("POST", `${path}/stays`, stay(maas, "2026-07-10", "2026-07-14"));
+  orsStatus = 500;
+  // Nothing cached yet. The status alone: nothing of OpenRouteService's answer or the key.
+  const allMissing = { status: 200, body: { legs: [{ from: berk, to: maas, status: "unavailable" }], totalDistanceMeters: 0, totalIncomplete: true } };
+  expect(await owner("GET", `${path}/legs`)).toEqual(allMissing);
+  expect((await owner("GET", `${path}/stays`)).body).toHaveLength(2);
+  expect((await db.query("select 1 from route_cache")).rows).toEqual([]);
+  orsStatus = 200;
+  expect((await owner("GET", `${path}/legs`)).body.legs).toEqual([leg(berk, maas)]);
+  expect(asked).toBe(2);
+
+  // With a home there are three legs, of which the middle one is cached.
+  await owner("PUT", `${path}/home`, home);
+  orsStatus = 403;
+  expect(await owner("GET", `${path}/legs`)).toEqual({
+    status: 200,
+    body: {
+      legs: [{ from: home, to: berk, status: "unavailable" }, leg(berk, maas), { from: maas, to: home, status: "unavailable" }],
+      totalDistanceMeters: 100000,
+      totalIncomplete: true,
+    },
+  });
+  expect((await db.query("select 1 from route_cache")).rows).toHaveLength(1);
+  // The two missing routes were asked for at the same moment, and are asked for again once OpenRouteService answers.
+  expect(asked).toBe(4);
+  orsStatus = 200;
+  expect((await owner("GET", `${path}/legs`)).body).toMatchObject({ totalDistanceMeters: 300000, totalIncomplete: false });
+  expect(asked).toBe(6);
+});
+
+test("a leg without a route says no_route, is cached as that, and leaves the total incomplete", async () => {
+  const owner = await userWithSession("owner");
+  const path = `/trips/${(await owner("POST", "/trips", summer)).body.id}`;
+  await owner("POST", `${path}/stays`, stay(berk, "2026-07-05", "2026-07-08"));
+  await owner("POST", `${path}/stays`, stay(maas, "2026-07-10", "2026-07-14"));
+  await owner("PUT", `${path}/home`, home);
+  noRouteFrom = maas.lat;
+  const answer = {
+    status: 200,
+    body: { legs: [leg(home, berk), leg(berk, maas), { from: maas, to: home, status: "no_route" }], totalDistanceMeters: 200000, totalIncomplete: true },
+  };
+  expect(await owner("GET", `${path}/legs`)).toEqual(answer);
+  expect(asked).toBe(3);
+  // From the cache from now on, also when OpenRouteService would give a route or is down.
+  noRouteFrom = null;
+  expect(await owner("GET", `${path}/legs`)).toEqual(answer);
+  orsStatus = 500;
+  expect(await owner("GET", `${path}/legs`)).toEqual(answer);
+  expect(asked).toBe(3);
+});

@@ -1,0 +1,20 @@
+meta {
+  name: Login with a JSON string as body, not an object
+  type: http
+  seq: 16
+}
+
+post {
+  url: {{apiUrl}}/auth/login
+  body: json
+  auth: none
+}
+
+body:json {
+  "admin"
+}
+
+assert {
+  res.status: eq 400
+  res.body.code: eq invalid_request
+}

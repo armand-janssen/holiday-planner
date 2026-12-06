@@ -1,0 +1,16 @@
+meta {
+  name: The rest of the trip still answers
+  type: http
+  seq: 37
+}
+
+get {
+  url: {{apiUrl}}/trips/{{legsTripId}}/stays
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+  res.body.length: eq 2
+}

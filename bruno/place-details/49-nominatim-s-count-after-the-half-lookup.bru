@@ -1,0 +1,19 @@
+meta {
+  name: Nominatim's count after the half lookup
+  type: http
+  seq: 49
+}
+
+get {
+  url: {{fakeUrl}}/control/requests
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+script:post-response {
+  bru.setVar("detailsNominatimHalf", res.getBody().nominatim);
+}

@@ -1,0 +1,16 @@
+meta {
+  name: That was one call
+  type: http
+  seq: 25
+}
+
+get {
+  url: {{fakeUrl}}/control/requests
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+  res.body.ors: eq 9
+}

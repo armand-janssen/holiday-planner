@@ -1,0 +1,20 @@
+meta {
+  name: That there is no area is remembered: OpenRouteService is not asked again
+  type: http
+  seq: 28
+}
+
+post {
+  url: {{apiUrl}}/routes/isochrone
+  body: json
+  auth: none
+}
+
+body:json {
+  { "location": { "lat": {{isoLat}}, "lon": 8 }, "profile": "foot-walking", "minutes": 5 }
+}
+
+assert {
+  res.status: eq 422
+  res.body.code: eq no_route
+}

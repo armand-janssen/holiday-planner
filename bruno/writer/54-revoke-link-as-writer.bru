@@ -1,0 +1,20 @@
+meta {
+  name: A writer cannot revoke a link
+  type: http
+  seq: 54
+}
+
+delete {
+  url: {{apiUrl}}/trips/{{writerTripId}}/invites/{{writerLinkId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {}
+}
+
+assert {
+  res.status: eq 403
+  res.body.code: eq forbidden
+}

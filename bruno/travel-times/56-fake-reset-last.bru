@@ -1,0 +1,19 @@
+meta {
+  name: The fake service is reset for the tests that follow
+  type: http
+  seq: 56
+}
+
+post {
+  url: {{fakeUrl}}/control/reset
+  body: json
+  auth: none
+}
+
+body:json {
+  {}
+}
+
+assert {
+  res.status: eq 204
+}

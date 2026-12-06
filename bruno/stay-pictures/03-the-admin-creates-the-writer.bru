@@ -1,0 +1,19 @@
+meta {
+  name: The admin creates the writer
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{apiUrl}}/users
+  body: json
+  auth: none
+}
+
+body:json {
+  {"username": "stay-pictures-writer-{{runId}}", "name": "Pictures Writer", "password": "writer-password-1"}
+}
+
+assert {
+  res.status: eq 201
+}

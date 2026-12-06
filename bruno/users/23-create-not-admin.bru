@@ -1,0 +1,20 @@
+meta {
+  name: Creating a user as a user who is not an admin
+  type: http
+  seq: 23
+}
+
+post {
+  url: {{apiUrl}}/users
+  body: json
+  auth: none
+}
+
+body:json {
+  { "username": "friend-{{runId}}", "name": "A Friend", "password": "friend-password-1" }
+}
+
+assert {
+  res.status: eq 403
+  res.body.code: eq forbidden
+}

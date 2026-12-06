@@ -1,0 +1,29 @@
+meta {
+  name: A POI at the second stay
+  type: http
+  seq: 43
+}
+
+post {
+  url: {{apiUrl}}/trips/{{poisTripId}}/pois
+  body: json
+  auth: none
+}
+
+body:json {
+  {"place": {"name": "P+R Zuid", "lat": 52.3, "lon": 4.9}, "category": "shop", "source": "map-click", "stayId": "{{poisSecondStayId}}"}
+}
+
+assert {
+  res.status: eq 201
+}
+
+script:post-response {
+  bru.setVar("poiAtSecondStayId", res.getBody().id);
+}
+
+tests {
+  test("the POI is assigned to that stay", function () {
+    expect(res.getBody().stayId).to.equal(bru.getVar("poisSecondStayId"));
+  });
+}

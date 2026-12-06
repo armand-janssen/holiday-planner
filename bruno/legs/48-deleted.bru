@@ -1,0 +1,16 @@
+meta {
+  name: The legs of the deleted trip
+  type: http
+  seq: 48
+}
+
+get {
+  url: {{apiUrl}}/trips/{{legsTripId}}/legs
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 404
+  res.body.code: eq not_found
+}

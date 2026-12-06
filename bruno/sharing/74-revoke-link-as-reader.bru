@@ -1,0 +1,20 @@
+meta {
+  name: A reader cannot revoke a link
+  type: http
+  seq: 74
+}
+
+delete {
+  url: {{apiUrl}}/trips/{{sharingTripId}}/invites/{{sharingLinkId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {}
+}
+
+assert {
+  res.status: eq 403
+  res.body.code: eq forbidden
+}

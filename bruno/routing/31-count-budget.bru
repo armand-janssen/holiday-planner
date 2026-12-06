@@ -1,0 +1,16 @@
+meta {
+  name: OpenRouteService was called as often as the limit, not once more, over the two users
+  type: http
+  seq: 31
+}
+
+get {
+  url: {{fakeUrl}}/control/requests
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+  res.body.ors: eq {{orsRequestsPerMinute}}
+}

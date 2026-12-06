@@ -1,0 +1,25 @@
+meta {
+  name: The owner assigns the POI to a stay
+  type: http
+  seq: 46
+}
+
+put {
+  url: {{apiUrl}}/trips/{{poisTripId}}/pois/{{poiId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {"place": {"name": "Uitzicht", "lat": 46.5, "lon": 8.1}, "category": "viewpoint", "url": null, "notes": "<b>mooi</b>", "source": "coordinates", "stayId": "{{poisStayId}}"}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("the POI is assigned to that stay", function () {
+    expect(res.getBody().stayId).to.equal(bru.getVar("poisStayId"));
+  });
+}

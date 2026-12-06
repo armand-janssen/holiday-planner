@@ -1,0 +1,20 @@
+meta {
+  name: Creating a user with a body that is not an object
+  type: http
+  seq: 7
+}
+
+post {
+  url: {{apiUrl}}/users
+  body: json
+  auth: none
+}
+
+body:json {
+  "stranger"
+}
+
+assert {
+  res.status: eq 400
+  res.body.code: eq invalid_request
+}

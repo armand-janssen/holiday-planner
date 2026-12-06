@@ -1,0 +1,91 @@
+// Grafana Alloy on the server (NFR-31): the logs of the app's containers and the server's own
+// processor, memory and disk figures, to Grafana Cloud. setup-server.sh installs it as
+// /etc/alloy/config.alloy; the keys come from the environment, which systemd reads from
+// /etc/grafana-cloud.env (root only). Nothing else is sent: not journald (Caddy's own log there
+// can hold an invitation token), not Caddy's access log.
+
+// Docker's json-file logs, read from disk: Alloy gets read access to files (CAP_DAC_READ_SEARCH,
+// see setup-server.sh), not the Docker socket, which would make it root. Every line carries the
+// compose labels (log-opts "labels" in /etc/docker/daemon.json).
+local.file_match "containers" {
+	path_targets = [{"__path__" = "/var/lib/docker/containers/*/*-json.log"}]
+}
+
+loki.source.file "containers" {
+	targets    = local.file_match.containers.targets
+	forward_to = [loki.process.containers.receiver]
+}
+
+loki.process "containers" {
+	// stage.docker drops attrs: take them first.
+	stage.json {
+		expressions = {attrs = ""}
+	}
+
+	stage.json {
+		source      = "attrs"
+		expressions = {service = "\"com.docker.compose.service\"", project = "\"com.docker.compose.project\""}
+	}
+
+	stage.labels {
+		values = {service = "", project = ""}
+	}
+
+	// Only the holiday planner's containers; another app on the server (or a container started
+	// before the labels were logged) is not sent.
+	stage.match {
+		selector = "{project!=\"holiday-planner\"}"
+		action   = "drop"
+	}
+
+	stage.docker { }
+
+	// An invitation's token alone lets anyone join its trip: the web app logs one when it cannot
+	// reach the API (/invites/<token>/accept), so it is redacted in every line, as in Caddy's log.
+	stage.replace {
+		expression = "/invites?/([^/?#\\s\"']+)"
+		replace    = "REDACTED"
+	}
+
+	// The container's file name changes with every new container.
+	stage.label_drop {
+		values = ["filename"]
+	}
+
+	forward_to = [loki.write.grafana_cloud.receiver]
+}
+
+loki.write "grafana_cloud" {
+	endpoint {
+		url = sys.env("GCLOUD_HOSTED_LOGS_URL")
+
+		basic_auth {
+			username = sys.env("GCLOUD_HOSTED_LOGS_ID")
+			password = sys.env("GCLOUD_RW_API_KEY")
+		}
+	}
+}
+
+// The server's figures: processor, load, memory and disks, and for Grafana's Linux node dashboard
+// its uptime (time minus stat's boot time), host name, kernel and OS; a hand-picked few to stay
+// well within the free plan's series.
+prometheus.exporter.unix "server" {
+	set_collectors = ["cpu", "loadavg", "meminfo", "filesystem", "diskstats", "stat", "time", "uname", "os"]
+}
+
+prometheus.scrape "server" {
+	targets         = prometheus.exporter.unix.server.targets
+	scrape_interval = "60s"
+	forward_to      = [prometheus.remote_write.grafana_cloud.receiver]
+}
+
+prometheus.remote_write "grafana_cloud" {
+	endpoint {
+		url = sys.env("GCLOUD_HOSTED_METRICS_URL")
+
+		basic_auth {
+			username = sys.env("GCLOUD_HOSTED_METRICS_ID")
+			password = sys.env("GCLOUD_RW_API_KEY")
+		}
+	}
+}

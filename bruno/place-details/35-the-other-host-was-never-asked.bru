@@ -1,0 +1,16 @@
+meta {
+  name: The host outside Wikimedia's that the picture redirected to was never asked
+  type: http
+  seq: 35
+}
+
+get {
+  url: {{fakeUrl}}/control/requests
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+  res.body.elsewhere: eq 0
+}

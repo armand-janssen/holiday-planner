@@ -1,0 +1,19 @@
+meta {
+  name: The nights of the removed stay are free again
+  type: http
+  seq: 68
+}
+
+post {
+  url: {{apiUrl}}/trips/{{staysTripId}}/stays
+  body: json
+  auth: none
+}
+
+body:json {
+  { "type": "camping", "place": { "name": "De Berk", "lat": 52.36, "lon": 4.8852 }, "arrivalDate": "2026-07-08", "departureDate": "2026-07-12" }
+}
+
+assert {
+  res.status: eq 201
+}

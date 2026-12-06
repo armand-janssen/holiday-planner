@@ -1,0 +1,22 @@
+meta {
+  name: A reference without its id is refused
+  type: http
+  seq: 20
+}
+
+post {
+  url: {{apiUrl}}/trips/{{detailsTripId}}/pois
+  body: json
+  auth: none
+}
+
+body:json {
+  {"place": {"name": "Half", "lat": 52.36, "lon": 4.8852, "osm": {"type": "W"}}, "category": "museum", "source": "search"}
+}
+
+assert {
+  res.status: eq 400
+  res.body.code: eq validation_failed
+  res.body.field: eq osm
+  res.body.reason: eq invalid
+}

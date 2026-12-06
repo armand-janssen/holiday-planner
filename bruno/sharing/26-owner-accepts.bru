@@ -1,0 +1,25 @@
+meta {
+  name: The owner accepting the own link changes nothing and leads to the trip
+  type: http
+  seq: 26
+}
+
+post {
+  url: {{apiUrl}}/invites/{{sharingToken}}/accept
+  body: json
+  auth: none
+}
+
+body:json {
+  {}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("the trip", function () {
+    expect(res.getBody()).to.eql({ tripId: bru.getVar("sharingTripId") });
+  });
+}

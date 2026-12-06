@@ -1,0 +1,22 @@
+meta {
+  name: 35 minutes on foot is refused: more than the most on foot, though not by bike
+  type: http
+  seq: 16
+}
+
+post {
+  url: {{apiUrl}}/routes/isochrone
+  body: json
+  auth: none
+}
+
+body:json {
+  { "location": { "lat": {{isoLat}}, "lon": 8 }, "profile": "foot-walking", "minutes": 35 }
+}
+
+assert {
+  res.status: eq 400
+  res.body.code: eq validation_failed
+  res.body.field: eq minutes
+  res.body.reason: eq invalid
+}

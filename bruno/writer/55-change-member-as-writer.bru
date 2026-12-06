@@ -1,0 +1,20 @@
+meta {
+  name: A writer cannot change a permission (here the owner's: refused before anyone is looked up)
+  type: http
+  seq: 55
+}
+
+put {
+  url: {{apiUrl}}/trips/{{writerTripId}}/members/{{writerOwnerId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {"permission": "writer"}
+}
+
+assert {
+  res.status: eq 403
+  res.body.code: eq forbidden
+}

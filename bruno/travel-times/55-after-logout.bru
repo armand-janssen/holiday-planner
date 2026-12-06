@@ -1,0 +1,16 @@
+meta {
+  name: The travel times after logout
+  type: http
+  seq: 55
+}
+
+get {
+  url: {{apiUrl}}/trips/{{ttTripId}}/stays/{{ttStayId}}/travel-times
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 401
+  res.body.code: eq not_authenticated
+}

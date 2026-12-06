@@ -1,0 +1,21 @@
+meta {
+  name: Nothing was asked for it
+  type: http
+  seq: 89
+}
+
+get {
+  url: {{fakeUrl}}/control/requests
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("no new lookup", function () {
+    expect(res.getBody().nominatim).to.equal(Number(bru.getVar("detailsNominatimWeek")) + 0);
+  });
+}

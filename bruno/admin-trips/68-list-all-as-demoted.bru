@@ -1,0 +1,16 @@
+meta {
+  name: A former admin gets no list of all trips
+  type: http
+  seq: 68
+}
+
+get {
+  url: {{apiUrl}}/trips?all=true
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 403
+  res.body.code: eq forbidden
+}

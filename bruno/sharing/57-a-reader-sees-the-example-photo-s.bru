@@ -1,0 +1,23 @@
+meta {
+  name: A reader sees the example photo's file
+  type: http
+  seq: 57
+}
+
+get {
+  url: {{apiUrl}}/trips/{{sharingTripId}}/pois/{{sharingPoiId}}/example-photo/file
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("a JPEG from the app, not to be sniffed, cached privately", function () {
+    expect(res.getHeader("content-type")).to.equal("image/jpeg");
+    expect(res.getHeader("x-content-type-options")).to.equal("nosniff");
+    expect(res.getHeader("cache-control")).to.equal("private, no-cache");
+  });
+}

@@ -1,0 +1,22 @@
+meta {
+  name: The trip is in the reader's list, as reader
+  type: http
+  seq: 36
+}
+
+get {
+  url: {{apiUrl}}/trips
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("once, with the role", function () {
+    const found = res.getBody().filter((trip) => trip.id === bru.getVar("sharingTripId"));
+    expect(found.map((trip) => [trip.name, trip.role])).to.eql([["Gedeeld", "reader"]]);
+  });
+}

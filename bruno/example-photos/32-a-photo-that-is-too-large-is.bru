@@ -1,0 +1,20 @@
+meta {
+  name: A photo that is too large is refused
+  type: http
+  seq: 32
+}
+
+put {
+  url: {{apiUrl}}/trips/{{photosTripId}}/pois/{{photosPoiId}}/example-photo
+  body: json
+  auth: none
+}
+
+body:json {
+  {"id": 1004}
+}
+
+assert {
+  res.status: eq 502
+  res.body.code: eq example_photos_failed
+}

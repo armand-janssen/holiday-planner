@@ -1,0 +1,21 @@
+meta {
+  name: The reader is a member, once; the other user is not
+  type: http
+  seq: 98
+}
+
+get {
+  url: {{apiUrl}}/trips/{{sharingTripId}}/members
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("the owner and the reader, with the id the owner manages them by", function () {
+    expect(res.getBody()).to.eql([{ name: "Sharing Owner", permission: "owner" }, { name: "Sharing Reader", permission: "reader", userId: bru.getVar("sharingReaderId") }]);
+  });
+}

@@ -1,0 +1,21 @@
+meta {
+  name: A trip without stays has no legs
+  type: http
+  seq: 7
+}
+
+get {
+  url: {{apiUrl}}/trips/{{legsTripId}}/legs
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("no legs and a total of 0", function () {
+    expect(res.getBody()).to.eql({ legs: [], totalDistanceMeters: 0, totalIncomplete: false });
+  });
+}

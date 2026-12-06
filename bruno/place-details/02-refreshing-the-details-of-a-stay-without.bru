@@ -1,0 +1,20 @@
+meta {
+  name: Refreshing the details of a stay without a session
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{apiUrl}}/trips/1/stays/1/details/refresh
+  body: json
+  auth: none
+}
+
+body:json {
+  {}
+}
+
+assert {
+  res.status: eq 401
+  res.body.code: eq not_authenticated
+}

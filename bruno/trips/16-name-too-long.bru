@@ -1,0 +1,22 @@
+meta {
+  name: A name of 101 characters is too long
+  type: http
+  seq: 16
+}
+
+post {
+  url: {{apiUrl}}/trips
+  body: json
+  auth: none
+}
+
+body:json {
+  { "name": "nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn", "startDate": "2026-07-04", "endDate": "2026-07-18", "travelMode": "car" }
+}
+
+assert {
+  res.status: eq 400
+  res.body.code: eq validation_failed
+  res.body.field: eq name
+  res.body.reason: eq too_long
+}

@@ -1,0 +1,21 @@
+meta {
+  name: The list no longer holds the deleted trip
+  type: http
+  seq: 61
+}
+
+get {
+  url: {{apiUrl}}/trips
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("only the other trip is left", function () {
+    expect(res.getBody().map((trip) => trip.id)).to.eql([bru.getVar("dayTripId")]);
+  });
+}

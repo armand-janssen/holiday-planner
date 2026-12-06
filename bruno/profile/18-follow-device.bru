@@ -1,0 +1,23 @@
+meta {
+  name: Follow the device again, and the old name and default theme back
+  type: http
+  seq: 18
+}
+
+put {
+  url: {{apiUrl}}/auth/me
+  body: json
+  auth: none
+}
+
+body:json {
+  { "name": "Profile Tester", "language": null, "colorMode": null, "theme": "default" }
+}
+
+assert {
+  res.status: eq 200
+  res.body.name: eq Profile Tester
+  res.body.language: eq null
+  res.body.colorMode: eq null
+  res.body.theme: eq default
+}

@@ -1,0 +1,16 @@
+meta {
+  name: The removed photo is gone
+  type: http
+  seq: 65
+}
+
+get {
+  url: {{apiUrl}}/trips/{{photosTripId}}/pois/{{photosPoiId}}/example-photo
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+  res.body.photo: isNull
+}

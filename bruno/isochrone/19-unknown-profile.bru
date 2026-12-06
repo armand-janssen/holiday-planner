@@ -1,0 +1,22 @@
+meta {
+  name: A travel mode that is no profile is refused
+  type: http
+  seq: 19
+}
+
+post {
+  url: {{apiUrl}}/routes/isochrone
+  body: json
+  auth: none
+}
+
+body:json {
+  { "location": { "lat": {{isoLat}}, "lon": 8 }, "profile": "caravan", "minutes": 15 }
+}
+
+assert {
+  res.status: eq 400
+  res.body.code: eq validation_failed
+  res.body.field: eq profile
+  res.body.reason: eq invalid
+}

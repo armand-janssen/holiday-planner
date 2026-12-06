@@ -1,0 +1,19 @@
+meta {
+  name: Admin: clear home
+  type: http
+  seq: 59
+}
+
+delete {
+  url: {{apiUrl}}/trips/{{adminTripId}}/home
+  body: json
+  auth: none
+}
+
+body:json {
+  {}
+}
+
+assert {
+  res.status: eq 204
+}

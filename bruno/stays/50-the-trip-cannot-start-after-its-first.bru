@@ -1,0 +1,20 @@
+meta {
+  name: The trip cannot start after its first stay arrives
+  type: http
+  seq: 50
+}
+
+put {
+  url: {{apiUrl}}/trips/{{staysTripId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  { "name": "Zomer", "startDate": "2026-07-05", "endDate": "2026-07-18", "travelMode": "car" }
+}
+
+assert {
+  res.status: eq 409
+  res.body.code: eq stays_outside_trip
+}

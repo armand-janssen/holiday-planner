@@ -1,0 +1,21 @@
+meta {
+  name: Vondelpark changed at its own stay: it keeps its day
+  type: http
+  seq: 42
+}
+
+put {
+  url: {{apiUrl}}/trips/{{daysTripId}}/pois/{{daysPoiB}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {"place": {"name": "Vondelpark", "lat": 52.36, "lon": 4.8852}, "category": "museum", "url": null, "notes": null, "source": "search", "stayId": "{{daysStayId}}"}
+}
+
+assert {
+  res.status: eq 200
+  res.body.day: eq 2026-07-07
+  res.body.dayOrder: eq 1
+}

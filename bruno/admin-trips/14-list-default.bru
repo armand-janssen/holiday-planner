@@ -1,0 +1,21 @@
+meta {
+  name: An admin's list holds only own and member trips by default
+  type: http
+  seq: 14
+}
+
+get {
+  url: {{apiUrl}}/trips
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("the new admin has none", function () {
+    expect(res.getBody()).to.eql([]);
+  });
+}

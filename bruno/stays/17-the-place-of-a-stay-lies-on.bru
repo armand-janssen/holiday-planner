@@ -1,0 +1,20 @@
+meta {
+  name: The place of a stay lies on earth
+  type: http
+  seq: 17
+}
+
+post {
+  url: {{apiUrl}}/trips/{{staysTripId}}/stays
+  body: json
+  auth: none
+}
+
+body:json {
+  { "type": "camping", "place": { "name": "De Berk", "lat": 91, "lon": 4.8852 }, "arrivalDate": "2026-07-08", "departureDate": "2026-07-12" }
+}
+
+assert {
+  res.status: eq 400
+  res.body.code: eq invalid_coordinates
+}

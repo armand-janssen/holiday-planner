@@ -1,0 +1,20 @@
+meta {
+  name: A change with a body that is not an object
+  type: http
+  seq: 53
+}
+
+put {
+  url: {{apiUrl}}/trips/{{poisTripId}}/pois/{{poiId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  "Uitzicht"
+}
+
+assert {
+  res.status: eq 400
+  res.body.code: eq invalid_request
+}

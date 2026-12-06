@@ -1,0 +1,15 @@
+meta {
+  name: An admin sees its file
+  type: http
+  seq: 34
+}
+
+get {
+  url: {{apiUrl}}/trips/{{headerTripId}}/header-photo/file
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}

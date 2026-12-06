@@ -1,0 +1,21 @@
+meta {
+  name: The POIs are listed in the order they were added
+  type: http
+  seq: 44
+}
+
+get {
+  url: {{apiUrl}}/trips/{{poisTripId}}/pois
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("four POIs, in order", function () {
+    expect(res.getBody().map((poi) => poi.id)).to.eql([bru.getVar("poiId"), bru.getVar("poiMinimalId"), bru.getVar("poiAtStayId"), bru.getVar("poiAtSecondStayId")]);
+  });
+}

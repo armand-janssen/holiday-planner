@@ -1,0 +1,22 @@
+meta {
+  name: An empty name
+  type: http
+  seq: 13
+}
+
+post {
+  url: {{apiUrl}}/users
+  body: json
+  auth: none
+}
+
+body:json {
+  { "username": "member-{{runId}}", "name": "   ", "password": "member-password-1" }
+}
+
+assert {
+  res.status: eq 400
+  res.body.code: eq validation_failed
+  res.body.field: eq name
+  res.body.reason: eq required
+}

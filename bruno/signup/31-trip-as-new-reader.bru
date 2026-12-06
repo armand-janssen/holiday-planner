@@ -1,0 +1,16 @@
+meta {
+  name: The new reader is a member with the link's permission
+  type: http
+  seq: 31
+}
+
+get {
+  url: {{apiUrl}}/trips/{{signupTripId}}
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+  res.body.role: eq reader
+}

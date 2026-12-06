@@ -1,0 +1,23 @@
+meta {
+  name: The new reader logs in with the trimmed, lowercased username
+  type: http
+  seq: 42
+}
+
+post {
+  url: {{apiUrl}}/auth/login
+  body: json
+  auth: none
+}
+
+headers {
+  X-Forwarded-For: 203.0.113.42
+}
+
+body:json {
+  {"username": "signup-reader-{{runId}}", "password": "signup-password-1"}
+}
+
+assert {
+  res.status: eq 200
+}

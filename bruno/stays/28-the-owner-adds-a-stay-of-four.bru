@@ -1,0 +1,29 @@
+meta {
+  name: The owner adds a stay of four nights: the name is trimmed
+  type: http
+  seq: 28
+}
+
+post {
+  url: {{apiUrl}}/trips/{{staysTripId}}/stays
+  body: json
+  auth: none
+}
+
+body:json {
+  { "type": "camping", "place": { "name": "  De Berk ", "lat": 52.36, "lon": 4.8852 }, "arrivalDate": "2026-07-08", "departureDate": "2026-07-12" }
+}
+
+assert {
+  res.status: eq 201
+}
+
+script:post-response {
+  bru.setVar("stayId", res.getBody().id);
+}
+
+tests {
+  test("the answer is the stay, with its place as name, lat and lon", function () {
+    expect(res.getBody()).to.eql({ id: bru.getVar("stayId"), type: "camping", place: { name: "De Berk", lat: 52.36, lon: 4.8852, osm: null }, arrivalDate: "2026-07-08", departureDate: "2026-07-12" });
+  });
+}

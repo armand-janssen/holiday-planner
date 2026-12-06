@@ -1,0 +1,19 @@
+meta {
+  name: OpenRouteService refuses with HTTP 403: the quota is used up
+  type: http
+  seq: 16
+}
+
+put {
+  url: {{fakeUrl}}/control/behaviour/ors
+  body: json
+  auth: none
+}
+
+body:json {
+  { "behaviour": "http_403" }
+}
+
+assert {
+  res.status: eq 204
+}

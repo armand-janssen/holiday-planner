@@ -1,0 +1,17 @@
+meta {
+  name: Photos can be searched, and the trip has no header photo yet
+  type: http
+  seq: 11
+}
+
+get {
+  url: {{apiUrl}}/trips/{{headerTripId}}/header-photo
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+  res.body.available: eq true
+  res.body.photo: isNull
+}

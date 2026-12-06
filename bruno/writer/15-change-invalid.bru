@@ -1,0 +1,20 @@
+meta {
+  name: A writer's change is validated like the owner's
+  type: http
+  seq: 15
+}
+
+put {
+  url: {{apiUrl}}/trips/{{writerTripId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {"name": ""}
+}
+
+assert {
+  res.status: eq 400
+  res.body.code: eq validation_failed
+}

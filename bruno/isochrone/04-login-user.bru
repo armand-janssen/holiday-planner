@@ -1,0 +1,29 @@
+meta {
+  name: The user logs in
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{apiUrl}}/auth/login
+  body: json
+  auth: none
+}
+
+headers {
+  X-Forwarded-For: 203.0.113.64
+}
+
+body:json {
+  { "username": "isochrone-user-{{runId}}", "password": "user-password-1" }
+}
+
+assert {
+  res.status: eq 200
+}
+
+script:pre-request {
+  // A stay location of this run alone, so no area of it is in the cache yet: somewhere between
+  // 20 and 25 degrees north, by the second, east of the places of the directions.
+  bru.setVar("isoLat", Number((20 + (Math.floor(Date.now() / 1000) % 500000) / 100000).toFixed(5)));
+}

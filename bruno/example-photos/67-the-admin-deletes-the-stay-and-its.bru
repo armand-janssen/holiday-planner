@@ -1,0 +1,19 @@
+meta {
+  name: The admin deletes the stay, and its photo with it
+  type: http
+  seq: 67
+}
+
+delete {
+  url: {{apiUrl}}/trips/{{photosTripId}}/stays/{{photosStayId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {}
+}
+
+assert {
+  res.status: eq 204
+}

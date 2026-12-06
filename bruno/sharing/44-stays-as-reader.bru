@@ -1,0 +1,21 @@
+meta {
+  name: A reader sees the stays
+  type: http
+  seq: 44
+}
+
+get {
+  url: {{apiUrl}}/trips/{{sharingTripId}}/stays
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("the one stay", function () {
+    expect(res.getBody().map((stay) => stay.id)).to.eql([bru.getVar("sharingStayId")]);
+  });
+}

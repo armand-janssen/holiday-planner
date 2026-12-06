@@ -1,0 +1,22 @@
+meta {
+  name: A date with a time is refused
+  type: http
+  seq: 22
+}
+
+post {
+  url: {{apiUrl}}/trips
+  body: json
+  auth: none
+}
+
+body:json {
+  { "name": "Zomer", "startDate": "2026-07-04", "endDate": "2026-07-18T00:00:00Z", "travelMode": "car" }
+}
+
+assert {
+  res.status: eq 400
+  res.body.code: eq validation_failed
+  res.body.field: eq endDate
+  res.body.reason: eq invalid
+}

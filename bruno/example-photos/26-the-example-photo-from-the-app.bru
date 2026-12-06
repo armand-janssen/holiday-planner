@@ -1,0 +1,29 @@
+meta {
+  name: The example photo from the app
+  type: http
+  seq: 26
+}
+
+get {
+  url: {{apiUrl}}/trips/{{photosTripId}}/pois/{{photosPoiId}}/example-photo/file
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("a JPEG, not to be sniffed, cached privately and asked again each time", function () {
+    expect(res.getHeader("content-type")).to.equal("image/jpeg");
+    expect(res.getHeader("x-content-type-options")).to.equal("nosniff");
+    expect(res.getHeader("cache-control")).to.equal("private, no-cache");
+    expect(res.getHeader("content-security-policy")).to.equal("default-src 'none'");
+    expect(res.getHeader("etag")).to.match(/^"[0-9a-f-]{36}\.jpg"$/);
+  });
+}
+
+script:post-response {
+  bru.setVar("photosEtag", res.getHeader("etag"));
+}

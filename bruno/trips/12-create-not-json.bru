@@ -1,0 +1,24 @@
+meta {
+  name: Creating a trip with a body that is not JSON
+  type: http
+  seq: 12
+}
+
+post {
+  url: {{apiUrl}}/trips
+  body: text
+  auth: none
+}
+
+headers {
+  Content-Type: text/plain
+}
+
+body:text {
+  name=Zomer
+}
+
+assert {
+  res.status: eq 415
+  res.body.code: eq unsupported_media_type
+}

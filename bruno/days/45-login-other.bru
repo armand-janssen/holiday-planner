@@ -1,0 +1,23 @@
+meta {
+  name: The other user logs in
+  type: http
+  seq: 45
+}
+
+post {
+  url: {{apiUrl}}/auth/login
+  body: json
+  auth: none
+}
+
+headers {
+  X-Forwarded-For: 203.0.113.42
+}
+
+body:json {
+  {"username": "days-other-{{runId}}", "password": "other-password-1"}
+}
+
+assert {
+  res.status: eq 200
+}

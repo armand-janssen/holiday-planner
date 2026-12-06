@@ -1,0 +1,19 @@
+meta {
+  name: The reader accepts the reader link
+  type: http
+  seq: 22
+}
+
+post {
+  url: {{apiUrl}}/invites/{{pictureReaderToken}}/accept
+  body: json
+  auth: none
+}
+
+body:json {
+  {}
+}
+
+assert {
+  res.status: eq 200
+}

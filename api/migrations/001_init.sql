@@ -1,0 +1,2 @@
+-- No tables yet: the first real ones arrive with login (#9).
+-- This file proves that migrations run at API startup and are recorded once.

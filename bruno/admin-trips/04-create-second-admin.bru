@@ -1,0 +1,23 @@
+meta {
+  name: The admin creates a second user, to make admin in this folder only
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{apiUrl}}/users
+  body: json
+  auth: none
+}
+
+body:json {
+  {"username": "admin-trips-admin-{{runId}}", "name": "Admin Trips Admin", "password": "admin-password-1"}
+}
+
+assert {
+  res.status: eq 201
+}
+
+script:post-response {
+  bru.setVar("adminHelperId", res.getBody().id);
+}

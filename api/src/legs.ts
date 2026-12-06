@@ -1,0 +1,66 @@
+import { DEFAULT_TRAVEL_FACTORS, legDuration, legEnds, type Leg, type Stay, type TravelFactors, type Trip, type TripLegs } from "@holiday-planner/shared";
+import type { Router } from "./routing.ts";
+
+// The trip legs: the one place where the caravan and camper factor is applied. The routing
+// gateway and its cache only ever hold the car's route.
+
+/**
+ * The factors from the settings CARAVAN_FACTOR and CAMPER_FACTOR, 1.3 and 1.15 when not set.
+ * Throws, naming the setting, when one is not a number above zero.
+ */
+export function travelFactors(env: Record<string, string | undefined> = process.env): TravelFactors {
+  const setting = (name: string, fallback: number) => {
+    const value = Number(env[name] || fallback);
+    if (!Number.isFinite(value) || value <= 0) throw new Error(`${name} must be a number above zero`);
+    return value;
+  };
+  return {
+    caravan: setting("CARAVAN_FACTOR", DEFAULT_TRAVEL_FACTORS.caravan),
+    camper: setting("CAMPER_FACTOR", DEFAULT_TRAVEL_FACTORS.camper),
+  };
+}
+
+// Routes that are not cached yet are asked for together, but OpenRouteService allows only so many a minute.
+const ROUTES_AT_ONCE = 3;
+
+/**
+ * The legs of a trip with `stays` in order of arrival: with a home, home to the first stay, stay
+ * to stay and the last stay back home; without one, only stay to stay. Each is the car's route,
+ * with the travel time for the trip's travel mode, or a status when it has no route. Once a
+ * route is unavailable no new one is fetched: the legs that are left get what is cached, and are
+ * unavailable otherwise. The total is that of the legs with a route.
+ */
+export async function tripLegs(
+  trip: Pick<Trip, "home" | "travelMode">,
+  stays: Stay[],
+  router: Pick<Router, "route">,
+  factors: TravelFactors = DEFAULT_TRAVEL_FACTORS,
+  user?: string,
+): Promise<TripLegs> {
+  // A leg ends at a place as such: without the OpenStreetMap object a stay has.
+  const ends = legEnds(trip.home, stays.map(({ place: { name, lat, lon } }) => ({ name, lat, lon })));
+  const routes: Awaited<ReturnType<Router["route"]>>[] = [];
+  let next = 0;
+  let unavailable = false;
+  // Each of these takes the next leg until none is left. Routes already on their way when one fails still arrive.
+  const ask = async () => {
+    while (next < ends.length) {
+      const index = next++;
+      routes[index] = await router.route(ends[index]!.from, ends[index]!.to, "driving-car", unavailable, user);
+      if (routes[index] === "unavailable") unavailable = true;
+    }
+  };
+  await Promise.all(Array.from({ length: ROUTES_AT_ONCE }, ask));
+  let totalDistanceMeters = 0;
+  const legs = routes.map((route, index): Leg => {
+    if (typeof route === "string") return { ...ends[index]!, status: route };
+    totalDistanceMeters += route.distanceMeters;
+    return {
+      ...ends[index]!,
+      distanceMeters: route.distanceMeters,
+      durationSeconds: legDuration(route.durationSeconds, trip.travelMode, factors),
+      geometry: route.geometry,
+    };
+  });
+  return { legs, totalDistanceMeters, totalIncomplete: legs.some((leg) => "status" in leg) };
+}

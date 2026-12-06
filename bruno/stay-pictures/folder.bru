@@ -1,0 +1,11 @@
+meta {
+  name: The picture of each stay in the list of stays
+  seq: 26
+}
+
+docs {
+  GET /trips/:id/stays gives each stay `picture`: "place" when its place's own picture is stored,
+  else "example" when an example photo was chosen for it, else null; read from what is stored,
+  so listing the stays asks no outside service anything (the fake's request counts). The owner,
+  a reader and a writer see it; someone outside the trip gets only the refusal.
+}

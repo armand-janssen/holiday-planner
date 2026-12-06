@@ -1,0 +1,21 @@
+meta {
+  name: The other user's list does not hold the owner's trips
+  type: http
+  seq: 45
+}
+
+get {
+  url: {{apiUrl}}/trips
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("the list is empty", function () {
+    expect(res.getBody()).to.eql([]);
+  });
+}

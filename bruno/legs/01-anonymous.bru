@@ -1,0 +1,16 @@
+meta {
+  name: The legs of a trip without a session
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{apiUrl}}/trips/1/legs
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 401
+  res.body.code: eq not_authenticated
+}

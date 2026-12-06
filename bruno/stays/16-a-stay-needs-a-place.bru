@@ -1,0 +1,20 @@
+meta {
+  name: A stay needs a place
+  type: http
+  seq: 16
+}
+
+post {
+  url: {{apiUrl}}/trips/{{staysTripId}}/stays
+  body: json
+  auth: none
+}
+
+body:json {
+  { "type": "camping", "arrivalDate": "2026-07-08", "departureDate": "2026-07-12" }
+}
+
+assert {
+  res.status: eq 400
+  res.body.code: eq invalid_coordinates
+}

@@ -1,0 +1,28 @@
+meta {
+  name: With a home the legs start and end there
+  type: http
+  seq: 18
+}
+
+get {
+  url: {{apiUrl}}/trips/{{legsTripId}}/legs
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  const home = { name: "Thuis", lat: bru.getVar("legsHomeLat"), lon: 5 };
+  const berk = { name: "De Berk", lat: bru.getVar("legsBerkLat"), lon: 5.4 };
+  const maas = { name: "Hotel Maas", lat: bru.getVar("legsMaasLat"), lon: 5.9 };
+  test("home to the first stay, stay to stay, the last stay to home, with the car's times", function () {
+    const { legs, totalDistanceMeters } = res.getBody();
+    expect(legs.map((leg) => [leg.from, leg.to])).to.eql([[home, berk], [berk, maas], [maas, home]]);
+    expect(legs.map((leg) => leg.distanceMeters)).to.eql([50000, 130000, 127279]);
+    expect(legs.map((leg) => leg.durationSeconds)).to.eql([2000, 5200, 5091]);
+    expect(totalDistanceMeters).to.equal(307279);
+  });
+}

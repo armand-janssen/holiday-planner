@@ -1,0 +1,21 @@
+meta {
+  name: Nothing was added by the refused stays
+  type: http
+  seq: 27
+}
+
+get {
+  url: {{apiUrl}}/trips/{{staysTripId}}/stays
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("the list is still empty", function () {
+    expect(res.getBody()).to.eql([]);
+  });
+}

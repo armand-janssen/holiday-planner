@@ -1,0 +1,23 @@
+meta {
+  name: The owner logs in again
+  type: http
+  seq: 62
+}
+
+post {
+  url: {{apiUrl}}/auth/login
+  body: json
+  auth: none
+}
+
+headers {
+  X-Forwarded-For: 203.0.113.42
+}
+
+body:json {
+  { "username": "stays-owner-{{runId}}", "password": "owner-password-1" }
+}
+
+assert {
+  res.status: eq 200
+}

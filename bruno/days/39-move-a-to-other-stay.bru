@@ -1,0 +1,27 @@
+meta {
+  name: Rijksmuseum moved to the later stay through its own save: it has no day
+  type: http
+  seq: 39
+}
+
+put {
+  url: {{apiUrl}}/trips/{{daysTripId}}/pois/{{daysPoiA}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {"place": {"name": "Rijksmuseum", "lat": 52.36, "lon": 4.8852}, "category": "museum", "url": null, "notes": null, "source": "search", "stayId": "{{daysLaterStayId}}"}
+}
+
+assert {
+  res.status: eq 200
+  res.body.day: isNull
+  res.body.dayOrder: isNull
+}
+
+tests {
+  test("it is at the later stay", function () {
+    expect(res.getBody().stayId).to.equal(bru.getVar("daysLaterStayId"));
+  });
+}

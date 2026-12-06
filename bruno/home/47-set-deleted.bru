@@ -1,0 +1,20 @@
+meta {
+  name: Setting home of the deleted trip
+  type: http
+  seq: 47
+}
+
+put {
+  url: {{apiUrl}}/trips/{{homeTripId}}/home
+  body: json
+  auth: none
+}
+
+body:json {
+  { "name": "Thuis", "lat": 52.36, "lon": 4.8852 }
+}
+
+assert {
+  res.status: eq 404
+  res.body.code: eq not_found
+}

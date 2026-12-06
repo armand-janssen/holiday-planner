@@ -1,0 +1,21 @@
+meta {
+  name: The trip is still not in the admin's default list
+  type: http
+  seq: 18
+}
+
+get {
+  url: {{apiUrl}}/trips
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("still none", function () {
+    expect(res.getBody()).to.eql([]);
+  });
+}

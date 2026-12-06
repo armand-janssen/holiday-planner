@@ -1,0 +1,22 @@
+meta {
+  name: A change cannot take the night away
+  type: http
+  seq: 40
+}
+
+put {
+  url: {{apiUrl}}/trips/{{staysTripId}}/stays/{{stayId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  { "type": "other", "place": { "name": "Bij oma", "lat": 53.2194, "lon": 6.5665 }, "arrivalDate": "2026-07-08", "departureDate": "2026-07-08" }
+}
+
+assert {
+  res.status: eq 400
+  res.body.code: eq validation_failed
+  res.body.field: eq departureDate
+  res.body.reason: eq not_after_arrival
+}

@@ -1,0 +1,19 @@
+meta {
+  name: The clock goes another minute ahead: a fresh budget
+  type: http
+  seq: 29
+}
+
+post {
+  url: {{apiUrl}}/test/clock/shift
+  body: json
+  auth: none
+}
+
+body:json {
+  { "seconds": 60 }
+}
+
+assert {
+  res.status: eq 200
+}

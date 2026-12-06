@@ -1,0 +1,21 @@
+meta {
+  name: A query string does not change the route of the trip
+  type: http
+  seq: 69
+}
+
+get {
+  url: {{apiUrl}}/trips/{{staysTripId}}?x=1
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("the trip itself, as without the query", function () {
+    expect(res.getBody().id).to.equal(bru.getVar("staysTripId"));
+  });
+}

@@ -1,0 +1,16 @@
+meta {
+  name: Neither of those made the API ask OpenRouteService
+  type: http
+  seq: 41
+}
+
+get {
+  url: {{fakeUrl}}/control/requests
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+  res.body.ors: eq 3
+}

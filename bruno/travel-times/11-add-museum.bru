@@ -1,0 +1,23 @@
+meta {
+  name: The owner adds a POI 1 km north of the stay
+  type: http
+  seq: 11
+}
+
+post {
+  url: {{apiUrl}}/trips/{{ttTripId}}/pois
+  body: json
+  auth: none
+}
+
+body:json {
+  { "place": { "name": "Museum", "lat": {{ttMuseumLat}}, "lon": 7 }, "category": "museum", "source": "coordinates", "stayId": "{{ttStayId}}" }
+}
+
+assert {
+  res.status: eq 201
+}
+
+script:post-response {
+  bru.setVar("ttMuseumId", res.getBody().id);
+}

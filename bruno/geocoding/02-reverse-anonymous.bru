@@ -1,0 +1,16 @@
+meta {
+  name: An address lookup without a session
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{apiUrl}}/geocode/reverse?lat=52.36&lon=4.8852
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 401
+  res.body.code: eq not_authenticated
+}

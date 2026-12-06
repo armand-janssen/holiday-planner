@@ -1,0 +1,23 @@
+meta {
+  name: The owner creates a new link
+  type: http
+  seq: 102
+}
+
+post {
+  url: {{apiUrl}}/trips/{{sharingTripId}}/invites
+  body: json
+  auth: none
+}
+
+body:json {
+  {"permission": "reader"}
+}
+
+assert {
+  res.status: eq 201
+}
+
+script:post-response {
+  bru.setVar("sharingToken", res.getBody().token);
+}

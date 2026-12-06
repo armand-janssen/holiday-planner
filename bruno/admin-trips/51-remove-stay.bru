@@ -1,0 +1,19 @@
+meta {
+  name: Admin: remove a stay
+  type: http
+  seq: 51
+}
+
+delete {
+  url: {{apiUrl}}/trips/{{adminTripId}}/stays/{{adminSecondStayId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {}
+}
+
+assert {
+  res.status: eq 204
+}

@@ -1,0 +1,23 @@
+meta {
+  name: Login as the admin to remove the flag
+  type: http
+  seq: 57
+}
+
+post {
+  url: {{apiUrl}}/auth/login
+  body: json
+  auth: none
+}
+
+headers {
+  X-Forwarded-For: 203.0.113.21
+}
+
+body:json {
+  { "username": "admin", "password": "test-admin-password" }
+}
+
+assert {
+  res.status: eq 200
+}

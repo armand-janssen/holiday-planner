@@ -1,0 +1,26 @@
+meta {
+  name: Through an unknown link a taken username is not revealed
+  type: http
+  seq: 13
+}
+
+post {
+  url: {{apiUrl}}/invites/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/accept
+  body: json
+  auth: none
+}
+
+body:json {
+  {"username": "signup-owner-{{runId}}", "name": "New Comer", "password": "signup-password-1"}
+}
+
+assert {
+  res.status: eq 404
+  res.body.code: eq invite_invalid
+}
+
+tests {
+  test("the answer is only the code", function () {
+    expect(res.getBody()).to.eql({ code: "invite_invalid" });
+  });
+}

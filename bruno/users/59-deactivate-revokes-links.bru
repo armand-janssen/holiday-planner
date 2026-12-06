@@ -1,0 +1,20 @@
+meta {
+  name: Deactivating the user revokes the links they made
+  type: http
+  seq: 59
+}
+
+put {
+  url: {{apiUrl}}/users/{{memberId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  { "active": false }
+}
+
+assert {
+  res.status: eq 200
+  res.body.active: eq false
+}

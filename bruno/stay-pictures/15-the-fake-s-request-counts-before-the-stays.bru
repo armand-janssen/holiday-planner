@@ -1,0 +1,19 @@
+meta {
+  name: The fake's request counts before the stays are listed
+  type: http
+  seq: 15
+}
+
+get {
+  url: {{fakeUrl}}/control/requests
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+script:post-response {
+  bru.setVar("pictureCountsBefore", JSON.stringify(res.getBody()));
+}

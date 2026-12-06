@@ -1,0 +1,19 @@
+meta {
+  name: An unchanged picture is not sent again
+  type: http
+  seq: 27
+}
+
+get {
+  url: {{apiUrl}}/trips/{{detailsTripId}}/pois/{{detailsFullId}}/picture
+  body: none
+  auth: none
+}
+
+headers {
+  If-None-Match: {{detailsPictureEtag}}
+}
+
+assert {
+  res.status: eq 304
+}

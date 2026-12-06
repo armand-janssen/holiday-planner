@@ -1,0 +1,14 @@
+meta {
+  name: Managing members and invitation links
+  seq: 22
+}
+
+docs {
+  The four endpoints that manage a trip (list and revoke its links, change and remove a member)
+  for every role: anonymous, reader, writer, non-member, owner and admin. The owner makes a trip
+  and a reader and a writer link; Kim joins as reader, Sam signs up as writer. The owner changes
+  Kim to writer (her next request may edit), revokes a link (it is invalid after), and removes
+  Sam: every open link is revoked with it, so Sam's old links no longer let him back in. The
+  admin then does the same, and an expired link shows as expired. The walk folders (sharing,
+  writer, admin-trips) each hold one request per endpoint for their role as well.
+}

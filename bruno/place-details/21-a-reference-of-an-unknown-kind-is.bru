@@ -1,0 +1,22 @@
+meta {
+  name: A reference of an unknown kind is refused
+  type: http
+  seq: 21
+}
+
+post {
+  url: {{apiUrl}}/trips/{{detailsTripId}}/pois
+  body: json
+  auth: none
+}
+
+body:json {
+  {"place": {"name": "Onbekend", "lat": 52.36, "lon": 4.8852, "osm": {"type": "X", "id": 1}}, "category": "museum", "source": "search"}
+}
+
+assert {
+  res.status: eq 400
+  res.body.code: eq validation_failed
+  res.body.field: eq osm
+  res.body.reason: eq invalid
+}

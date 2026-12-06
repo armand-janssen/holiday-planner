@@ -1,0 +1,22 @@
+meta {
+  name: A trip needs a start date
+  type: http
+  seq: 18
+}
+
+post {
+  url: {{apiUrl}}/trips
+  body: json
+  auth: none
+}
+
+body:json {
+  { "name": "Zomer", "endDate": "2026-07-18", "travelMode": "car" }
+}
+
+assert {
+  res.status: eq 400
+  res.body.code: eq validation_failed
+  res.body.field: eq startDate
+  res.body.reason: eq required
+}

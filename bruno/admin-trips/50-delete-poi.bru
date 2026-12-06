@@ -1,0 +1,19 @@
+meta {
+  name: Admin: delete a POI
+  type: http
+  seq: 50
+}
+
+delete {
+  url: {{apiUrl}}/trips/{{adminTripId}}/pois/{{adminSecondPoiId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {}
+}
+
+assert {
+  res.status: eq 204
+}

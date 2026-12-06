@@ -1,0 +1,19 @@
+meta {
+  name: A stay where the museum is
+  type: http
+  seq: 16
+}
+
+post {
+  url: {{apiUrl}}/trips/{{dirTripId}}/stays
+  body: json
+  auth: none
+}
+
+body:json {
+  { "type": "hotel", "place": { "name": "Hotel Maas", "lat": {{dirMuseumLat}}, "lon": 7 }, "arrivalDate": "2026-07-10", "departureDate": "2026-07-14" }
+}
+
+assert {
+  res.status: eq 201
+}

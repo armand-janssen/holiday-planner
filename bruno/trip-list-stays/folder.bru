@@ -1,0 +1,11 @@
+meta {
+  name: The dates of each trip's stays in the trip list
+  seq: 27
+}
+
+docs {
+  GET /trips gives each trip `stays`: the arrival and departure date of each of its stays, in date
+  order, for its timeline strip (FR-83), so the trip list needs no request per trip. The owner, a
+  reader and a writer get it for the trips they see, an admin also in the list of all trips; a trip
+  someone is not a member of is not listed for them.
+}

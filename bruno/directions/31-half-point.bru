@@ -1,0 +1,20 @@
+meta {
+  name: A point with coordinates as one text, not as lat and lon
+  type: http
+  seq: 31
+}
+
+post {
+  url: {{apiUrl}}/routes/directions
+  body: json
+  auth: none
+}
+
+body:json {
+  { "from": "{{dirParkingLat}},7", "to": { "lat": {{dirMuseumLat}}, "lon": 7 }, "profile": "foot-walking" }
+}
+
+assert {
+  res.status: eq 400
+  res.body.code: eq invalid_coordinates
+}

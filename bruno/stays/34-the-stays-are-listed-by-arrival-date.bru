@@ -1,0 +1,25 @@
+meta {
+  name: The stays are listed by arrival date, not in the order they were added
+  type: http
+  seq: 34
+}
+
+get {
+  url: {{apiUrl}}/trips/{{staysTripId}}/stays
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("first, middle, last", function () {
+    expect(res.getBody()).to.eql([
+      { id: bru.getVar("firstStayId"), type: "hotel", place: { name: "Hotel Eerst", lat: 51.9225, lon: 4.47917, osm: null }, arrivalDate: "2026-07-04", departureDate: "2026-07-08", picture: null },
+      { id: bru.getVar("stayId"), type: "camping", place: { name: "De Berk", lat: 52.36, lon: 4.8852, osm: null }, arrivalDate: "2026-07-08", departureDate: "2026-07-12", picture: null },
+      { id: bru.getVar("lastStayId"), type: "bnb", place: { name: "B&B Laatst", lat: 50.8514, lon: 5.691, osm: null }, arrivalDate: "2026-07-14", departureDate: "2026-07-18", picture: null },
+    ]);
+  });
+}

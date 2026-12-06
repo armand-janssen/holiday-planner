@@ -1,0 +1,20 @@
+meta {
+  name: An admin searches header photos for the trip
+  type: http
+  seq: 39
+}
+
+post {
+  url: {{apiUrl}}/trips/{{adminTripId}}/header-photo/search
+  body: json
+  auth: none
+}
+
+body:json {
+  {}
+}
+
+assert {
+  res.status: eq 200
+  res.body.photos: length 9
+}

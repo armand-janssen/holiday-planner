@@ -1,0 +1,24 @@
+meta {
+  name: In the next minute the route is calculated
+  type: http
+  seq: 33
+}
+
+get {
+  url: {{apiUrl}}/trips/{{routingTripId}}/legs
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("both legs have their route, and the total is complete", function () {
+    const { legs, totalIncomplete } = res.getBody();
+    expect(legs.map((leg) => leg.status)).to.eql([undefined, undefined]);
+    expect(legs[1].distanceMeters).to.be.above(100000);
+    expect(totalIncomplete).to.equal(false);
+  });
+}

@@ -1,0 +1,20 @@
+meta {
+  name: Someone outside the trip cannot remove a header photo
+  type: http
+  seq: 31
+}
+
+delete {
+  url: {{apiUrl}}/trips/{{headerTripId}}/header-photo
+  body: json
+  auth: none
+}
+
+body:json {
+  {}
+}
+
+assert {
+  res.status: eq 404
+  res.body.code: eq not_found
+}

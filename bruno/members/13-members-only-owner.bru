@@ -1,0 +1,21 @@
+meta {
+  name: Owner: only the owner, who has no id to manage
+  type: http
+  seq: 13
+}
+
+get {
+  url: {{apiUrl}}/trips/{{mTripId}}/members
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("the owner", function () {
+    expect(res.getBody()).to.eql([{ name: "Members Owner", permission: "owner" }]);
+  });
+}

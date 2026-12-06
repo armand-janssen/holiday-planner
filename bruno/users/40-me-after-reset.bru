@@ -1,0 +1,16 @@
+meta {
+  name: The admin who reset the password is still logged in
+  type: http
+  seq: 40
+}
+
+get {
+  url: {{apiUrl}}/auth/me
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+  res.body.name: eq admin
+}

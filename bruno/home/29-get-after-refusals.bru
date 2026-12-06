@@ -1,0 +1,30 @@
+meta {
+  name: After the refusals home is unchanged
+  type: http
+  seq: 29
+}
+
+get {
+  url: {{apiUrl}}/trips/{{homeTripId}}
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("home is as it was set", function () {
+    expect(res.getBody()).to.eql({
+      id: bru.getVar("homeTripId"),
+      name: "Zomer",
+      startDate: "2026-07-04",
+      endDate: "2026-07-18",
+      travelMode: "car",
+      home: { name: "Thuis", lat: 52.36, lon: 4.8852 },
+      // What the user is in the trip (#25).
+      role: "owner",
+    });
+  });
+}

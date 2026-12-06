@@ -1,0 +1,19 @@
+meta {
+  name: Photon starts to fail
+  type: http
+  seq: 22
+}
+
+put {
+  url: {{fakeUrl}}/control/behaviour/photon
+  body: json
+  auth: none
+}
+
+body:json {
+  { "behaviour": "error" }
+}
+
+assert {
+  res.status: eq 204
+}

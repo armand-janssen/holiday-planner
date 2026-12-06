@@ -1,0 +1,21 @@
+meta {
+  name: A search without matches answers an empty list
+  type: http
+  seq: 11
+}
+
+get {
+  url: {{apiUrl}}/geocode/search?q=zzzz
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("the list is empty", function () {
+    expect(res.getBody()).to.eql([]);
+  });
+}

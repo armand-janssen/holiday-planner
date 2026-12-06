@@ -1,0 +1,26 @@
+meta {
+  name: Current user
+  type: http
+  seq: 9
+}
+
+get {
+  url: {{apiUrl}}/auth/me
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+  res.body.name: eq admin
+  res.body.isAdmin: eq true
+  res.body.language: eq null
+  res.body.colorMode: eq null
+  res.body.theme: eq default
+}
+
+tests {
+  test("the answer is the name, admin flag, language, colour mode, theme and the most minutes of a reachability area only", function () {
+    expect(res.getBody()).to.have.all.keys("name", "isAdmin", "language", "colorMode", "theme", "isochroneMaxMinutes");
+  });
+}

@@ -1,0 +1,23 @@
+meta {
+  name: The owner adds a stay
+  type: http
+  seq: 13
+}
+
+post {
+  url: {{apiUrl}}/trips/{{sharingTripId}}/stays
+  body: json
+  auth: none
+}
+
+body:json {
+  {"type": "camping", "place": {"name": "De Berk", "lat": 52.36, "lon": 4.8852, "osm": {"type": "N", "id": 1000000001}}, "arrivalDate": "2026-07-08", "departureDate": "2026-07-12"}
+}
+
+assert {
+  res.status: eq 201
+}
+
+script:post-response {
+  bru.setVar("sharingStayId", res.getBody().id);
+}

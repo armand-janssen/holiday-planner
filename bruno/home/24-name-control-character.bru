@@ -1,0 +1,22 @@
+meta {
+  name: Home with a control character in its name
+  type: http
+  seq: 24
+}
+
+put {
+  url: {{apiUrl}}/trips/{{homeTripId}}/home
+  body: json
+  auth: none
+}
+
+body:json {
+  { "name": "Thu\u0000is", "lat": 52.36, "lon": 4.8852 }
+}
+
+assert {
+  res.status: eq 400
+  res.body.code: eq validation_failed
+  res.body.field: eq name
+  res.body.reason: eq invalid_characters
+}

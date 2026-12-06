@@ -1,0 +1,17 @@
+meta {
+  name: The route that failed is calculated now
+  type: http
+  seq: 39
+}
+
+get {
+  url: {{apiUrl}}/trips/{{legsTripId}}/legs
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+  res.body.legs.length: eq 1
+  res.body.legs[0].to.lon: eq 6.5
+}

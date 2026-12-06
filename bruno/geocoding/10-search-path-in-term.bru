@@ -1,0 +1,21 @@
+meta {
+  name: A search term cannot change where Photon is asked
+  type: http
+  seq: 10
+}
+
+get {
+  url: {{apiUrl}}/geocode/search?q=..%2Freverse%3Flat%3D52.36%26lon%3D4.8852%23
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("it is a term that matches nothing", function () {
+    expect(res.getBody()).to.eql([]);
+  });
+}

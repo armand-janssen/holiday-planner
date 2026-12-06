@@ -1,0 +1,25 @@
+meta {
+  name: The owner changes everything of a POI, also where it is
+  type: http
+  seq: 45
+}
+
+put {
+  url: {{apiUrl}}/trips/{{poisTripId}}/pois/{{poiId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {"place": {"name": "Uitzicht", "lat": 46.5, "lon": 8.1}, "category": "viewpoint", "url": null, "notes": "<b>mooi</b>", "source": "coordinates", "stayId": null}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("the answer is the changed POI", function () {
+    expect(res.getBody()).to.eql({ id: bru.getVar("poiId"), ...{"place": {"name": "Uitzicht", "lat": 46.5, "lon": 8.1, "osm": null}, "category": "viewpoint", "url": null, "notes": "<b>mooi</b>", "source": "coordinates", "stayId": null}, day: null, dayOrder: null });
+  });
+}

@@ -1,0 +1,20 @@
+meta {
+  name: A POI moved to typed coordinates loses its OpenStreetMap object
+  type: http
+  seq: 70
+}
+
+put {
+  url: {{apiUrl}}/trips/{{detailsTripId}}/pois/{{detailsFullId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {"place": {"name": "Rijksmuseum", "lat": 52.3601, "lon": 4.8852, "osm": null}, "category": "museum", "source": "coordinates"}
+}
+
+assert {
+  res.status: eq 200
+  res.body.place.osm: isNull
+}

@@ -1,0 +1,19 @@
+meta {
+  name: A writer removes the header photo
+  type: http
+  seq: 42
+}
+
+delete {
+  url: {{apiUrl}}/trips/{{writerTripId}}/header-photo
+  body: json
+  auth: none
+}
+
+body:json {
+  {}
+}
+
+assert {
+  res.status: eq 204
+}

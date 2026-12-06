@@ -1,0 +1,29 @@
+meta {
+  name: The owner's list gives each trip the dates of its stays
+  type: http
+  seq: 12
+}
+
+get {
+  url: {{apiUrl}}/trips
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("the trip with its stays' dates in date order, and nothing else of them", function () {
+    const trip = res.getBody().find((listed) => listed.id === bru.getVar("listStaysTripId"));
+    expect(trip.stays).to.eql([
+      { arrivalDate: "2026-07-04", departureDate: "2026-07-07" },
+      { arrivalDate: "2026-07-09", departureDate: "2026-07-12" },
+    ]);
+  });
+  test("a trip without stays has an empty list", function () {
+    const trip = res.getBody().find((listed) => listed.id === bru.getVar("listEmptyTripId"));
+    expect(trip.stays).to.eql([]);
+  });
+}

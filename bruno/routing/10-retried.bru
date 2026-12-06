@@ -1,0 +1,28 @@
+meta {
+  name: The route is asked for again after a second, and comes
+  type: http
+  seq: 10
+}
+
+get {
+  url: {{apiUrl}}/trips/{{routingTripId}}/legs
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("the leg has its route, and the total is complete", function () {
+    const { legs, totalDistanceMeters, totalIncomplete } = res.getBody();
+    expect(legs).to.have.length(1);
+    expect(legs[0].distanceMeters).to.equal(50000);
+    expect(totalDistanceMeters).to.equal(50000);
+    expect(totalIncomplete).to.equal(false);
+  });
+  test("the gateway waited a second before it asked again", function () {
+    expect(res.getResponseTime()).to.be.at.least(1000);
+  });
+}

@@ -1,0 +1,22 @@
+meta {
+  name: A day outside the stay has no order
+  type: http
+  seq: 34
+}
+
+put {
+  url: {{apiUrl}}/trips/{{daysTripId}}/stays/{{daysStayId}}/days/2026-07-09
+  body: json
+  auth: none
+}
+
+body:json {
+  {"poiIds": []}
+}
+
+assert {
+  res.status: eq 400
+  res.body.code: eq validation_failed
+  res.body.field: eq day
+  res.body.reason: eq outside_stay
+}

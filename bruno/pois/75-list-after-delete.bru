@@ -1,0 +1,21 @@
+meta {
+  name: The deleted POI is gone from the list
+  type: http
+  seq: 75
+}
+
+get {
+  url: {{apiUrl}}/trips/{{poisTripId}}/pois
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("three POIs are left", function () {
+    expect(res.getBody().map((poi) => poi.id)).to.eql([bru.getVar("poiMinimalId"), bru.getVar("poiAtStayId"), bru.getVar("poiAtSecondStayId")]);
+  });
+}

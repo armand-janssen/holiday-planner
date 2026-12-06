@@ -1,0 +1,23 @@
+meta {
+  name: The owner adds a third stay: a second leg, not in the cache
+  type: http
+  seq: 12
+}
+
+post {
+  url: {{apiUrl}}/trips/{{routingTripId}}/stays
+  body: json
+  auth: none
+}
+
+body:json {
+  { "type": "camping", "place": { "name": "Oost", "lat": {{routingNorthLat}}, "lon": 8.4 }, "arrivalDate": "2026-07-11", "departureDate": "2026-07-13" }
+}
+
+assert {
+  res.status: eq 201
+}
+
+script:post-response {
+  bru.setVar("routingEastId", res.getBody().id);
+}

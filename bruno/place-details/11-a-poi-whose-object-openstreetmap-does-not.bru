@@ -1,0 +1,23 @@
+meta {
+  name: A POI whose object OpenStreetMap does not know
+  type: http
+  seq: 11
+}
+
+post {
+  url: {{apiUrl}}/trips/{{detailsTripId}}/pois
+  body: json
+  auth: none
+}
+
+body:json {
+  {"place": {"name": "Bankje", "lat": 52.36, "lon": 4.8852, "osm": {"type": "N", "id": 42}}, "category": "museum", "source": "search"}
+}
+
+assert {
+  res.status: eq 201
+}
+
+script:post-response {
+  bru.setVar("detailsNoneId", res.getBody().id);
+}

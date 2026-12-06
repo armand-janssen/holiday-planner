@@ -1,0 +1,16 @@
+meta {
+  name: Removed: the trip is not found
+  type: http
+  seq: 63
+}
+
+get {
+  url: {{apiUrl}}/trips/{{mTripId}}
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 404
+  res.body.code: eq not_found
+}

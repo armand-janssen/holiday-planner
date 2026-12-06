@@ -1,0 +1,22 @@
+meta {
+  name: An unknown link, without a session
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{apiUrl}}/invites/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 404
+  res.body.code: eq invite_invalid
+}
+
+tests {
+  test("the answer is only the code, the same for every invalid link", function () {
+    expect(res.getBody()).to.eql({ code: "invite_invalid" });
+  });
+}

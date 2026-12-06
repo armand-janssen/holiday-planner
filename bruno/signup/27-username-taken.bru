@@ -1,0 +1,26 @@
+meta {
+  name: A taken username is refused, also in another case and with spaces
+  type: http
+  seq: 27
+}
+
+post {
+  url: {{apiUrl}}/invites/{{signupReaderToken}}/accept
+  body: json
+  auth: none
+}
+
+body:json {
+  {"username": "  SIGNUP-OWNER-{{runId}} ", "name": "New Comer", "password": "signup-password-1"}
+}
+
+assert {
+  res.status: eq 409
+  res.body.code: eq username_taken
+}
+
+tests {
+  test("the answer is only the code", function () {
+    expect(res.getBody()).to.eql({ code: "username_taken" });
+  });
+}

@@ -1,0 +1,16 @@
+meta {
+  name: The new theme is stored
+  type: http
+  seq: 34
+}
+
+get {
+  url: {{apiUrl}}/auth/me
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+  res.body.theme: eq aurora
+}

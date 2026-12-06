@@ -1,0 +1,21 @@
+meta {
+  name: The search starts with the trip's name
+  type: http
+  seq: 14
+}
+
+post {
+  url: {{apiUrl}}/trips/{{headerTripId}}/header-photo/search
+  body: json
+  auth: none
+}
+
+body:json {
+  {}
+}
+
+assert {
+  res.status: eq 200
+  res.body.words: eq Texel {{runId}}
+  res.body.photos: length 9
+}

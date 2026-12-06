@@ -1,0 +1,16 @@
+meta {
+  name: Reachability area around a stay
+  seq: 16
+}
+
+docs {
+  The admin creates a user of this run, who asks for the area reachable from a stay location by
+  car, by bike and on foot within some minutes. Any logged-in user may: areas belong to no trip.
+  The test stack allows 60 minutes by car and by bike and 30 on foot, so each mode has a most of
+  its own. OpenRouteService is the fake service of the test stack: an area is a diamond around the
+  location, as far as the profile goes in the time. Its request count shows what came from the
+  cache; because the cache keeps what an earlier run asked for, every run has a location of its
+  own. The clock is shifted a minute for a fresh budget of calls and reset afterwards, as is the
+  fake. A run makes 6 calls to OpenRouteService. Bruno's own cookie is the session of whoever
+  logged in last.
+}

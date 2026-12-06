@@ -1,0 +1,19 @@
+meta {
+  name: The admin deletes their trip, so the tests that follow find the admin without trips
+  type: http
+  seq: 62
+}
+
+delete {
+  url: {{apiUrl}}/trips/{{adminTripId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {}
+}
+
+assert {
+  res.status: eq 204
+}

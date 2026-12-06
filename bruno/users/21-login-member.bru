@@ -1,0 +1,31 @@
+meta {
+  name: The new user logs in
+  type: http
+  seq: 21
+}
+
+post {
+  url: {{apiUrl}}/auth/login
+  body: json
+  auth: none
+}
+
+headers {
+  X-Forwarded-For: 203.0.113.21
+}
+
+body:json {
+  { "username": " Member-{{runId}}", "password": "member-password-1" }
+}
+
+assert {
+  res.status: eq 200
+  res.body.name: eq Mem Ber
+  res.body.isAdmin: eq false
+  res.body.language: eq null
+  res.body.colorMode: eq null
+}
+
+script:post-response {
+  bru.setVar("memberSession", [].concat(res.getHeader("set-cookie")).join().split(";")[0]);
+}

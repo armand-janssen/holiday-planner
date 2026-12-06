@@ -1,0 +1,21 @@
+meta {
+  name: Writer: names and permissions, no ids
+  type: http
+  seq: 31
+}
+
+get {
+  url: {{apiUrl}}/trips/{{mTripId}}/members
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("no ids", function () {
+    expect(res.getBody().map((member) => Object.keys(member))).to.eql([["name", "permission"], ["name", "permission"], ["name", "permission"]]);
+  });
+}

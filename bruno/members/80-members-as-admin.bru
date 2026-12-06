@@ -1,0 +1,21 @@
+meta {
+  name: Admin: the members with their ids
+  type: http
+  seq: 80
+}
+
+get {
+  url: {{apiUrl}}/trips/{{mTripId}}/members
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("Kim with her id", function () {
+    expect(res.getBody()[1]).to.eql({ name: "Members Kim", permission: "writer", userId: bru.getVar("mKimId") });
+  });
+}

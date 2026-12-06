@@ -1,0 +1,16 @@
+meta {
+  name: The writer is still writer
+  type: http
+  seq: 40
+}
+
+get {
+  url: {{apiUrl}}/trips/{{signupTripId}}
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+  res.body.role: eq writer
+}

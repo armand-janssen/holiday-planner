@@ -1,0 +1,20 @@
+meta {
+  name: Someone outside the trip cannot remove
+  type: http
+  seq: 58
+}
+
+delete {
+  url: {{apiUrl}}/trips/{{photosTripId}}/pois/{{photosPoiId}}/example-photo
+  body: json
+  auth: none
+}
+
+body:json {
+  {}
+}
+
+assert {
+  res.status: eq 404
+  res.body.code: eq not_found
+}

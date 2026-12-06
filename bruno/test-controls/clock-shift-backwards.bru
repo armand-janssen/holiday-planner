@@ -1,0 +1,20 @@
+meta {
+  name: Shift the clock backwards is refused
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{apiUrl}}/test/clock/shift
+  body: json
+  auth: none
+}
+
+body:json {
+  { "seconds": -60 }
+}
+
+assert {
+  res.status: eq 400
+  res.body.code: eq invalid_request
+}

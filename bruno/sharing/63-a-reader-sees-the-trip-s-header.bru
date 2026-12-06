@@ -1,0 +1,22 @@
+meta {
+  name: A reader sees the trip's header photo in the list
+  type: http
+  seq: 63
+}
+
+get {
+  url: {{apiUrl}}/trips
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("the trip list says whether the trip has a header photo", function () {
+    const trip = res.getBody().find((found) => found.id === bru.getVar("sharingTripId"));
+    expect(trip.headerPhoto).to.equal(true);
+  });
+}

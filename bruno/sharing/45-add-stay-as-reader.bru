@@ -1,0 +1,20 @@
+meta {
+  name: A reader cannot add a stay
+  type: http
+  seq: 45
+}
+
+post {
+  url: {{apiUrl}}/trips/{{sharingTripId}}/stays
+  body: json
+  auth: none
+}
+
+body:json {
+  {"type": "camping", "place": {"name": "De Berk", "lat": 52.36, "lon": 4.8852}, "arrivalDate": "2026-07-12", "departureDate": "2026-07-14"}
+}
+
+assert {
+  res.status: eq 403
+  res.body.code: eq forbidden
+}

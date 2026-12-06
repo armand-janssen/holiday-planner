@@ -1,0 +1,22 @@
+meta {
+  name: A username of 31 characters
+  type: http
+  seq: 11
+}
+
+post {
+  url: {{apiUrl}}/users
+  body: json
+  auth: none
+}
+
+body:json {
+  { "username": "abcdefghijklmnopqrstuvwxyz01234", "name": "Mem Ber", "password": "member-password-1" }
+}
+
+assert {
+  res.status: eq 400
+  res.body.code: eq validation_failed
+  res.body.field: eq username
+  res.body.reason: eq too_long
+}

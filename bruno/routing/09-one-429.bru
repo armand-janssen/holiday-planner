@@ -1,0 +1,19 @@
+meta {
+  name: OpenRouteService answers HTTP 429 once
+  type: http
+  seq: 9
+}
+
+put {
+  url: {{fakeUrl}}/control/behaviour/ors
+  body: json
+  auth: none
+}
+
+body:json {
+  { "behaviour": "http_429", "requests": 1 }
+}
+
+assert {
+  res.status: eq 204
+}

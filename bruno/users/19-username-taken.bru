@@ -1,0 +1,20 @@
+meta {
+  name: A username that is taken, in other capitals
+  type: http
+  seq: 19
+}
+
+post {
+  url: {{apiUrl}}/users
+  body: json
+  auth: none
+}
+
+body:json {
+  { "username": "MEMBER-{{runId}}", "name": "Someone Else", "password": "another-password-1" }
+}
+
+assert {
+  res.status: eq 409
+  res.body.code: eq username_taken
+}

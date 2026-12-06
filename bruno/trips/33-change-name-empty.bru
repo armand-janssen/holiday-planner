@@ -1,0 +1,22 @@
+meta {
+  name: A change cannot empty the name
+  type: http
+  seq: 33
+}
+
+put {
+  url: {{apiUrl}}/trips/{{tripId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  { "name": " ", "startDate": "2026-07-04", "endDate": "2026-07-18", "travelMode": "car" }
+}
+
+assert {
+  res.status: eq 400
+  res.body.code: eq validation_failed
+  res.body.field: eq name
+  res.body.reason: eq required
+}

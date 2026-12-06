@@ -1,0 +1,20 @@
+meta {
+  name: A reader cannot remove a member (their own)
+  type: http
+  seq: 76
+}
+
+delete {
+  url: {{apiUrl}}/trips/{{sharingTripId}}/members/{{sharingReaderId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {}
+}
+
+assert {
+  res.status: eq 403
+  res.body.code: eq forbidden
+}

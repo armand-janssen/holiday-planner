@@ -1,0 +1,32 @@
+meta {
+  name: The owner sets home: the name is trimmed
+  type: http
+  seq: 8
+}
+
+put {
+  url: {{apiUrl}}/trips/{{homeTripId}}/home
+  body: json
+  auth: none
+}
+
+body:json {
+  { "name": "  Thuis ", "lat": 52.36, "lon": 4.8852 }
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("the answer is the trip with its home, as separate lat and lon", function () {
+    expect(res.getBody()).to.eql({
+      id: bru.getVar("homeTripId"),
+      name: "Zomer",
+      startDate: "2026-07-04",
+      endDate: "2026-07-18",
+      travelMode: "car",
+      home: { name: "Thuis", lat: 52.36, lon: 4.8852 },
+    });
+  });
+}

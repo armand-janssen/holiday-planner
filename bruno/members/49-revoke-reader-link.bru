@@ -1,0 +1,19 @@
+meta {
+  name: Owner: revoke the reader link
+  type: http
+  seq: 49
+}
+
+delete {
+  url: {{apiUrl}}/trips/{{mTripId}}/invites/{{mReaderLinkId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {}
+}
+
+assert {
+  res.status: eq 204
+}

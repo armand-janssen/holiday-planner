@@ -1,0 +1,50 @@
+meta {
+  name: Tenth failed login from one IPv6 /64, each from another address in it
+  type: http
+  seq: 23
+}
+
+post {
+  url: {{apiUrl}}/auth/login
+  body: json
+  auth: none
+}
+
+headers {
+  X-Forwarded-For: 2001:db8:1:2::10
+}
+
+body:json {
+  { "username": "admin", "password": "not-the-password" }
+}
+
+script:pre-request {
+  // Nine failed logins first, each from another address in 2001:db8:1:2::/64; this request is the tenth.
+  let failed = 0;
+  for (let attempt = 1; attempt <= 9; attempt++) {
+    await bru.sendRequest(
+      {
+        method: "POST",
+        url: bru.interpolate("{{apiUrl}}/auth/login"),
+        headers: { "content-type": "application/json", "x-forwarded-for": "2001:db8:1:2::" + attempt },
+        data: { username: "admin", password: "not-the-password" },
+      },
+      function (error, response) {
+        // 401 is invalid_login; a locked attempt would be 429.
+        if ((error ? error.status : response.status) === 401) failed++;
+      },
+    );
+  }
+  bru.setVar("failedBefore", failed);
+}
+
+tests {
+  test("the nine attempts before this one were refused as invalid logins (401), not locked", function () {
+    expect(bru.getVar("failedBefore")).to.equal(9);
+  });
+}
+
+assert {
+  res.status: eq 401
+  res.body.code: eq invalid_login
+}

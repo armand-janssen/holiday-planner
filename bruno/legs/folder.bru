@@ -1,0 +1,13 @@
+meta {
+  name: Legs of a trip
+  seq: 12
+}
+
+docs {
+  The admin creates two users of this run: the owner, who makes a trip with a home and two stays
+  and asks for its legs, and another user, who is not a member of it. OpenRouteService is the
+  fake service of the test stack: a route is a straight line, 100 km for every degree, at
+  90 km/h. Its request count shows what came from the route cache; because the cache keeps what
+  an earlier run asked for, every run has places of its own. The fake is reset afterwards.
+  Bruno's own cookie is the session of whoever logged in last.
+}

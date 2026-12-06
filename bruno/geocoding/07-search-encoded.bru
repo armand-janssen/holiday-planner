@@ -1,0 +1,21 @@
+meta {
+  name: A search term with spaces and signs is one term, trimmed
+  type: http
+  seq: 7
+}
+
+get {
+  url: {{apiUrl}}/geocode/search?q=%20museumstr%20
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("the one place that matches", function () {
+    expect(res.getBody()).to.eql([{ name: "Museumstraat", description: "1071 XX Amsterdam, Noord-Holland, Nederland", lat: 52.3599957, lon: 4.8852392, osm: { type: "W", id: 219327099 } }]);
+  });
+}

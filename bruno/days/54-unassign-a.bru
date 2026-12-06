@@ -1,0 +1,22 @@
+meta {
+  name: Rijksmuseum made unassigned through its own save: it has no day
+  type: http
+  seq: 54
+}
+
+put {
+  url: {{apiUrl}}/trips/{{daysTripId}}/pois/{{daysPoiA}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {"place": {"name": "Rijksmuseum", "lat": 52.36, "lon": 4.8852}, "category": "museum", "url": null, "notes": null, "source": "search", "stayId": null}
+}
+
+assert {
+  res.status: eq 200
+  res.body.stayId: isNull
+  res.body.day: isNull
+  res.body.dayOrder: isNull
+}

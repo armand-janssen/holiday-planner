@@ -1,0 +1,27 @@
+meta {
+  name: That no route exists is cached: the leg still says no_route
+  type: http
+  seq: 27
+}
+
+get {
+  url: {{apiUrl}}/trips/{{routingTripId}}/legs
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("the leg says no_route, which is not unavailable; the total is the other leg's, and incomplete", function () {
+    const { legs, totalDistanceMeters, totalIncomplete } = res.getBody();
+    expect(legs).to.have.length(2);
+    expect(legs[0].distanceMeters).to.equal(50000);
+    expect(legs[1]).to.have.all.keys("from", "to", "status");
+    expect(legs[1].status).to.equal("no_route");
+    expect(totalDistanceMeters).to.equal(50000);
+    expect(totalIncomplete).to.equal(true);
+  });
+}

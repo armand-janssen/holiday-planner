@@ -1,0 +1,16 @@
+meta {
+  name: The POIs of a deleted trip
+  type: http
+  seq: 77
+}
+
+get {
+  url: {{apiUrl}}/trips/{{poisTripId}}/pois
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 404
+  res.body.code: eq not_found
+}

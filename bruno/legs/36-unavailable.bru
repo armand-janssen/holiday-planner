@@ -1,0 +1,26 @@
+meta {
+  name: With OpenRouteService failing, a new route is unavailable
+  type: http
+  seq: 36
+}
+
+get {
+  url: {{apiUrl}}/trips/{{legsTripId}}/legs
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("the leg says unavailable, without OpenRouteService's own words; the total is incomplete", function () {
+    const { legs, totalDistanceMeters, totalIncomplete } = res.getBody();
+    expect(legs).to.have.length(1);
+    expect(legs[0]).to.have.all.keys("from", "to", "status");
+    expect(legs[0].status).to.equal("unavailable");
+    expect(totalDistanceMeters).to.equal(0);
+    expect(totalIncomplete).to.equal(true);
+  });
+}

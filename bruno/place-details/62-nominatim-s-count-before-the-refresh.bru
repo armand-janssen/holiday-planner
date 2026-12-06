@@ -1,0 +1,19 @@
+meta {
+  name: Nominatim's count before the refresh
+  type: http
+  seq: 62
+}
+
+get {
+  url: {{fakeUrl}}/control/requests
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+script:post-response {
+  bru.setVar("detailsNominatimRefresh", res.getBody().nominatim);
+}

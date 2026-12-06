@@ -1,0 +1,22 @@
+meta {
+  name: A link of a deleted trip is invalid, as an unknown one
+  type: http
+  seq: 104
+}
+
+get {
+  url: {{apiUrl}}/invites/{{sharingToken}}
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 404
+  res.body.code: eq invite_invalid
+}
+
+tests {
+  test("the answer is only the code, the same for every invalid link", function () {
+    expect(res.getBody()).to.eql({ code: "invite_invalid" });
+  });
+}

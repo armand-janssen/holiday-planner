@@ -1,0 +1,19 @@
+meta {
+  name: The owner deletes a POI
+  type: http
+  seq: 72
+}
+
+delete {
+  url: {{apiUrl}}/trips/{{poisTripId}}/pois/{{poiId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {}
+}
+
+assert {
+  res.status: eq 204
+}

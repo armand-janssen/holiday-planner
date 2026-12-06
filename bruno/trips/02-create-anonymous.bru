@@ -1,0 +1,20 @@
+meta {
+  name: Creating a trip without a session
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{apiUrl}}/trips
+  body: json
+  auth: none
+}
+
+body:json {
+  { "name": "Zomer", "startDate": "2026-07-04", "endDate": "2026-07-18", "travelMode": "car" }
+}
+
+assert {
+  res.status: eq 401
+  res.body.code: eq not_authenticated
+}

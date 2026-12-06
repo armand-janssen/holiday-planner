@@ -1,0 +1,20 @@
+meta {
+  name: A writer changes a POI
+  type: http
+  seq: 44
+}
+
+put {
+  url: {{apiUrl}}/trips/{{writerTripId}}/pois/{{writerSecondPoiId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {"place": {"name": "Vondelpark", "lat": 52.36, "lon": 4.8852}, "category": "museum", "source": "search", "stayId": "{{writerStayId}}", "notes": "By the writer"}
+}
+
+assert {
+  res.status: eq 200
+  res.body.notes: eq By the writer
+}

@@ -1,0 +1,19 @@
+meta {
+  name: The owner deletes the trip created with a query string, so the tests that follow find the same trips
+  type: http
+  seq: 63
+}
+
+delete {
+  url: {{apiUrl}}/trips/{{queryTripId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {}
+}
+
+assert {
+  res.status: eq 204
+}

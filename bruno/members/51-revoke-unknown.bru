@@ -1,0 +1,20 @@
+meta {
+  name: Owner: an unknown link
+  type: http
+  seq: 51
+}
+
+delete {
+  url: {{apiUrl}}/trips/{{mTripId}}/invites/999999999
+  body: json
+  auth: none
+}
+
+body:json {
+  {}
+}
+
+assert {
+  res.status: eq 404
+  res.body.code: eq not_found
+}

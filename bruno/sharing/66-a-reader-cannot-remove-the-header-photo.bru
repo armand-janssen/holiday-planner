@@ -1,0 +1,20 @@
+meta {
+  name: A reader cannot remove the header photo
+  type: http
+  seq: 66
+}
+
+delete {
+  url: {{apiUrl}}/trips/{{sharingTripId}}/header-photo
+  body: json
+  auth: none
+}
+
+body:json {
+  {}
+}
+
+assert {
+  res.status: eq 403
+  res.body.code: eq forbidden
+}

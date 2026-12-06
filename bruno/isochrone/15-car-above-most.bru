@@ -1,0 +1,22 @@
+meta {
+  name: 5 minutes more than the most by car is refused
+  type: http
+  seq: 15
+}
+
+post {
+  url: {{apiUrl}}/routes/isochrone
+  body: json
+  auth: none
+}
+
+body:json {
+  { "location": { "lat": {{isoLat}}, "lon": 8 }, "profile": "driving-car", "minutes": 65 }
+}
+
+assert {
+  res.status: eq 400
+  res.body.code: eq validation_failed
+  res.body.field: eq minutes
+  res.body.reason: eq invalid
+}

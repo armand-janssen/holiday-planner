@@ -1,0 +1,20 @@
+meta {
+  name: Where no town is known the default words are the stay type alone, never its name
+  type: http
+  seq: 19
+}
+
+post {
+  url: {{apiUrl}}/trips/{{photosTripId}}/stays/{{photosStayId}}/example-photo/search
+  body: json
+  auth: none
+}
+
+body:json {
+  {}
+}
+
+assert {
+  res.status: eq 200
+  res.body.words: eq campsite
+}

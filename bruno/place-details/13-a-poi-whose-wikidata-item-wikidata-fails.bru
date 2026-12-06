@@ -1,0 +1,23 @@
+meta {
+  name: A POI whose Wikidata item Wikidata fails to answer
+  type: http
+  seq: 13
+}
+
+post {
+  url: {{apiUrl}}/trips/{{detailsTripId}}/pois
+  body: json
+  auth: none
+}
+
+body:json {
+  {"place": {"name": "De Kas", "lat": 52.36, "lon": 4.8852, "osm": {"type": "N", "id": 1000000002}}, "category": "museum", "source": "search"}
+}
+
+assert {
+  res.status: eq 201
+}
+
+script:post-response {
+  bru.setVar("detailsWikidataFailsId", res.getBody().id);
+}

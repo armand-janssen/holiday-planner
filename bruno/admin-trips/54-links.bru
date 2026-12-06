@@ -1,0 +1,25 @@
+meta {
+  name: Admin: the links
+  type: http
+  seq: 54
+}
+
+get {
+  url: {{apiUrl}}/trips/{{adminTripId}}/invites
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("the admin's link, then the owner's, both active", function () {
+    expect(res.getBody().map((link) => [link.permission, link.state])).to.eql([["reader", "active"], ["reader", "active"]]);
+  });
+}
+
+script:post-response {
+  bru.setVar("adminLinkId", res.getBody()[1].id);
+}

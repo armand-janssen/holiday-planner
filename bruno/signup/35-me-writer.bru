@@ -1,0 +1,17 @@
+meta {
+  name: The new writer is logged in, and not an admin
+  type: http
+  seq: 35
+}
+
+get {
+  url: {{apiUrl}}/auth/me
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+  res.body.name: eq Signup Writer
+  res.body.isAdmin: eq false
+}

@@ -1,0 +1,24 @@
+meta {
+  name: The removed stay is gone from the list
+  type: http
+  seq: 67
+}
+
+get {
+  url: {{apiUrl}}/trips/{{staysTripId}}/stays
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("first and last are left", function () {
+    expect(res.getBody()).to.eql([
+      { id: bru.getVar("firstStayId"), type: "hotel", place: { name: "Hotel Eerst", lat: 51.9225, lon: 4.47917, osm: null }, arrivalDate: "2026-07-04", departureDate: "2026-07-08", picture: null },
+      { id: bru.getVar("lastStayId"), type: "bnb", place: { name: "B&B Laatst", lat: 50.8514, lon: 5.691, osm: null }, arrivalDate: "2026-07-12", departureDate: "2026-07-17", picture: null },
+    ]);
+  });
+}

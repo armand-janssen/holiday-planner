@@ -1,0 +1,21 @@
+meta {
+  name: None of the refused trips was created
+  type: http
+  seq: 26
+}
+
+get {
+  url: {{apiUrl}}/trips
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("the list is empty", function () {
+    expect(res.getBody()).to.eql([]);
+  });
+}

@@ -1,0 +1,16 @@
+meta {
+  name: The legs of a trip that does not exist
+  type: http
+  seq: 44
+}
+
+get {
+  url: {{apiUrl}}/trips/999999999/legs
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 404
+  res.body.code: eq not_found
+}

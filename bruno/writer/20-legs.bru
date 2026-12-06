@@ -1,0 +1,15 @@
+meta {
+  name: A writer sees the legs
+  type: http
+  seq: 20
+}
+
+get {
+  url: {{apiUrl}}/trips/{{writerTripId}}/legs
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}

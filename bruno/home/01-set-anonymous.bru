@@ -1,0 +1,20 @@
+meta {
+  name: Setting home without a session
+  type: http
+  seq: 1
+}
+
+put {
+  url: {{apiUrl}}/trips/1/home
+  body: json
+  auth: none
+}
+
+body:json {
+  { "name": "Thuis", "lat": 52.36, "lon": 4.8852 }
+}
+
+assert {
+  res.status: eq 401
+  res.body.code: eq not_authenticated
+}

@@ -1,0 +1,19 @@
+meta {
+  name: The admin creates a user who is not a member of the trips
+  type: http
+  seq: 7
+}
+
+post {
+  url: {{apiUrl}}/users
+  body: json
+  auth: none
+}
+
+body:json {
+  {"username": "pois-other-{{runId}}", "name": "Pois Other", "password": "other-password-1"}
+}
+
+assert {
+  res.status: eq 201
+}

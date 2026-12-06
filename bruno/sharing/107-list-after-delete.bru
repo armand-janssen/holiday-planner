@@ -1,0 +1,21 @@
+meta {
+  name: The deleted trip is gone from the reader's list
+  type: http
+  seq: 107
+}
+
+get {
+  url: {{apiUrl}}/trips
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("not there", function () {
+    expect(res.getBody().map((trip) => trip.id)).to.not.include(bru.getVar("sharingTripId"));
+  });
+}

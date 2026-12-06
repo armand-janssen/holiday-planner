@@ -1,0 +1,19 @@
+meta {
+  name: OpenRouteService finds no route
+  type: http
+  seq: 23
+}
+
+put {
+  url: {{fakeUrl}}/control/behaviour/ors
+  body: json
+  auth: none
+}
+
+body:json {
+  { "behaviour": "no_route" }
+}
+
+assert {
+  res.status: eq 204
+}

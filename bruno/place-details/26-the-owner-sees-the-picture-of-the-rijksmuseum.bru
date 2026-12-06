@@ -1,0 +1,28 @@
+meta {
+  name: The owner sees the picture of the Rijksmuseum, from the app
+  type: http
+  seq: 26
+}
+
+get {
+  url: {{apiUrl}}/trips/{{detailsTripId}}/pois/{{detailsFullId}}/picture
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("a JPEG, not to be sniffed, cached privately and asked again each time", function () {
+    expect(res.getHeader("content-type")).to.equal("image/jpeg");
+    expect(res.getHeader("x-content-type-options")).to.equal("nosniff");
+    expect(res.getHeader("cache-control")).to.equal("private, no-cache");
+    expect(res.getHeader("etag")).to.match(/^"[0-9a-f-]{36}\.jpg"$/);
+  });
+}
+
+script:post-response {
+  bru.setVar("detailsPictureEtag", res.getHeader("etag"));
+}

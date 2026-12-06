@@ -1,0 +1,29 @@
+meta {
+  name: The owner adds a POI: name and url are trimmed
+  type: http
+  seq: 40
+}
+
+post {
+  url: {{apiUrl}}/trips/{{poisTripId}}/pois
+  body: json
+  auth: none
+}
+
+body:json {
+  {"place": {"name": "  Rijksmuseum ", "lat": 52.36, "lon": 4.8852}, "category": "museum", "url": " https://www.rijksmuseum.nl/nl ", "notes": "Nachtwacht.\nOp maandag rustig.", "source": "search", "stayId": null}
+}
+
+assert {
+  res.status: eq 201
+}
+
+script:post-response {
+  bru.setVar("poiId", res.getBody().id);
+}
+
+tests {
+  test("the answer is the POI, unassigned", function () {
+    expect(res.getBody()).to.eql({ id: bru.getVar("poiId"), ...{"place": {"name": "Rijksmuseum", "lat": 52.36, "lon": 4.8852, "osm": null}, "category": "museum", "url": "https://www.rijksmuseum.nl/nl", "notes": "Nachtwacht.\nOp maandag rustig.", "source": "search", "stayId": null}, day: null, dayOrder: null });
+  });
+}

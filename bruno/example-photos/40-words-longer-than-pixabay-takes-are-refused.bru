@@ -1,0 +1,21 @@
+meta {
+  name: Words longer than Pixabay takes are refused
+  type: http
+  seq: 40
+}
+
+post {
+  url: {{apiUrl}}/trips/{{photosTripId}}/pois/{{photosPoiId}}/example-photo/search
+  body: json
+  auth: none
+}
+
+body:json {
+  {"words": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"}
+}
+
+assert {
+  res.status: eq 400
+  res.body.field: eq words
+  res.body.reason: eq too_long
+}

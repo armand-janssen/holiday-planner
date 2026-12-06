@@ -1,0 +1,16 @@
+meta {
+  name: An address lookup without longitude is refused
+  type: http
+  seq: 18
+}
+
+get {
+  url: {{apiUrl}}/geocode/reverse?lat=52.36
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 400
+  res.body.code: eq invalid_coordinates
+}

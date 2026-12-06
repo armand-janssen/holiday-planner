@@ -1,0 +1,21 @@
+meta {
+  name: The owner sees the admin's planning
+  type: http
+  seq: 62
+}
+
+get {
+  url: {{apiUrl}}/trips/{{adminTripId}}/pois
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("the one POI, planned by the admin", function () {
+    expect(res.getBody().map((poi) => [poi.id, poi.day])).to.eql([[bru.getVar("adminPoiId"), "2026-07-08"]]);
+  });
+}

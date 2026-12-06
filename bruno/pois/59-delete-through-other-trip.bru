@@ -1,0 +1,26 @@
+meta {
+  name: Deleting a POI through another trip of the owner
+  type: http
+  seq: 59
+}
+
+delete {
+  url: {{apiUrl}}/trips/{{poisOtherTripId}}/pois/{{poiId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {}
+}
+
+assert {
+  res.status: eq 404
+  res.body.code: eq not_found
+}
+
+tests {
+  test("the answer says nothing about the trip", function () {
+    expect(res.getBody()).to.eql({ code: "not_found" });
+  });
+}

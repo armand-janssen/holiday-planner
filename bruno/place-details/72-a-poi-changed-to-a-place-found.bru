@@ -1,0 +1,21 @@
+meta {
+  name: A POI changed to a place found by search gets its object
+  type: http
+  seq: 72
+}
+
+put {
+  url: {{apiUrl}}/trips/{{detailsTripId}}/pois/{{detailsFullId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {"place": {"name": "Rijksmuseum", "lat": 52.36, "lon": 4.8852, "osm": {"type": "W", "id": 29989787}}, "category": "museum", "source": "search"}
+}
+
+assert {
+  res.status: eq 200
+  res.body.place.osm.type: eq W
+  res.body.place.osm.id: eq 29989787
+}

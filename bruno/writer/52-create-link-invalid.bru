@@ -1,0 +1,20 @@
+meta {
+  name: A writer is refused before the body is looked at
+  type: http
+  seq: 52
+}
+
+post {
+  url: {{apiUrl}}/trips/{{writerTripId}}/invites
+  body: json
+  auth: none
+}
+
+body:json {
+  {"permission": "owner"}
+}
+
+assert {
+  res.status: eq 403
+  res.body.code: eq forbidden
+}

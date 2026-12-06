@@ -1,0 +1,16 @@
+meta {
+  name: Someone else's member list does not exist
+  type: http
+  seq: 79
+}
+
+get {
+  url: {{apiUrl}}/trips/{{sharingTripId}}/members
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 404
+  res.body.code: eq not_found
+}

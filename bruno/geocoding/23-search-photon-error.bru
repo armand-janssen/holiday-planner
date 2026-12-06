@@ -1,0 +1,21 @@
+meta {
+  name: With Photon failing, search is unavailable
+  type: http
+  seq: 23
+}
+
+get {
+  url: {{apiUrl}}/geocode/search?q=museum
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 503
+}
+
+tests {
+  test("the answer is the code alone, without Photon's own words", function () {
+    expect(res.getBody()).to.eql({ code: "geocoding_unavailable" });
+  });
+}

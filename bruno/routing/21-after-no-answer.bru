@@ -1,0 +1,31 @@
+meta {
+  name: Without an answer the new leg is unavailable once the time limit has passed
+  type: http
+  seq: 21
+}
+
+get {
+  url: {{apiUrl}}/trips/{{routingTripId}}/legs
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("the cached leg has its route, the other says unavailable and nothing more; the total is the cached leg's, and incomplete", function () {
+    const { legs, totalDistanceMeters, totalIncomplete } = res.getBody();
+    expect(legs).to.have.length(2);
+    expect(legs[0].distanceMeters).to.equal(50000);
+    expect(legs[0].geometry).to.have.length(3);
+    expect(legs[1]).to.have.all.keys("from", "to", "status");
+    expect(legs[1].status).to.equal("unavailable");
+    expect(totalDistanceMeters).to.equal(50000);
+    expect(totalIncomplete).to.equal(true);
+  });
+  test("the API waited for OpenRouteService's 2 seconds of the test stack", function () {
+    expect(res.getResponseTime()).to.be.at.least(2000);
+  });
+}

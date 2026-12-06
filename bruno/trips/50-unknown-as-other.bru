@@ -1,0 +1,22 @@
+meta {
+  name: A trip that does not exist answers the same as someone else's
+  type: http
+  seq: 50
+}
+
+get {
+  url: {{apiUrl}}/trips/999999999999
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 404
+  res.body.code: eq not_found
+}
+
+tests {
+  test("the answer says nothing about the trip", function () {
+    expect(res.getBody()).to.eql({ code: "not_found" });
+  });
+}

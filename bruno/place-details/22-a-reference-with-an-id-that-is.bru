@@ -1,0 +1,22 @@
+meta {
+  name: A reference with an id that is no positive whole number is refused
+  type: http
+  seq: 22
+}
+
+post {
+  url: {{apiUrl}}/trips/{{detailsTripId}}/pois
+  body: json
+  auth: none
+}
+
+body:json {
+  {"place": {"name": "Nul", "lat": 52.36, "lon": 4.8852, "osm": {"type": "W", "id": "29989787"}}, "category": "museum", "source": "search"}
+}
+
+assert {
+  res.status: eq 400
+  res.body.code: eq validation_failed
+  res.body.field: eq osm
+  res.body.reason: eq invalid
+}

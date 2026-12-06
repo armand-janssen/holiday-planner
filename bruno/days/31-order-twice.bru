@@ -1,0 +1,22 @@
+meta {
+  name: An order with a POI twice is refused
+  type: http
+  seq: 31
+}
+
+put {
+  url: {{apiUrl}}/trips/{{daysTripId}}/stays/{{daysStayId}}/days/2026-07-06
+  body: json
+  auth: none
+}
+
+body:json {
+  {"poiIds": ["{{daysPoiC}}", "{{daysPoiA}}", "{{daysPoiA}}"]}
+}
+
+assert {
+  res.status: eq 400
+  res.body.code: eq validation_failed
+  res.body.field: eq poiIds
+  res.body.reason: eq invalid
+}

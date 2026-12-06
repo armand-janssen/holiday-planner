@@ -1,0 +1,17 @@
+meta {
+  name: The POI has the example photo
+  type: http
+  seq: 25
+}
+
+get {
+  url: {{apiUrl}}/trips/{{photosTripId}}/pois/{{photosPoiId}}/example-photo
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+  res.body.photo.photographer: eq Anna de Vries
+  res.body.photo.page: eq https://pixabay.com/photos/example-1001/
+}

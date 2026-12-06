@@ -1,0 +1,165 @@
+import { execFileSync, spawn, spawnSync } from "node:child_process";
+import { randomBytes } from "node:crypto";
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { createServer, type Server } from "node:https";
+import type { AddressInfo } from "node:net";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
+
+// The heartbeat of scripts/backup.sh for real (NFR-29): the script in the backup service's own
+// image, on the test stack's database, calls a local https listener. Never a real host.
+const script = fileURLToPath(new URL("../../scripts/backup.sh", import.meta.url));
+const compose = readFileSync(fileURLToPath(new URL("../../docker-compose.yml", import.meta.url)), "utf8");
+const image = (() => {
+  // The backup service's lines, up to the next service or top-level key.
+  const backupService = /\n {2}backup:\n((?: {4}.*\n| *#.*\n|\s*\n)*)/.exec(compose)?.[1] ?? "";
+  const found = /^ {4}image: (\S+)$/m.exec(backupService)?.[1];
+  if (!found) throw new Error("docker-compose.yml: the backup service has no image line");
+  return found;
+})();
+
+const temp = mkdtempSync(join(tmpdir(), "backup-heartbeat-"));
+const certs = join(temp, "certs");
+
+/**
+ * A self-signed certificate for host.docker.internal, valid from a day ago: the container's clock
+ * may be behind this machine's (Docker Desktop after a sleep). `openssl ca -startdate` works alike
+ * in OpenSSL 3.0 and later and in macOS' LibreSSL; `req -x509` has no portable start date. The name
+ * comes from the config's x509_extensions, so every one of them makes an X.509 version 3 certificate.
+ */
+function makeCertificate() {
+  const run = (...args: string[]) => execFileSync("openssl", args, { cwd: certs, stdio: ["ignore", "ignore", "pipe"] });
+  mkdirSync(certs);
+  writeFileSync(join(certs, "index.txt"), "");
+  writeFileSync(join(certs, "serial"), "01\n");
+  writeFileSync(
+    join(certs, "ca.cnf"),
+    "[ca]\ndefault_ca = d\n[d]\ndatabase = index.txt\nnew_certs_dir = .\nserial = serial\ndefault_md = sha256\npolicy = p\nunique_subject = no\nx509_extensions = e\n[p]\ncommonName = supplied\n" +
+      "[e]\nsubjectAltName = DNS:host.docker.internal\n",
+  );
+  run("req", "-new", "-newkey", "rsa:2048", "-nodes", "-subj", "/CN=host.docker.internal", "-keyout", "key.pem", "-out", "request.pem");
+  const start = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString().replace(/[-:T]|\.\d+/g, "");
+  run("ca", "-batch", "-selfsign", "-notext", "-config", "ca.cnf", "-keyfile", "key.pem", "-in", "request.pem",
+    "-out", "cert.pem", "-startdate", start, "-days", "2");
+}
+makeCertificate();
+
+/** What the listener does with a call: answer 200, answer 500, or never answer. */
+let answer: "ok" | "error" | "none" = "ok";
+const calls: string[] = [];
+let server: Server;
+let url: string;
+let container = "";
+// The test stack's compose project: another copy of it runs under another name (see CLAUDE.md).
+const project = process.env.COMPOSE_PROJECT_NAME || "holiday-planner-test";
+
+beforeAll(async () => {
+  server = createServer({ key: readFileSync(join(certs, "key.pem")), cert: readFileSync(join(certs, "cert.pem")) }, (request, response) => {
+    calls.push(`${request.method} ${request.url}`);
+    if (answer === "ok") response.end("OK");
+    else if (answer === "error") response.writeHead(500).end();
+  });
+  await new Promise<void>((resolve) => server.listen(0, resolve));
+  url = `https://host.docker.internal:${(server.address() as AddressInfo).port}/ping/check-id`;
+});
+
+// Also when a test timed out while its container still ran.
+afterEach(() => {
+  if (container) spawnSync("docker", ["rm", "-f", container], { stdio: "ignore" });
+  container = "";
+});
+
+afterAll(() => {
+  server.closeAllConnections();
+  server.close();
+  rmSync(temp, { recursive: true, force: true });
+});
+
+/**
+ * `backup.sh now` in a throw-away container on the test stack's network. Not as the backup service's
+ * user (uid 1000) but as this machine's, which owns the temporary folders, so on a Linux host the
+ * container may write them and the test may remove what it wrote. `trusted`: the listener's
+ * certificate is the container's only trusted one; otherwise the image's own bundle is used.
+ */
+function backupNow(env: Record<string, string>, trusted = true) {
+  const dir = mkdtempSync(join(temp, "backups-"));
+  const pictures = mkdtempSync(join(temp, "pictures-"));
+  container = `${project}-backup-${randomBytes(4).toString("hex")}`;
+  const args = [
+    "run", "--rm", "--name", container, "--user", `${process.getuid!()}:${process.getgid!()}`,
+    "--network", `${project}_default`, "--add-host", "host.docker.internal:host-gateway",
+    "-v", `${script}:/backup.sh:ro`, "-v", `${dir}:/backups`, "-v", `${pictures}:/pictures`,
+    ...(trusted ? ["-v", `${join(certs, "cert.pem")}:/etc/ssl/certs/ca-certificates.crt:ro`] : []),
+    ...Object.entries({ PGHOST: "db", PGUSER: "test", PGPASSWORD: "test", PGDATABASE: "test", ...env }).flatMap(([k, v]) => ["-e", `${k}=${v}`]),
+    image, "sh", "/backup.sh", "now",
+  ];
+  // Asynchronous, so the listener in this process can answer.
+  return new Promise<{ status: number | null; stderr: string; files: string[]; seconds: number }>((resolve, reject) => {
+    const started = Date.now();
+    const child = spawn("docker", args);
+    let stderr = "";
+    child.stderr.on("data", (chunk) => (stderr += chunk));
+    child.on("error", reject);
+    child.on("close", (status) => resolve({ status, stderr, files: readdirSync(dir), seconds: (Date.now() - started) / 1000 }));
+  });
+}
+
+describe("backup heartbeat", () => {
+  it("calls the address once after a backup that was written", async () => {
+    calls.length = 0;
+    answer = "ok";
+    const result = await backupNow({ BACKUP_HEARTBEAT_URL: url });
+    expect(result.status).toBe(0);
+    expect(result.files).toHaveLength(2);
+    expect(calls).toEqual(["GET /ping/check-id"]);
+  }, 60_000);
+
+  it("calls nothing when the backup failed", async () => {
+    calls.length = 0;
+    const result = await backupNow({ BACKUP_HEARTBEAT_URL: url, PICTURES_DIR: "/missing" });
+    expect(result.status).toBe(1);
+    expect(result.files).toEqual([]);
+    expect(calls).toEqual([]);
+  }, 60_000);
+
+  it("calls nothing and logs nothing about it without an address", async () => {
+    calls.length = 0;
+    const result = await backupNow({ BACKUP_HEARTBEAT_URL: "" });
+    expect(result.status).toBe(0);
+    expect(result.stderr).toBe("");
+    expect(calls).toEqual([]);
+  }, 60_000);
+
+  it("logs an address that answers with an error, and keeps the backup", async () => {
+    calls.length = 0;
+    answer = "error";
+    const result = await backupNow({ BACKUP_HEARTBEAT_URL: url });
+    expect(result.status).toBe(0);
+    expect(result.files).toHaveLength(2);
+    expect(calls).toHaveLength(1);
+    expect(result.stderr).toContain("could not report the backup to BACKUP_HEARTBEAT_URL");
+  }, 60_000);
+
+  it("gives up on an address that does not answer after 10 seconds, logs it, and keeps the backup", async () => {
+    calls.length = 0;
+    answer = "none";
+    const result = await backupNow({ BACKUP_HEARTBEAT_URL: url });
+    expect(result.status).toBe(0);
+    expect(result.files).toHaveLength(2);
+    expect(calls).toHaveLength(1);
+    expect(result.stderr).toContain("ended with 143");
+    expect(result.seconds).toBeLessThan(30);
+  }, 60_000);
+
+  it("refuses an address whose certificate it does not trust, logs it, and keeps the backup", async () => {
+    calls.length = 0;
+    answer = "ok";
+    const result = await backupNow({ BACKUP_HEARTBEAT_URL: url }, false);
+    expect(result.status).toBe(0);
+    expect(result.files).toHaveLength(2);
+    expect(calls).toEqual([]);
+    expect(result.stderr).toContain("could not report the backup to BACKUP_HEARTBEAT_URL");
+  }, 60_000);
+});

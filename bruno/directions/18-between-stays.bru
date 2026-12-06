@@ -1,0 +1,33 @@
+meta {
+  name: Directions by car between the same two stays have the car's time: no caravan factor
+  type: http
+  seq: 18
+}
+
+post {
+  url: {{apiUrl}}/routes/directions
+  body: json
+  auth: none
+}
+
+body:json {
+  { "from": { "lat": {{dirParkingLat}}, "lon": 7 }, "to": { "lat": {{dirMuseumLat}}, "lon": 7 }, "profile": "driving-car" }
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("the distance in metres, the travel time in seconds and the line as lat and lon", function () {
+    const from = { lat: bru.getVar("dirParkingLat"), lon: 7 };
+    const to = { lat: bru.getVar("dirMuseumLat"), lon: 7 };
+    // The fake's route: 100 km for every degree, at 90 km/h, through the middle.
+    expect(Object.keys(res.getBody()).sort()).to.eql(["distanceMeters", "durationSeconds", "geometry"]);
+    expect(res.getBody().distanceMeters).to.equal(3000);
+    expect(res.getBody().durationSeconds).to.equal(120);
+    expect(res.getBody().geometry).to.have.length(3);
+    expect(res.getBody().geometry[0]).to.eql(from);
+    expect(res.getBody().geometry[2]).to.eql(to);
+  });
+}

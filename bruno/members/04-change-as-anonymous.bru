@@ -1,0 +1,20 @@
+meta {
+  name: Anonymous: change a member's permission
+  type: http
+  seq: 4
+}
+
+put {
+  url: {{apiUrl}}/trips/1/members/1
+  body: json
+  auth: none
+}
+
+body:json {
+  {"permission": "writer"}
+}
+
+assert {
+  res.status: eq 401
+  res.body.code: eq not_authenticated
+}

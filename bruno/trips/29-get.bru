@@ -1,0 +1,30 @@
+meta {
+  name: The owner reads the trip
+  type: http
+  seq: 29
+}
+
+get {
+  url: {{apiUrl}}/trips/{{tripId}}
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("the trip is as it was created, with its dates as calendar dates", function () {
+    expect(res.getBody()).to.eql({
+      id: bru.getVar("tripId"),
+      name: '<b>Zomer & "zo"</b> 🚐',
+      startDate: "2026-07-04",
+      endDate: "2026-07-18",
+      travelMode: "caravan",
+      home: null,
+      // What the user is in the trip (#25).
+      role: "owner",
+    });
+  });
+}

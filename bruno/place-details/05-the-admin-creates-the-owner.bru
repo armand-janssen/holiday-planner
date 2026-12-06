@@ -1,0 +1,19 @@
+meta {
+  name: The admin creates the owner
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{apiUrl}}/users
+  body: json
+  auth: none
+}
+
+body:json {
+  {"username": "details-owner-{{runId}}", "name": "Details Owner", "password": "owner-password-1"}
+}
+
+assert {
+  res.status: eq 201
+}

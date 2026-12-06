@@ -1,0 +1,19 @@
+meta {
+  name: The owner creates a link that will expire
+  type: http
+  seq: 93
+}
+
+post {
+  url: {{apiUrl}}/trips/{{mTripId}}/invites
+  body: json
+  auth: none
+}
+
+body:json {
+  {"permission": "reader"}
+}
+
+assert {
+  res.status: eq 201
+}

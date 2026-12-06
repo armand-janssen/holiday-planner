@@ -1,0 +1,17 @@
+meta {
+  name: The reader changed nothing
+  type: http
+  seq: 99
+}
+
+get {
+  url: {{apiUrl}}/trips/{{sharingTripId}}
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+  res.body.name: eq Gedeeld
+  res.body.home.name: eq Thuis
+}

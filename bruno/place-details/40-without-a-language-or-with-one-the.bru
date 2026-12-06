@@ -1,0 +1,21 @@
+meta {
+  name: Without a language, or with one the UI does not have, the details are in English
+  type: http
+  seq: 40
+}
+
+get {
+  url: {{apiUrl}}/trips/{{detailsTripId}}/pois/{{detailsFullId}}/details?lang=fr
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("the details", function () {
+    expect(res.getBody()).to.eql({"description": "national museum of art and history in Amsterdam, Netherlands", "website": "https://www.rijksmuseum.nl/nl", "openingHours": "Mo-Su 09:00-17:00", "picture": {"author": "Jan & Fotograaf", "licence": "CC BY-SA 4.0", "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0", "page": "https://commons.wikimedia.org/wiki/File:Rijksmuseum_in_Amsterdam.jpg"}});
+  });
+}

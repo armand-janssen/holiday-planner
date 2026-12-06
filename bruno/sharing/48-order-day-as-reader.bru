@@ -1,0 +1,20 @@
+meta {
+  name: A reader cannot order a day
+  type: http
+  seq: 48
+}
+
+put {
+  url: {{apiUrl}}/trips/{{sharingTripId}}/stays/{{sharingStayId}}/days/2026-07-08
+  body: json
+  auth: none
+}
+
+body:json {
+  {"poiIds": []}
+}
+
+assert {
+  res.status: eq 403
+  res.body.code: eq forbidden
+}

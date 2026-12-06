@@ -1,0 +1,15 @@
+meta {
+  name: With Photon down, the rest of the API answers as always
+  type: http
+  seq: 27
+}
+
+get {
+  url: {{apiUrl}}/trips
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}

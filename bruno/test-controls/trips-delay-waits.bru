@@ -1,0 +1,26 @@
+meta {
+  name: A trip request of that session waits
+  type: http
+  seq: 6
+}
+
+get {
+  url: {{apiUrl}}/trips
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: session=bruno-delay
+}
+
+assert {
+  res.status: eq 401
+}
+
+tests {
+  // Not a session the API knows: it is refused, but only after the wait.
+  test("answered after the delay", function () {
+    expect(res.getResponseTime()).to.be.at.least(500);
+  });
+}

@@ -1,0 +1,16 @@
+meta {
+  name: Without a header photo there is no file
+  type: http
+  seq: 13
+}
+
+get {
+  url: {{apiUrl}}/trips/{{headerTripId}}/header-photo/file
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 404
+  res.body.code: eq not_found
+}

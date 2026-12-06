@@ -1,0 +1,19 @@
+meta {
+  name: The owner chooses an example photo for the campsite
+  type: http
+  seq: 14
+}
+
+put {
+  url: {{apiUrl}}/trips/{{pictureTripId}}/stays/{{pictureExampleStayId}}/example-photo
+  body: json
+  auth: none
+}
+
+body:json {
+  {"id": 1001}
+}
+
+assert {
+  res.status: eq 200
+}

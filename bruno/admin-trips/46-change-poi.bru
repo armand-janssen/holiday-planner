@@ -1,0 +1,20 @@
+meta {
+  name: Admin: change a POI
+  type: http
+  seq: 46
+}
+
+put {
+  url: {{apiUrl}}/trips/{{adminTripId}}/pois/{{adminSecondPoiId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {"place": {"name": "Vondelpark", "lat": 52.358, "lon": 4.868}, "category": "viewpoint", "source": "search", "stayId": "{{adminStayId}}", "notes": "By the admin"}
+}
+
+assert {
+  res.status: eq 200
+  res.body.notes: eq By the admin
+}

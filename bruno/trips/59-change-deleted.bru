@@ -1,0 +1,20 @@
+meta {
+  name: A deleted trip cannot be changed
+  type: http
+  seq: 59
+}
+
+put {
+  url: {{apiUrl}}/trips/{{tripId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  { "name": "Zomer", "startDate": "2026-07-04", "endDate": "2026-07-18", "travelMode": "car" }
+}
+
+assert {
+  res.status: eq 404
+  res.body.code: eq not_found
+}

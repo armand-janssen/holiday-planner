@@ -1,0 +1,32 @@
+meta {
+  name: The owner creates a writer link
+  type: http
+  seq: 7
+}
+
+post {
+  url: {{apiUrl}}/trips/{{signupTripId}}/invites
+  body: json
+  auth: none
+}
+
+body:json {
+  {"permission": "writer"}
+}
+
+assert {
+  res.status: eq 201
+  res.body.permission: eq writer
+}
+
+script:post-response {
+  bru.setVar("signupWriterToken", res.getBody().token);
+}
+
+tests {
+  test("the link is for writers and expires in 7 days", function () {
+    expect(res.getBody().token).to.match(/^[A-Za-z0-9_-]{43}$/);
+    const days = (new Date(res.getBody().expiresAt) - Date.now()) / 86400000;
+    expect(days).to.be.within(6.9, 7.1);
+  });
+}

@@ -1,0 +1,15 @@
+meta {
+  name: Session is alive just before 30 days without use
+  type: http
+  seq: 18
+}
+
+get {
+  url: {{apiUrl}}/auth/me
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}

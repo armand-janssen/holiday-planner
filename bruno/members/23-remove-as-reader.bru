@@ -1,0 +1,20 @@
+meta {
+  name: Reader: remove a member
+  type: http
+  seq: 23
+}
+
+delete {
+  url: {{apiUrl}}/trips/{{mTripId}}/members/{{mKimId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {}
+}
+
+assert {
+  res.status: eq 403
+  res.body.code: eq forbidden
+}

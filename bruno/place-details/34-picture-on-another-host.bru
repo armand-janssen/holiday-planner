@@ -1,0 +1,21 @@
+meta {
+  name: A picture on a host outside Wikimedia's is not fetched
+  type: http
+  seq: 34
+}
+
+get {
+  url: {{apiUrl}}/trips/{{detailsTripId}}/pois/{{detailsElsewhereId}}/details?lang=en
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("no picture, and nothing else is known", function () {
+    expect(res.getBody()).to.eql({"description": null, "website": null, "openingHours": null, "picture": null});
+  });
+}

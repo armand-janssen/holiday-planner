@@ -1,0 +1,20 @@
+meta {
+  name: Changing a POI that does not exist
+  type: http
+  seq: 55
+}
+
+put {
+  url: {{apiUrl}}/trips/{{poisTripId}}/pois/999999999
+  body: json
+  auth: none
+}
+
+body:json {
+  {"place": {"name": "Uitzicht", "lat": 46.5, "lon": 8.1}, "category": "viewpoint", "url": null, "notes": "<b>mooi</b>", "source": "coordinates", "stayId": null}
+}
+
+assert {
+  res.status: eq 404
+  res.body.code: eq not_found
+}

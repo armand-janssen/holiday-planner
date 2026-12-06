@@ -1,0 +1,21 @@
+meta {
+  name: Pixabay was not asked during the wait
+  type: http
+  seq: 45
+}
+
+get {
+  url: {{fakeUrl}}/control/requests
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("Pixabay was asked nothing", function () {
+    expect(res.getBody()["pixabay"]).to.equal(bru.getVar("photosPixabayBefore") + 0);
+  });
+}

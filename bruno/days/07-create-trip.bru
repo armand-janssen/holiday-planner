@@ -1,0 +1,23 @@
+meta {
+  name: The owner creates a trip from 4 to 18 July
+  type: http
+  seq: 7
+}
+
+post {
+  url: {{apiUrl}}/trips
+  body: json
+  auth: none
+}
+
+body:json {
+  {"name": "Zomer", "startDate": "2026-07-04", "endDate": "2026-07-18", "travelMode": "car"}
+}
+
+assert {
+  res.status: eq 201
+}
+
+script:post-response {
+  bru.setVar("daysTripId", res.getBody().id);
+}

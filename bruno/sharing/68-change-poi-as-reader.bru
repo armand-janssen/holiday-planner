@@ -1,0 +1,20 @@
+meta {
+  name: A reader cannot change a POI
+  type: http
+  seq: 68
+}
+
+put {
+  url: {{apiUrl}}/trips/{{sharingTripId}}/pois/{{sharingPoiId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {"place": {"name": "Rijksmuseum", "lat": 52.36, "lon": 4.8852}, "category": "museum", "source": "search", "stayId": "{{sharingStayId}}"}
+}
+
+assert {
+  res.status: eq 403
+  res.body.code: eq forbidden
+}

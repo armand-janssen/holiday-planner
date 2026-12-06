@@ -1,0 +1,16 @@
+meta {
+  name: Anyone with the link sees what it tells
+  type: http
+  seq: 78
+}
+
+get {
+  url: {{apiUrl}}/invites/{{sharingToken}}
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+  res.body.tripName: eq Gedeeld
+}

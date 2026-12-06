@@ -1,0 +1,38 @@
+meta {
+  name: Removing the admin flag revokes the user's links to other people's trips
+  type: http
+  seq: 58
+}
+
+put {
+  url: {{apiUrl}}/users/{{memberId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  { "isAdmin": false }
+}
+
+assert {
+  res.status: eq 200
+  res.body.isAdmin: eq false
+}
+
+tests {
+  // Asks for a link anonymously, outside Bruno's own cookies.
+  const linkStatus = async (token) => {
+    let status;
+    await bru.sendRequest(
+      { url: bru.interpolate("{{apiUrl}}") + "/invites/" + bru.getVar(token), headers: { Cookie: "" } },
+      (error, response) => { status = (response ?? error).status; },
+    );
+    return status;
+  };
+  test("the link to the admin's trip no longer works", async function () {
+    expect(await linkStatus("memberAdminLinkToken")).to.equal(404);
+  });
+  test("the link to the user's own trip still works", async function () {
+    expect(await linkStatus("memberLinkToken")).to.equal(200);
+  });
+}

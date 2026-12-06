@@ -1,0 +1,16 @@
+meta {
+  name: A refused photo leaves the one the POI had
+  type: http
+  seq: 35
+}
+
+get {
+  url: {{apiUrl}}/trips/{{photosTripId}}/pois/{{photosPoiId}}/example-photo
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+  res.body.photo.photographer: eq Bram
+}

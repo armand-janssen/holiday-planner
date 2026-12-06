@@ -1,0 +1,19 @@
+meta {
+  name: The owner moves the last stay
+  type: http
+  seq: 27
+}
+
+put {
+  url: {{apiUrl}}/trips/{{legsTripId}}/stays/{{legsMaasId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  { "type": "hotel", "place": { "name": "Hotel Maas", "lat": {{legsMaasLat}}, "lon": 6.4 }, "arrivalDate": "2026-07-10", "departureDate": "2026-07-14" }
+}
+
+assert {
+  res.status: eq 200
+}

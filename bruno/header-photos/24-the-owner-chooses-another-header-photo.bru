@@ -1,0 +1,19 @@
+meta {
+  name: The owner chooses another header photo
+  type: http
+  seq: 24
+}
+
+put {
+  url: {{apiUrl}}/trips/{{headerTripId}}/header-photo
+  body: json
+  auth: none
+}
+
+body:json {
+  {"id": 1002}
+}
+
+assert {
+  res.status: eq 200
+}

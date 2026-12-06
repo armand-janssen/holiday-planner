@@ -1,0 +1,32 @@
+meta {
+  name: The owner creates a trip
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{apiUrl}}/trips
+  body: json
+  auth: none
+}
+
+body:json {
+  { "name": "Omweg", "startDate": "2026-07-04", "endDate": "2026-07-18", "travelMode": "car" }
+}
+
+assert {
+  res.status: eq 201
+}
+
+script:pre-request {
+  // Places of this run alone, so no route between them is in the cache yet: somewhere between
+  // 46 and 51 degrees north, by the second, and east of every place the other folders use.
+  const lat = (value) => Number(value.toFixed(5));
+  const southLat = lat(46 + (Math.floor(Date.now() / 1000) % 500000) / 100000);
+  bru.setVar("routingSouthLat", southLat);
+  bru.setVar("routingNorthLat", lat(southLat + 0.3));
+}
+
+script:post-response {
+  bru.setVar("routingTripId", res.getBody().id);
+}

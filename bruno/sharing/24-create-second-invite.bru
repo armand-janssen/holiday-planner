@@ -1,0 +1,25 @@
+meta {
+  name: Every link gets its own token
+  type: http
+  seq: 24
+}
+
+post {
+  url: {{apiUrl}}/trips/{{sharingTripId}}/invites
+  body: json
+  auth: none
+}
+
+body:json {
+  {"permission": "reader"}
+}
+
+assert {
+  res.status: eq 201
+}
+
+tests {
+  test("another token", function () {
+    expect(res.getBody().token).to.not.eql(bru.getVar("sharingToken"));
+  });
+}

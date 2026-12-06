@@ -1,0 +1,21 @@
+meta {
+  name: Admin: legs
+  type: http
+  seq: 23
+}
+
+get {
+  url: {{apiUrl}}/trips/{{adminTripId}}/legs
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("home to the stay and back", function () {
+    expect(res.getBody().legs.map((leg) => [leg.from.name, leg.to.name])).to.eql([["Thuis van admin", "De Berk"], ["De Berk", "Thuis van admin"]]);
+  });
+}

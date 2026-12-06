@@ -1,0 +1,35 @@
+meta {
+  name: Reactivating the user opens none of their links again
+  type: http
+  seq: 61
+}
+
+put {
+  url: {{apiUrl}}/users/{{memberId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  { "active": true }
+}
+
+assert {
+  res.status: eq 200
+  res.body.active: eq true
+}
+
+tests {
+  // Asks for a link anonymously, outside Bruno's own cookies.
+  const linkStatus = async (token) => {
+    let status;
+    await bru.sendRequest(
+      { url: bru.interpolate("{{apiUrl}}") + "/invites/" + bru.getVar(token), headers: { Cookie: "" } },
+      (error, response) => { status = (response ?? error).status; },
+    );
+    return status;
+  };
+  test("the user's link stays revoked", async function () {
+    expect(await linkStatus("memberLinkToken")).to.equal(404);
+  });
+}

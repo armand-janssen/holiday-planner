@@ -1,0 +1,20 @@
+meta {
+  name: A reader cannot delete the trip
+  type: http
+  seq: 40
+}
+
+delete {
+  url: {{apiUrl}}/trips/{{sharingTripId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {}
+}
+
+assert {
+  res.status: eq 403
+  res.body.code: eq forbidden
+}

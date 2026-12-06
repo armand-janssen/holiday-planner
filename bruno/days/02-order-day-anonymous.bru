@@ -1,0 +1,20 @@
+meta {
+  name: Ordering a day without a session
+  type: http
+  seq: 2
+}
+
+put {
+  url: {{apiUrl}}/trips/1/stays/1/days/2026-07-06
+  body: json
+  auth: none
+}
+
+body:json {
+  {"poiIds": []}
+}
+
+assert {
+  res.status: eq 401
+  res.body.code: eq not_authenticated
+}

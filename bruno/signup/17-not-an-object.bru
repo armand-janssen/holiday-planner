@@ -1,0 +1,20 @@
+meta {
+  name: A sign-up that is not a JSON object is refused
+  type: http
+  seq: 17
+}
+
+post {
+  url: {{apiUrl}}/invites/{{signupReaderToken}}/accept
+  body: json
+  auth: none
+}
+
+body:json {
+  null
+}
+
+assert {
+  res.status: eq 400
+  res.body.code: eq invalid_request
+}

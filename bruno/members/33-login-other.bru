@@ -1,0 +1,23 @@
+meta {
+  name: Someone who is no member logs in
+  type: http
+  seq: 33
+}
+
+post {
+  url: {{apiUrl}}/auth/login
+  body: json
+  auth: none
+}
+
+headers {
+  X-Forwarded-For: 203.0.113.42
+}
+
+body:json {
+  {"username": "members-other-{{runId}}", "password": "other-password-1"}
+}
+
+assert {
+  res.status: eq 200
+}

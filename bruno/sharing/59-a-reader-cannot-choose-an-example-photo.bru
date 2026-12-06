@@ -1,0 +1,20 @@
+meta {
+  name: A reader cannot choose an example photo
+  type: http
+  seq: 59
+}
+
+put {
+  url: {{apiUrl}}/trips/{{sharingTripId}}/pois/{{sharingPoiId}}/example-photo
+  body: json
+  auth: none
+}
+
+body:json {
+  {"id": 1002}
+}
+
+assert {
+  res.status: eq 403
+  res.body.code: eq forbidden
+}

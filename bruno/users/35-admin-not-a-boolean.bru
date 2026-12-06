@@ -1,0 +1,22 @@
+meta {
+  name: An admin flag that is not true or false
+  type: http
+  seq: 35
+}
+
+put {
+  url: {{apiUrl}}/users/{{memberId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  { "isAdmin": "yes" }
+}
+
+assert {
+  res.status: eq 400
+  res.body.code: eq validation_failed
+  res.body.field: eq isAdmin
+  res.body.reason: eq invalid
+}

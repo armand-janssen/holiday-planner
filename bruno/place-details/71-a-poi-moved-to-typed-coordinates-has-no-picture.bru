@@ -1,0 +1,16 @@
+meta {
+  name: A POI moved to typed coordinates has no picture any more
+  type: http
+  seq: 71
+}
+
+get {
+  url: {{apiUrl}}/trips/{{detailsTripId}}/pois/{{detailsFullId}}/picture
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 404
+  res.body.code: eq not_found
+}

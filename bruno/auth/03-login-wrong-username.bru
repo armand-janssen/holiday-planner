@@ -1,0 +1,27 @@
+meta {
+  name: Login with an unknown username
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{apiUrl}}/auth/login
+  body: json
+  auth: none
+}
+
+body:json {
+  { "username": "nobody", "password": "test-admin-password" }
+}
+
+assert {
+  res.status: eq 401
+  res.body.code: eq invalid_login
+}
+
+tests {
+  test("the answer is the same as for a wrong password", function () {
+    expect(res.getHeader("set-cookie")).to.equal(undefined);
+    expect(res.getBody()).to.eql({ code: "invalid_login" });
+  });
+}

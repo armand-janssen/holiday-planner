@@ -1,0 +1,17 @@
+meta {
+  name: Place details from OpenStreetMap, Wikidata and Commons
+  seq: 23
+}
+
+docs {
+  The owner adds a stay and POIs found by search, each with the OpenStreetMap object the fake's
+  Nominatim answers for in its own way: the Rijksmuseum with everything (W29989787, Wikidata
+  Q190804), a campsite without a Wikidata item (N1000000001), an object nobody knows (N42), one
+  whose lookup fails (R500), one that never answers (R504), and one whose Wikidata item
+  Wikidata fails to answer (N1000000002). The Rijksmuseum's Wikidata item has a picture on
+  Commons, which the API stores and serves to whoever may view the trip; four more POIs
+  (N1000000003 to N1000000006) have a picture the API must not store: no licence, on another
+  host, too large, and no picture at all. The fake's request counts show what
+  is cached and what is not; the API's clock is moved on to make cached details 10 minutes and
+  7 days old, and reset after. Readers and writers walk the details in their own folders.
+}

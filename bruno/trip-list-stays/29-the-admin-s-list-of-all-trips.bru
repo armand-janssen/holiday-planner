@@ -1,0 +1,29 @@
+meta {
+  name: The admin's list of all trips gives each trip the dates of its stays
+  type: http
+  seq: 29
+}
+
+get {
+  url: {{apiUrl}}/trips?all=true
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("the owner's trips with their stays' dates in date order", function () {
+    const stays = (id) => res.getBody().find((trip) => trip.id === id).stays;
+    expect(stays(bru.getVar("listStaysTripId"))).to.eql([
+      { arrivalDate: "2026-07-04", departureDate: "2026-07-07" },
+      { arrivalDate: "2026-07-09", departureDate: "2026-07-12" },
+    ]);
+    expect(stays(bru.getVar("listEmptyTripId"))).to.eql([]);
+  });
+  test("every trip has the dates of its stays", function () {
+    expect(res.getBody().every((trip) => Array.isArray(trip.stays))).to.equal(true);
+  });
+}

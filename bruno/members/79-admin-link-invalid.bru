@@ -1,0 +1,16 @@
+meta {
+  name: The link the admin revoked is invalid
+  type: http
+  seq: 79
+}
+
+get {
+  url: {{apiUrl}}/invites/{{mAdminToken}}
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 404
+  res.body.code: eq invite_invalid
+}

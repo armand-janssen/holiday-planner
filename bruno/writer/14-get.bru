@@ -1,0 +1,16 @@
+meta {
+  name: A writer sees the trip
+  type: http
+  seq: 14
+}
+
+get {
+  url: {{apiUrl}}/trips/{{writerTripId}}
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+  res.body.role: eq writer
+}

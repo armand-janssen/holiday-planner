@@ -1,0 +1,21 @@
+meta {
+  name: What OpenStreetMap knew when Wikidata failed is remembered: within 10 minutes it is not looked up again
+  type: http
+  seq: 50
+}
+
+get {
+  url: {{apiUrl}}/trips/{{detailsTripId}}/pois/{{detailsWikidataFailsId}}/details
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("the details", function () {
+    expect(res.getBody()).to.eql({"description": null, "website": null, "openingHours": "Tu-Sa 12:00-22:00", "picture": null});
+  });
+}

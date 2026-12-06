@@ -1,0 +1,16 @@
+meta {
+  name: None of the refused sign-ups logged anyone in
+  type: http
+  seq: 28
+}
+
+get {
+  url: {{apiUrl}}/auth/me
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 401
+  res.body.code: eq not_authenticated
+}

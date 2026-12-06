@@ -1,0 +1,21 @@
+meta {
+  name: An admin sees the picture of someone else's POI
+  type: http
+  seq: 82
+}
+
+get {
+  url: {{apiUrl}}/trips/{{detailsTripId}}/pois/{{detailsFullId}}/picture
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("the picture, as a JPEG", function () {
+    expect(res.getHeader("content-type")).to.equal("image/jpeg");
+  });
+}

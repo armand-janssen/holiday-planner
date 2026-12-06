@@ -1,0 +1,26 @@
+meta {
+  name: Setting home of a trip that does not exist
+  type: http
+  seq: 39
+}
+
+put {
+  url: {{apiUrl}}/trips/999999999999/home
+  body: json
+  auth: none
+}
+
+body:json {
+  { "name": "Thuis", "lat": 52.36, "lon": 4.8852 }
+}
+
+assert {
+  res.status: eq 404
+  res.body.code: eq not_found
+}
+
+tests {
+  test("the answer says nothing about the trip", function () {
+    expect(res.getBody()).to.eql({ code: "not_found" });
+  });
+}

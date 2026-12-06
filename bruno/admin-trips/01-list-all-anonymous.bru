@@ -1,0 +1,16 @@
+meta {
+  name: All trips without a session: not authenticated
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{apiUrl}}/trips?all=true
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 401
+  res.body.code: eq not_authenticated
+}

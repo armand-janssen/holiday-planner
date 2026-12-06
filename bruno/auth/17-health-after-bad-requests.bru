@@ -1,0 +1,16 @@
+meta {
+  name: The API still answers after the refused requests
+  type: http
+  seq: 17
+}
+
+get {
+  url: {{apiUrl}}/health
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+  res.body: eq ok
+}

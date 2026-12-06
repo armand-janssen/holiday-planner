@@ -1,0 +1,52 @@
+meta {
+  name: 100th failed login for one username, each from another address
+  type: http
+  seq: 27
+}
+
+post {
+  url: {{apiUrl}}/auth/login
+  body: json
+  auth: none
+}
+
+headers {
+  X-Forwarded-For: 2001:db8:2:100::1
+}
+
+body:json {
+  { "username": "admin", "password": "not-the-password" }
+}
+
+script:pre-request {
+  // A clean count, then 99 failed logins, each from another /64 so no address lock is reached;
+  // this request is the 100th (LOGIN_MAX_USERNAME_ATTEMPTS, by default 10 x LOGIN_MAX_ATTEMPTS).
+  await bru.sendRequest({ method: "POST", url: bru.interpolate("{{apiUrl}}/test/login-attempts/clear"), headers: { "content-type": "application/json" }, data: {} }, function () {});
+  let failed = 0;
+  for (let attempt = 1; attempt <= 99; attempt++) {
+    await bru.sendRequest(
+      {
+        method: "POST",
+        url: bru.interpolate("{{apiUrl}}/auth/login"),
+        headers: { "content-type": "application/json", "x-forwarded-for": "2001:db8:2:" + attempt + "::1" },
+        data: { username: "admin", password: "not-the-password" },
+      },
+      function (error, response) {
+        // 401 is invalid_login; a locked attempt would be 429.
+        if ((error ? error.status : response.status) === 401) failed++;
+      },
+    );
+  }
+  bru.setVar("failedBefore", failed);
+}
+
+tests {
+  test("the 99 attempts before this one were refused as invalid logins (401), not locked", function () {
+    expect(bru.getVar("failedBefore")).to.equal(99);
+  });
+}
+
+assert {
+  res.status: eq 401
+  res.body.code: eq invalid_login
+}

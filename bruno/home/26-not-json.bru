@@ -1,0 +1,24 @@
+meta {
+  name: Home with a body that is not JSON
+  type: http
+  seq: 26
+}
+
+put {
+  url: {{apiUrl}}/trips/{{homeTripId}}/home
+  body: text
+  auth: none
+}
+
+headers {
+  Content-Type: text/plain
+}
+
+body:text {
+  lat=52.36&lon=4.8852
+}
+
+assert {
+  res.status: eq 415
+  res.body.code: eq unsupported_media_type
+}

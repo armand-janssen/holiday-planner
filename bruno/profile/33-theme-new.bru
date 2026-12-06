@@ -1,0 +1,20 @@
+meta {
+  name: Choose one of the themes of #105
+  type: http
+  seq: 33
+}
+
+put {
+  url: {{apiUrl}}/auth/me
+  body: json
+  auth: none
+}
+
+body:json {
+  { "theme": "aurora" }
+}
+
+assert {
+  res.status: eq 200
+  res.body.theme: eq aurora
+}

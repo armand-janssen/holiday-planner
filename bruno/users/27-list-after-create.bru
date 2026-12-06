@@ -1,0 +1,32 @@
+meta {
+  name: The list holds the new user, unchanged by the refused requests
+  type: http
+  seq: 27
+}
+
+get {
+  url: {{apiUrl}}/users
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("the new user is listed with username, name, admin flag and active state", function () {
+    const member = res.getBody().find((user) => user.id === bru.getVar("memberId"));
+    expect(member).to.eql({
+      id: bru.getVar("memberId"),
+      username: "member-" + bru.getVar("runId"),
+      name: "Mem Ber",
+      isAdmin: false,
+      active: true,
+      isSelf: false,
+    });
+  });
+  test("nobody was created by a user who is not an admin", function () {
+    expect(res.getBody().map((user) => user.username)).to.not.include("friend-" + bru.getVar("runId"));
+  });
+}

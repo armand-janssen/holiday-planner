@@ -1,0 +1,35 @@
+meta {
+  name: The travel times from the stay to its POIs, by car, by bike and on foot
+  type: http
+  seq: 15
+}
+
+get {
+  url: {{apiUrl}}/trips/{{ttTripId}}/stays/{{ttStayId}}/travel-times
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  const times = (name) => res.getBody().find((each) => each.poiId === bru.getVar(name)).times;
+  const travel = (distanceMeters, durationSeconds) => ({ distanceMeters, durationSeconds });
+  const all = (time) => ({ "driving-car": time, "cycling-regular": time, "foot-walking": time });
+  // The fake's matrix: 100 km for every degree, at 90 km/h by car, 18 by bike and 4.5 on foot;
+  // a destination south of the stay takes twice as long.
+  const museum = { "driving-car": travel(3000, 120), "cycling-regular": travel(3000, 600), "foot-walking": travel(3000, 2400) };
+  const beach = { "driving-car": travel(2000, 160), "cycling-regular": travel(2000, 800), "foot-walking": travel(2000, 3200) };
+  test("only the POIs of the stay, in the order they were added", function () {
+    expect(res.getBody().map((each) => each.poiId)).to.eql([bru.getVar("ttMuseumId"), bru.getVar("ttBeachId")]);
+  });
+  test("each has its distance in metres and its travel time in seconds for the three profiles", function () {
+    expect(times("ttMuseumId")).to.eql({ "driving-car": travel(1000, 40), "cycling-regular": travel(1000, 200), "foot-walking": travel(1000, 800) });
+    expect(times("ttBeachId")).to.eql(beach);
+  });
+  test("the caravan of the trip makes no travel time longer: by car 1 km takes the car's 40 seconds", function () {
+    expect(times("ttMuseumId")["driving-car"].durationSeconds).to.equal(40);
+  });
+}

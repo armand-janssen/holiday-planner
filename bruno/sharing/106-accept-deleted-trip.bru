@@ -1,0 +1,26 @@
+meta {
+  name: A link of a deleted trip cannot be accepted
+  type: http
+  seq: 106
+}
+
+post {
+  url: {{apiUrl}}/invites/{{sharingToken}}/accept
+  body: json
+  auth: none
+}
+
+body:json {
+  {}
+}
+
+assert {
+  res.status: eq 404
+  res.body.code: eq invite_invalid
+}
+
+tests {
+  test("the answer is only the code, the same for every invalid link", function () {
+    expect(res.getBody()).to.eql({ code: "invite_invalid" });
+  });
+}

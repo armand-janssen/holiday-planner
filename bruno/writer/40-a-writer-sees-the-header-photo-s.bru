@@ -1,0 +1,23 @@
+meta {
+  name: A writer sees the header photo's file
+  type: http
+  seq: 40
+}
+
+get {
+  url: {{apiUrl}}/trips/{{writerTripId}}/header-photo/file
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("a JPEG from the app, not to be sniffed, cached privately", function () {
+    expect(res.getHeader("content-type")).to.equal("image/jpeg");
+    expect(res.getHeader("x-content-type-options")).to.equal("nosniff");
+    expect(res.getHeader("cache-control")).to.equal("private, no-cache");
+  });
+}

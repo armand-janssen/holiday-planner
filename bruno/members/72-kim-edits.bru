@@ -1,0 +1,20 @@
+meta {
+  name: Kim, now writer, edits the trip on her next request
+  type: http
+  seq: 72
+}
+
+put {
+  url: {{apiUrl}}/trips/{{mTripId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {"name": "Leden, door Kim", "startDate": "2026-07-04", "endDate": "2026-07-18", "travelMode": "car"}
+}
+
+assert {
+  res.status: eq 200
+  res.body.name: eq Leden, door Kim
+}

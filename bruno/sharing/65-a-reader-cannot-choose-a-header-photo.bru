@@ -1,0 +1,20 @@
+meta {
+  name: A reader cannot choose a header photo
+  type: http
+  seq: 65
+}
+
+put {
+  url: {{apiUrl}}/trips/{{sharingTripId}}/header-photo
+  body: json
+  auth: none
+}
+
+body:json {
+  {"id": 1001}
+}
+
+assert {
+  res.status: eq 403
+  res.body.code: eq forbidden
+}

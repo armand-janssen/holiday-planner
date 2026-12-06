@@ -1,0 +1,26 @@
+meta {
+  name: The POIs of the removed stay are kept and are unassigned
+  type: http
+  seq: 70
+}
+
+get {
+  url: {{apiUrl}}/trips/{{poisTripId}}/pois
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("all four POIs are there; those of the removed stay have no stay, the one at the other stay keeps it", function () {
+    expect(res.getBody().map((poi) => [poi.id, poi.stayId])).to.eql([
+      [bru.getVar("poiId"), null],
+      [bru.getVar("poiMinimalId"), null],
+      [bru.getVar("poiAtStayId"), null],
+      [bru.getVar("poiAtSecondStayId"), bru.getVar("poisSecondStayId")],
+    ]);
+  });
+}

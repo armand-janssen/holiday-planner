@@ -1,0 +1,19 @@
+meta {
+  name: A stay later in the trip, added first
+  type: http
+  seq: 10
+}
+
+post {
+  url: {{apiUrl}}/trips/{{listStaysTripId}}/stays
+  body: json
+  auth: none
+}
+
+body:json {
+  {"type": "hotel", "place": {"name": "Hotel Maas", "lat": 50.85, "lon": 5.69}, "arrivalDate": "2026-07-09", "departureDate": "2026-07-12"}
+}
+
+assert {
+  res.status: eq 201
+}

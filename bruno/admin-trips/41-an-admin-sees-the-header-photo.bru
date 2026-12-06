@@ -1,0 +1,16 @@
+meta {
+  name: An admin sees the header photo
+  type: http
+  seq: 41
+}
+
+get {
+  url: {{apiUrl}}/trips/{{adminTripId}}/header-photo
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+  res.body.photo.photographer: eq Anna de Vries
+}

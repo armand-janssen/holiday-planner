@@ -1,0 +1,24 @@
+meta {
+  name: Removing home with a request that is not JSON
+  type: http
+  seq: 27
+}
+
+delete {
+  url: {{apiUrl}}/trips/{{homeTripId}}/home
+  body: text
+  auth: none
+}
+
+headers {
+  Content-Type: text/plain
+}
+
+body:text {
+  x
+}
+
+assert {
+  res.status: eq 415
+  res.body.code: eq unsupported_media_type
+}

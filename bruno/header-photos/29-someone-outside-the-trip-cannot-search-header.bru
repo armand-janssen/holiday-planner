@@ -1,0 +1,20 @@
+meta {
+  name: Someone outside the trip cannot search header photos
+  type: http
+  seq: 29
+}
+
+post {
+  url: {{apiUrl}}/trips/{{headerTripId}}/header-photo/search
+  body: json
+  auth: none
+}
+
+body:json {
+  {}
+}
+
+assert {
+  res.status: eq 404
+  res.body.code: eq not_found
+}

@@ -1,0 +1,434 @@
+{
+  "app": {
+    "name": "Holiday Planner",
+    "needsJavaScript": "This app needs JavaScript. Turn it on in your browser to use it."
+  },
+  "shell": {
+    "navigation": "Navigation",
+    "logout": "Log out"
+  },
+  "status": {
+    "title": "Status",
+    "apiReachable": "API reachable",
+    "apiUnreachable": "API not reachable",
+    "databaseReachable": "Database reachable",
+    "databaseUnreachable": "Database not reachable",
+    "databaseUnknown": "Database unknown: the API is not reachable"
+  },
+  "unavailable": {
+    "title": "Not available right now",
+    "text": "The app is busy or cannot be reached. Try again in a moment.",
+    "retry": "Try again"
+  },
+  "login": {
+    "title": "Log in",
+    "username": "Username",
+    "password": "Password",
+    "submit": "Log in"
+  },
+  "profile": {
+    "title": "Profile",
+    "name": "Name",
+    "language": "Language",
+    "colorMode": "Mode",
+    "followDevice": "Follow device",
+    "languages": {
+      "nl": "Dutch",
+      "en": "English"
+    },
+    "colorModes": {
+      "light": "Light",
+      "dark": "Dark"
+    },
+    "theme": "Theme",
+    "themes": {
+      "default": "Standard",
+      "beach": "Beach",
+      "forest": "Forest",
+      "mountains": "Mountains",
+      "sunset": "Sunset",
+      "camping": "Camping",
+      "river": "River",
+      "desert": "Desert",
+      "coast": "Coast",
+      "vineyard": "Vineyard",
+      "safari": "Safari",
+      "city": "City trip",
+      "winter": "Winter",
+      "night": "Night",
+      "roadtrip": "Road trip",
+      "aurora": "Northern lights"
+    },
+    "currentPassword": "Current password",
+    "newPassword": "New password",
+    "passwordHint": "Fill these in only to change your password.",
+    "save": "Save",
+    "saved": "Saved.",
+    "invalid": {
+      "name": "Enter a name of 1 to 100 characters.",
+      "currentPassword": "The current password is not correct.",
+      "currentPasswordRequired": "Enter your current password.",
+      "newPassword": "Use a password of 10 to 200 characters."
+    }
+  },
+  "users": {
+    "title": "Users",
+    "newUser": "New user",
+    "username": "Username",
+    "name": "Name",
+    "password": "Password",
+    "create": "Create user",
+    "admin": "Admin",
+    "inactive": "Deactivated",
+    "you": "You",
+    "makeAdmin": "Make admin",
+    "removeAdmin": "Remove admin",
+    "deactivate": "Deactivate",
+    "reactivate": "Reactivate",
+    "resetPassword": "Reset password",
+    "newPassword": "New password",
+    "save": "Save",
+    "cancel": "Cancel",
+    "passwordReset": "Password changed. This user is logged out everywhere.",
+    "invalid": {
+      "username": "Use 3 to 30 characters: lowercase letters, digits, dot, dash and underscore.",
+      "name": "Enter a name of 1 to 100 characters.",
+      "password": "Use a password of 10 to 200 characters."
+    }
+  },
+  "trips": {
+    "title": "Trips",
+    "tabs": "Parts of the trip",
+    "empty": "You have no trips yet.",
+    "createFirst": "Create your first trip",
+    "newTrip": "New trip",
+    "showAll": "Show all trips",
+    "showMine": "Show only my trips",
+    "owner": "Owner: {name}",
+    "name": "Name",
+    "startDate": "Start date",
+    "endDate": "End date",
+    "travelMode": "Travel mode",
+    "travelModes": {
+      "car": "Car",
+      "caravan": "Caravan",
+      "camper": "Camper"
+    },
+    "create": "Create trip",
+    "edit": "Edit",
+    "save": "Save",
+    "cancel": "Cancel",
+    "delete": "Delete",
+    "deleteConfirm": "Delete the trip “{name}”? Everything in it is deleted too. This cannot be undone.",
+    "deleteConfirmed": "Delete trip",
+    "invalid": {
+      "name": "Enter a name of 1 to 100 characters.",
+      "startDate": "Enter a start date.",
+      "endDate": "Enter an end date.",
+      "endDateBeforeStart": "The end date cannot be before the start date.",
+      "travelMode": "Choose a travel mode."
+    }
+  },
+  "timeline": {
+    "title": "Timeline",
+    "label": "The trip from start to end",
+    "night": "1 night",
+    "nights": "{count} nights",
+    "gapDay": "1 day not planned",
+    "gapDays": "{count} days not planned",
+    "addHere": "Add a stay here",
+    "showOnMap": "Show on map",
+    "empty": "No stays yet: the timeline starts at the first stay.",
+    "total": "The whole journey: {distance}",
+    "totalAtLeast": "The whole journey: at least {distance}",
+    "strip": "{stays}, {nights}",
+    "stripStay": "1 stay",
+    "stripStays": "{count} stays",
+    "stripNight": "{planned} of 1 night planned",
+    "stripNights": "{planned} of {total} nights planned",
+    "stripSegment": "{name}, {dates}"
+  },
+  "home": {
+    "title": "Home",
+    "none": "No home location: the trip starts at the first stay.",
+    "set": "Set home",
+    "change": "Change home",
+    "remove": "Remove home"
+  },
+  "legs": {
+    "title": "Legs",
+    "empty": "No legs yet.",
+    "loading": "Calculating the routes…",
+    "leg": "{from} → {to}",
+    "total": "Total distance: {distance}",
+    "totalAtLeast": "Total distance: at least {distance}",
+    "unavailable": "Temporarily unavailable",
+    "noRoute": "No route found",
+    "someUnavailable": "Some routes are temporarily unavailable. Try again later."
+  },
+  "route": {
+    "title": "Route",
+    "from": "From",
+    "to": "To",
+    "mode": "Mode",
+    "calculate": "Calculate route",
+    "none": "No route calculated yet.",
+    "empty": "Add at least two places to calculate a route.",
+    "emptyReadOnly": "This trip has fewer than two places, so there is no route to calculate."
+  },
+  "travelTimes": {
+    "mode": "Travel mode",
+    "modes": {
+      "driving-car": "By car",
+      "cycling-regular": "By bike",
+      "foot-walking": "On foot"
+    },
+    "sortBy": "Sort by",
+    "sorts": {
+      "distance": "Distance",
+      "duration": "Travel time"
+    },
+    "unavailable": "Temporarily unavailable",
+    "noRoute": "No route found",
+    "tooFarToWalk": "Too far to walk",
+    "tooFarToCycle": "Too far to cycle",
+    "someUnavailable": "Some travel times are temporarily unavailable. Try again later."
+  },
+  "reachability": {
+    "title": "Reachability",
+    "mode": "Travel mode for the area",
+    "minutes": "Minutes",
+    "minutesOption": "{minutes} min",
+    "show": "Show area",
+    "hide": "Hide area",
+    "none": "No area shown.",
+    "shown": "Reachable area: {mode}, within {minutes} min",
+    "noRoute": "No area can be calculated from this stay."
+  },
+  "stays": {
+    "title": "Stays",
+    "empty": "No stays yet.",
+    "addFirst": "Add the first stay",
+    "add": "Add stay",
+    "newStay": "New stay",
+    "type": "Type",
+    "types": {
+      "camping": "Camping",
+      "hotel": "Hotel",
+      "bnb": "B&B",
+      "other": "Other"
+    },
+    "arrivalDate": "Arrival date",
+    "departureDate": "Departure date",
+    "edit": "Edit",
+    "remove": "Remove",
+    "removeConfirm": "Remove the stay “{name}”? This cannot be undone.",
+    "removeConfirmPoi": "Remove the stay “{name}”? Its 1 POI is kept and becomes unassigned. This cannot be undone.",
+    "removeConfirmPois": "Remove the stay “{name}”? Its {count} POIs are kept and become unassigned. This cannot be undone.",
+    "removeConfirmed": "Remove stay",
+    "datesConfirmPoi": "With these dates the stay no longer has the day 1 POI is planned on. It is kept and gets no day.",
+    "datesConfirmPois": "With these dates the stay no longer has the days {count} POIs are planned on. They are kept and get no day.",
+    "datesConfirmed": "Save stay",
+    "cancel": "Cancel",
+    "invalid": {
+      "type": "Choose a type.",
+      "arrivalDate": "Enter an arrival date.",
+      "departureDate": "Enter a departure date.",
+      "departureNotAfterArrival": "The departure date must be after the arrival date: a stay is at least one night."
+    }
+  },
+  "pois": {
+    "title": "POIs",
+    "empty": "No POIs yet.",
+    "unassigned": "Not assigned to a stay",
+    "emptyUnassigned": "Every POI is assigned to a stay.",
+    "emptyAtStay": "No POIs at this stay yet.",
+    "addFirst": "Add the first POI",
+    "add": "Add POI",
+    "newPoi": "New POI",
+    "category": "Category",
+    "categories": {
+      "museum": "Museum",
+      "parking": "Parking",
+      "restaurant": "Restaurant",
+      "viewpoint": "Viewpoint",
+      "shop": "Shop",
+      "other": "Other"
+    },
+    "stay": "Stay",
+    "url": "Website",
+    "urlHint": "Optional. A full address that starts with http:// or https://",
+    "notes": "Notes",
+    "distance": "{stay}: {km} km",
+    "edit": "Edit",
+    "delete": "Delete",
+    "deleteConfirm": "Delete the POI “{name}”? This cannot be undone.",
+    "deleteConfirmed": "Delete POI",
+    "cancel": "Cancel",
+    "moveFailed": "The POI was not moved.",
+    "invalid": {
+      "category": "Choose a category.",
+      "url": "Enter a full web address of at most 500 characters that starts with http:// or https://",
+      "notes": "Notes are at most 2,000 characters.",
+      "stayId": "This stay no longer exists. Choose another stay or none."
+    }
+  },
+  "days": {
+    "title": "Day planning",
+    "withoutDay": "Without a day",
+    "noDay": "No day",
+    "emptyDay": "Nothing planned.",
+    "emptyWithoutDay": "Every POI of this stay has a day.",
+    "dayOf": "Day of “{name}”",
+    "up": "Up",
+    "down": "Down",
+    "moveUp": "Move “{name}” up",
+    "moveDown": "Move “{name}” down",
+    "failed": "The day planning was not changed."
+  },
+  "places": {
+    "hint": "Search for a place, click the map or enter coordinates.",
+    "search": "Search by name or address",
+    "results": "Search results",
+    "noResults": "No results.",
+    "coordinates": "Coordinates",
+    "coordinatesHint": "Latitude, longitude. For example: 52.3600, 4.8852",
+    "name": "Name",
+    "save": "Save",
+    "cancel": "Cancel",
+    "invalidName": "Enter a name of 1 to 100 characters, without line breaks or other control characters."
+  },
+  "placeDetails": {
+    "title": "About this place",
+    "website": "Website",
+    "openingHours": "Opening hours",
+    "pictureAlt": "Picture of {name}",
+    "picture": "Picture",
+    "pictureSource": "Wikimedia Commons",
+    "source": "From OpenStreetMap and Wikidata",
+    "useWebsite": "Use this website",
+    "refresh": "Refresh details",
+    "useWebsiteFailed": "The website was not saved.",
+    "refreshFailed": "The details were not refreshed."
+  },
+  "examplePhoto": {
+    "title": "Example photo",
+    "label": "Example photo",
+    "source": "Pixabay",
+    "alt": "Example photo for {name}",
+    "find": "Find an example photo",
+    "another": "Choose another example photo",
+    "remove": "Remove example photo",
+    "removeFailed": "The example photo was not removed.",
+    "chooserTitle": "Choose an example photo",
+    "words": "Search words",
+    "search": "Search",
+    "close": "Close",
+    "photoBy": "Photo by {photographer}",
+    "foundOne": "1 photo found. Choose it.",
+    "found": "{count} photos found. Choose one.",
+    "nothingFound": "No photos found. Try other words.",
+    "fromPixabay": "Photos from Pixabay",
+    "chooseFailed": "The photo was not chosen."
+  },
+  "headerPhoto": {
+    "label": "Header photo",
+    "find": "Choose a header photo",
+    "another": "Choose another header photo",
+    "remove": "Remove header photo",
+    "removeFailed": "The header photo was not removed.",
+    "chooserTitle": "Choose a header photo"
+  },
+  "credits": {
+    "link": "Photo credits",
+    "title": "Photo credits",
+    "intro": "The header photo of each theme is from Pixabay.",
+    "photo": "Photo: {photographer} / Pixabay",
+    "licence": "Pixabay Content License"
+  },
+  "map": {
+    "label": "Map",
+    "wholeTrip": "Whole trip",
+    "zoomToPlace": "Zoom to this place",
+    "openInGoogleMaps": "Open in Google Maps",
+    "openPlaceInGoogleMaps": "Open in Google Maps: {name}",
+    "contributors": "contributors",
+    "zoomIn": "Zoom in",
+    "zoomOut": "Zoom out"
+  },
+  "sharing": {
+    "title": "Sharing",
+    "members": "Members",
+    "permissions": {
+      "owner": "Owner",
+      "reader": "Reader",
+      "writer": "Writer",
+      "admin": "Admin"
+    },
+    "linkPermission": "Permission of the link",
+    "createLink": "Create invitation link",
+    "link": "Invitation link",
+    "linkHints": {
+      "reader": "Anyone with this link can join as reader for 7 days. Share it yourself, for example in a chat.",
+      "writer": "Anyone with this link can join as writer for 7 days. Share it yourself, for example in a chat."
+    },
+    "copy": "Copy link",
+    "copied": "Copied",
+    "role": "Your role: {role}",
+    "noMembers": "No one else is in this trip yet. Create an invitation link to add someone.",
+    "memberPermission": "Permission of {name}",
+    "remove": "Remove",
+    "removeLabel": "Remove {name}",
+    "removeConfirm": "Remove {name} from the trip? The trip's open invitation links ({count}) are revoked too, so no one can rejoin with them.",
+    "removeConfirmed": "Remove member",
+    "cancel": "Cancel",
+    "links": "Invitation links",
+    "noLinks": "No invitation links yet. Create one to invite someone.",
+    "expires": "expires {date}",
+    "states": {
+      "active": "Active",
+      "expired": "Expired",
+      "revoked": "Revoked"
+    },
+    "revoke": "Revoke",
+    "revokeLabel": "Revoke link: {permission}, expires {date}",
+    "refreshFailed": "The change was saved, but the lists could not be refreshed. Reload the page to see them."
+  },
+  "invite": {
+    "title": "Invitation",
+    "trip": "Trip",
+    "permission": "Permission",
+    "inviter": "Invited by",
+    "join": "Join trip",
+    "logInToJoin": "Log in to join this trip.",
+    "invalidTitle": "Invitation link not valid",
+    "invalid": "This invitation link is unknown, has expired or was withdrawn. Ask the person who invited you for a new link.",
+    "signUpTitle": "Create an account",
+    "signUpToJoin": "No account yet? Create one to join this trip.",
+    "signUp": "Create account and join"
+  },
+  "errors": {
+    "invalid_login": "Username or password is incorrect.",
+    "too_many_attempts": "Too many failed attempts. Try again in a while.",
+    "busy": "It is very busy right now. Try again in a moment.",
+    "forbidden": "You are not allowed to do this.",
+    "username_taken": "This username is already taken.",
+    "not_authenticated": "Your session has ended. Log in again.",
+    "geocoding_unavailable": "Search is temporarily unavailable. You can still click the map or enter coordinates.",
+    "invalid_coordinates": "Enter the coordinates as latitude, longitude with a decimal point, for example 52.3600, 4.8852.",
+    "routing_unavailable": "Routes are temporarily unavailable. Try again later.",
+    "no_route": "No route found between these places.",
+    "stay_outside_trip": "The stay falls outside the trip dates.",
+    "stay_overlaps": "The stay overlaps another stay. Arriving on the day another stay departs is allowed.",
+    "stays_outside_trip": "A stay would fall outside these trip dates. Change or remove that stay first.",
+    "not_found": "This page does not exist.",
+    "invite_invalid": "This invitation link is unknown, has expired or was withdrawn. Ask for a new link.",
+    "example_photos_off": "Photos from Pixabay are not available.",
+    "example_photos_busy": "Too many searches at Pixabay. Try again in a minute.",
+    "example_photos_timeout": "Pixabay did not answer in time. Try again.",
+    "example_photos_failed": "Pixabay gave no usable answer. Try again later.",
+    "example_photo_unknown": "This photo is no longer on offer. Search again.",
+    "example_photo_not_stored": "The photo could not be stored. Try again later.",
+    "unknown": "Something went wrong. Try again."
+  }
+}

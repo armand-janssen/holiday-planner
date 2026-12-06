@@ -1,0 +1,22 @@
+meta {
+  name: The day is required: null is no day
+  type: http
+  seq: 24
+}
+
+put {
+  url: {{apiUrl}}/trips/{{daysTripId}}/pois/{{daysPoiB}}/day
+  body: json
+  auth: none
+}
+
+body:json {
+  {}
+}
+
+assert {
+  res.status: eq 400
+  res.body.code: eq validation_failed
+  res.body.field: eq day
+  res.body.reason: eq required
+}

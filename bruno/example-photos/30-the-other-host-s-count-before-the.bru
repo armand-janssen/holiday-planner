@@ -1,0 +1,19 @@
+meta {
+  name: The other host's count before the photos that must not be stored
+  type: http
+  seq: 30
+}
+
+get {
+  url: {{fakeUrl}}/control/requests
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+script:post-response {
+  bru.setVar("photosElsewhereBefore", res.getBody()["elsewhere"]);
+}

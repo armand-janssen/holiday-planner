@@ -1,0 +1,20 @@
+meta {
+  name: Someone else cannot choose a header photo
+  type: http
+  seq: 89
+}
+
+put {
+  url: {{apiUrl}}/trips/{{sharingTripId}}/header-photo
+  body: json
+  auth: none
+}
+
+body:json {
+  {"id": 1001}
+}
+
+assert {
+  res.status: eq 404
+  res.body.code: eq not_found
+}

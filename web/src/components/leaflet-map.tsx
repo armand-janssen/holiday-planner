@@ -1,0 +1,296 @@
+"use client";
+
+import "leaflet/dist/leaflet.css";
+import { Text } from "@chakra-ui/react";
+import { fromLatLon, isWebUrl, toLatLon } from "@holiday-planner/shared";
+import L from "leaflet";
+import NextLink from "next/link";
+import { useEffect, useRef, useState } from "react";
+import { MapContainer, Marker, Pane, Polygon, Polyline, Popup, TileLayer, ZoomControl, useMapEvent } from "react-leaflet";
+import { actionIcons } from "../icons.ts";
+import { ActionButton } from "./action-button.tsx";
+import { Button } from "./button.tsx";
+import { GoogleMapsLink } from "./google-maps-link.tsx";
+import type { PlaceMapProps } from "./place-map.tsx";
+
+// Leaflet's own marker images do not survive bundling, so the icons are drawn here. The map is
+// light in both modes, so their colours are fixed ones of the theme.
+const icon = (shape: string, color = "blue-600") =>
+  L.divIcon({
+    className: "",
+    iconSize: [32, 32],
+    iconAnchor: [16, 32],
+    popupAnchor: [0, -32],
+    html: `<svg aria-hidden="true" viewBox="0 0 24 24" width="32" height="32" fill="var(--chakra-colors-${color})" fill-rule="evenodd" stroke="var(--chakra-colors-white)" stroke-width="1" stroke-linejoin="round">${shape}</svg>`,
+  });
+const icons: Record<PlaceMapProps["markers"][number]["kind"], L.DivIcon> = {
+  // A house.
+  home: icon('<path d="M12 2 2 11h3v11h5v-6h4v6h5V11h3z"/>'),
+  // A pin.
+  place: icon('<path d="M12 1.5a7 7 0 0 0-7 7C5 14 12 22.5 12 22.5S19 14 19 8.5a7 7 0 0 0-7-7zm0 9.5a2.5 2.5 0 1 1 0-5 2.5 2.5 0 0 1 0 5z"/>'),
+  // The stay types. A tent.
+  camping: icon('<path d="M12 3 1.5 21h21zm0 8 3.5 10h-7z"/>'),
+  // A building with windows and a door.
+  hotel: icon('<path d="M4 2h16v20h-6v-4h-4v4H4zm3 3v3h3V5zm7 0v3h3V5zm-7 6v3h3v-3zm7 0v3h3v-3z"/>'),
+  // A bed.
+  bnb: icon('<path d="M2 5v15h2.5v-3h15v3H22v-7a3 3 0 0 0-3-3h-8v4.5H4.5V5zm5.75 8a2.25 2.25 0 1 0 0-4.5 2.25 2.25 0 0 0 0 4.5z"/>'),
+  // A star.
+  other: icon('<path d="m12 2 2.9 6.6 7.1.7-5.4 4.8 1.6 7-6.2-3.7-6.2 3.7 1.6-7L2 9.3l7.1-.7z"/>'),
+  // The POI categories, in a colour of their own. A building with columns.
+  "poi-museum": icon('<path d="M12 2 2 8v2h20V8zM4 11v7h3v-7zm6.5 0v7h3v-7zm6.5 0v7h3v-7zM2 19v3h20v-3z"/>', "orange-700"),
+  // A sign with a P.
+  "poi-parking": icon(
+    '<path d="M5 2h14a3 3 0 0 1 3 3v14a3 3 0 0 1-3 3H5a3 3 0 0 1-3-3V5a3 3 0 0 1 3-3zm4 4v12h2.5v-4H13a4 4 0 0 0 0-8zm2.5 2.5H13a1.5 1.5 0 0 1 0 3h-1.5z"/>',
+    "orange-700",
+  ),
+  // A fork and a knife.
+  "poi-restaurant": icon('<path d="M5 2v7a3 3 0 0 0 2 2.8V22h2V11.8A3 3 0 0 0 11 9V2H9.5v6h-1V2h-1v6h-1V2zm11 0c-1.7 0-3 2.2-3 5v6h2v9h2V2z"/>', "orange-700"),
+  // Mountain tops.
+  "poi-viewpoint": icon('<path d="M1 20 8 6l4 7 3.5-4L23 20z"/>', "orange-700"),
+  // A shopping bag.
+  "poi-shop": icon('<path d="M5 8h14l1.5 14h-17zm3.5 0V6.5a3.5 3.5 0 0 1 7 0V8h-2V6.5a1.5 1.5 0 0 0-3 0V8z"/>', "orange-700"),
+  // A ring.
+  "poi-other": icon('<path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 6a4 4 0 1 1 0 8 4 4 0 0 1 0-8z"/>', "orange-700"),
+};
+
+// A line, and the selected one: heavier and opaque as well as another colour, so it stands out without
+// telling colours apart. Fixed colours of the theme, like the icons: the map is light in both modes.
+const lineStyle = { color: "var(--chakra-colors-blue-600)", weight: 4, opacity: 0.7 };
+const selectedLineStyle = { color: "var(--chakra-colors-purple-700)", weight: 8, opacity: 1 };
+// The route calculated on request: dots, so it is told from a leg (also a selected one it lies on) by more than its colour.
+const routeLineStyle = { color: "var(--chakra-colors-red-600)", weight: 6, opacity: 1, dashArray: "1 10", lineCap: "round" as const };
+// A reachability area: filled lightly, so the map stays readable under it.
+const areaStyle = { color: "var(--chakra-colors-teal-600)", weight: 2, fillOpacity: 0.2 };
+
+// Without markers: Europe.
+const emptyView = { center: [50, 8] as [number, number], zoom: 4 };
+// Close enough to see the streets of the town around a place. One marker alone is shown at this
+// zoom, with its surroundings, not at the deepest zoom; so is a place found by search or coordinates.
+const placeZoom = 13;
+
+/**
+ * Leaflet removes the tiles of a zoom level that was left by a timer, 250 ms after the new tiles
+ * are there, and again on a frame in which a tile that had faded in already is seen. On a slow
+ * device all new tiles can finish fading in on one late frame after that timer: nothing removes the
+ * old tiles then, and they stay under the new ones (#68). So every tile that has faded in asks for
+ * one more removal on the next frame, through the hook Leaflet calls for it (`_onOpaqueTile`): once
+ * a frame, and not during a zoom animation, when Leaflet keeps the old tiles on purpose (`_noPrune`).
+ * Leaflet's internals: a version without them leaves its own removal as it is.
+ */
+function pruneWhenOpaque(layer: L.TileLayer | null) {
+  if (!layer) return;
+  const grid = layer as unknown as { _onOpaqueTile?: () => void; _pruneTiles?: () => void; _noPrune?: boolean };
+  let pending = false;
+  grid._onOpaqueTile = () => {
+    if (pending) return;
+    pending = true;
+    requestAnimationFrame(() => {
+      pending = false;
+      if (!grid._noPrune) grid._pruneTiles?.();
+    });
+  };
+}
+const fitOptions = { maxZoom: placeZoom, padding: [32, 32] as [number, number] };
+
+function Clicks({ onClick }: { onClick: NonNullable<PlaceMapProps["onClick"]> }) {
+  useMapEvent("click", (event) => {
+    // Wrapped: a click on a second copy of the world is the same spot on earth.
+    const { lat, lng } = event.latlng.wrap();
+    onClick(fromLatLon([lat, lng]));
+  });
+  return null;
+}
+
+// Leaflet sets a marker's title once, so a marker with another name is another marker.
+// The position keeps two places with the same name apart, and the page's address two
+// stays at one place (the same campsite on the way out and on the way back).
+const markerKey = ({ kind, place, href }: PlaceMapProps["markers"][number]) => `${kind} ${place.lat} ${place.lon} ${place.name} ${href ?? ""}`;
+
+/** The map itself. Only `PlaceMap` loads it, in the browser. */
+export default function LeafletMap({ tileUrl, messages, markers, lines = [], route, area, wholeTrip, zoomInOnNew, holdView, onClick }: PlaceMapProps) {
+  const [map, setMap] = useState<L.Map | null>(null);
+  const points = markers.map(({ place }) => toLatLon(place));
+  const pointsKey = JSON.stringify(points);
+
+  // The spots that had a marker the last time this was looked at.
+  const shown = useRef<string[]>([]);
+  // Leaflet's markers by `markerKey`, for the one chosen elsewhere on the page.
+  const placed = useRef(new Map<string, L.Marker>());
+  const chosen = markers.find(({ selected }) => selected !== undefined);
+  const chosenKey = chosen && markerKey(chosen);
+
+  // A marker that appears out of sight is brought into view; a click on the map leaves the view
+  // alone, and so does a marker dropped where the user dragged it: the markers that were there
+  // already never move the map. With `zoomInOnNew` a new marker is zoomed in on, also in sight,
+  // but the map never zooms out for it. While the view is held nothing moves, and what appeared
+  // meanwhile is new once it is let go.
+  useEffect(() => {
+    if (!map || holdView) return;
+    const points = JSON.parse(pointsKey) as [number, number][];
+    const before = shown.current;
+    shown.current = points.map(String);
+    const added = points.filter((point) => !before.includes(String(point)));
+    const outOfSight = added.some((point) => !map.getBounds().contains(point));
+    if (zoomInOnNew && added[0]) {
+      if (outOfSight || map.getZoom() < placeZoom) map.setView(added[0], Math.max(map.getZoom(), placeZoom), { animate: false });
+    } else if (outOfSight) map.fitBounds(points, fitOptions);
+  }, [map, pointsKey, zoomInOnNew, holdView]);
+
+  // What the box's observer below reads when the box changes size: it is made once per map.
+  const latest = useRef({ points, holdView });
+  useEffect(() => {
+    latest.current = { points, holdView };
+  });
+
+  // Leaflet measures its box once: when the layout makes the box higher or lower (the trip page's
+  // map follows the window and the trip's edit form), it is told, so its view and "whole trip" use
+  // the size that is shown.
+  useEffect(() => {
+    if (!map || typeof ResizeObserver === "undefined") return;
+    // Without panning: what is in sight stays where it is on the screen (a message under the map
+    // makes the box lower, and a marker must not jump for it). Only a place that was in sight and is
+    // cut off now (the box made much lower: the trip's edit form opening beside it) moves the map, to
+    // show again what was in sight, never zooming in for it; not while the view is held.
+    const observer = new ResizeObserver(() => {
+      const before = map.getBounds();
+      map.invalidateSize({ pan: false });
+      const after = map.getBounds();
+      const inSight = latest.current.points.filter((point) => before.contains(point));
+      if (!latest.current.holdView && inSight.some((point) => !after.contains(point))) map.fitBounds(inSight, { ...fitOptions, maxZoom: map.getZoom() });
+    });
+    observer.observe(map.getContainer());
+    return () => observer.disconnect();
+  }, [map]);
+
+  // A marker chosen elsewhere is shown, close enough to see its streets, with its popup; on a phone
+  // the map is above what it was chosen in, so the page scrolls to it (a map in sight stays).
+  useEffect(() => {
+    const marker = chosenKey && placed.current.get(chosenKey);
+    if (!map || !marker) return;
+    map.setView(marker.getLatLng(), Math.max(map.getZoom(), placeZoom), { animate: false });
+    marker.openPopup();
+    map.getContainer().scrollIntoView({ block: "nearest" });
+  }, [map, chosenKey, chosen?.selected]);
+
+  // A new area is shown whole.
+  useEffect(() => {
+    if (map && area) map.fitBounds(area[0]!.map(toLatLon), fitOptions);
+  }, [map, area]);
+
+  return (
+    <>
+      <MapContainer
+        ref={setMap}
+        // Leaflet's own zoom control has English titles; the one below has the UI's language.
+        zoomControl={false}
+        {...(points.length > 0 ? { bounds: points, boundsOptions: fitOptions } : emptyView)}
+      >
+        <TileLayer
+          ref={pruneWhenOpaque}
+          url={tileUrl}
+          attribution={`&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> ${messages.contributors}`}
+        />
+        <ZoomControl zoomInTitle={messages.zoomIn} zoomOutTitle={messages.zoomOut} />
+        {onClick && <Clicks onClick={onClick} />}
+        {/* Leaflet draws lines in the order they are added. The key makes a line whose selection
+            changes a new line, and the selected one comes last: on top of the others. */}
+        {[...lines.entries()]
+          .sort(([, one], [, other]) => Number(one.selected) - Number(other.selected))
+          .map(([index, { points, selected, onSelect }]) => (
+            <Polyline
+              key={`${index} ${selected}`}
+              positions={points.map(toLatLon)}
+              pathOptions={selected ? selectedLineStyle : lineStyle}
+              eventHandlers={{ click: onSelect }}
+            />
+          ))}
+        {/* A layer of its own under Leaflet's lines (400): the area never covers a line or a marker. */}
+        <Pane name="area" style={{ zIndex: 350 }}>
+          {area && <Polygon positions={area.map((ring) => ring.map(toLatLon))} pathOptions={areaStyle} interactive={false} />}
+        </Pane>
+        {/* A layer of its own, between Leaflet's lines (400) and markers (600): the route stays on top of every line, whenever that is drawn. */}
+        <Pane name="route" style={{ zIndex: 450 }}>
+          {route && <Polyline positions={route.map(toLatLon)} pathOptions={routeLineStyle} interactive={false} />}
+        </Pane>
+        {markers.map((marker) => ({ ...marker, key: markerKey(marker) })).map(({ key, kind, place, href, details, travelTimes, onMove }) => (
+          <Marker
+            key={key}
+            ref={(placedMarker) => {
+              if (!placedMarker) return;
+              placed.current.set(key, placedMarker);
+              return () => {
+                placed.current.delete(key);
+              };
+            }}
+            position={toLatLon(place)}
+            icon={icons[kind]}
+            title={place.name}
+            draggable={!!onMove}
+            eventHandlers={
+              onMove && {
+                dragend: (event) => {
+                  const dragged = event.target as L.Marker;
+                  // Wrapped: dropped on a second copy of the world is the same spot on earth.
+                  const { lat, lng } = dragged.getLatLng().wrap();
+                  // Never rejects: `onMove` answers false for whatever went wrong.
+                  void onMove(fromLatLon([lat, lng])).then((saved) => {
+                    if (!saved) dragged.setLatLng(toLatLon(place));
+                  });
+                },
+              }
+            }
+          >
+            {/* Long notes scroll inside the popup. */}
+            <Popup maxHeight={220}>
+              {href ? <NextLink href={href}>{place.name}</NextLink> : place.name}
+              {details && (
+                // Everything here is text: React never reads a name, notes or a url as HTML.
+                <>
+                  <Text as="span" display="block" color="fg.muted">
+                    {details.label}
+                  </Text>
+                  {details.notes && (
+                    <Text as="span" display="block" mt="1" whiteSpace="pre-wrap" overflowWrap="anywhere">
+                      {details.notes}
+                    </Text>
+                  )}
+                  {/* Only an address the API would accept becomes a link, whatever is stored. */}
+                  {details.url && isWebUrl(details.url) && (
+                    <Text as="span" display="block" mt="1" overflowWrap="anywhere">
+                      <a href={details.url} target="_blank" rel="noopener noreferrer">
+                        {details.url}
+                      </a>
+                    </Text>
+                  )}
+                </>
+              )}
+              {/* Not drawn on the map: only these numbers. */}
+              {travelTimes}
+              <GoogleMapsLink place={place} messages={messages} size="xs" display="flex" w="fit-content" mt="1" />
+              {wholeTrip && (
+                <Button size="xs" variant="outline" display="flex" mt="2" onClick={() => map?.fitBounds([toLatLon(place)], fitOptions)}>
+                  {messages.zoomToPlace}
+                </Button>
+              )}
+            </Popup>
+          </Marker>
+        ))}
+      </MapContainer>
+      {wholeTrip && points.length > 0 && (
+        <ActionButton
+          icon={actionIcons.wholeTrip}
+          variant="outline"
+          bg="bg"
+          position="absolute"
+          top="2"
+          right="2"
+          // Above Leaflet's own layers and controls, which go up to 1000.
+          zIndex={1001}
+          onClick={() => map?.fitBounds(points, fitOptions)}
+        >
+          {messages.wholeTrip}
+        </ActionButton>
+      )}
+    </>
+  );
+}

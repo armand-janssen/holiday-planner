@@ -1,0 +1,22 @@
+meta {
+  name: An admin cannot remove their own admin flag
+  type: http
+  seq: 29
+}
+
+put {
+  url: {{apiUrl}}/users/{{adminId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  { "isAdmin": false }
+}
+
+assert {
+  res.status: eq 400
+  res.body.code: eq validation_failed
+  res.body.field: eq isAdmin
+  res.body.reason: eq own_account
+}

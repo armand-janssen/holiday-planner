@@ -1,0 +1,20 @@
+meta {
+  name: The legs cannot be changed
+  type: http
+  seq: 41
+}
+
+post {
+  url: {{apiUrl}}/trips/{{legsTripId}}/legs
+  body: json
+  auth: none
+}
+
+body:json {
+  {}
+}
+
+assert {
+  res.status: eq 404
+  res.body.code: eq not_found
+}

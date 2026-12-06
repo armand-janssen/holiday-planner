@@ -1,0 +1,19 @@
+meta {
+  name: Sam signs up through the writer link
+  type: http
+  seq: 26
+}
+
+post {
+  url: {{apiUrl}}/invites/{{mWriterToken}}/accept
+  body: json
+  auth: none
+}
+
+body:json {
+  {"username": "members-sam-{{runId}}", "name": "Members Sam", "password": "sam-password-1"}
+}
+
+assert {
+  res.status: eq 201
+}

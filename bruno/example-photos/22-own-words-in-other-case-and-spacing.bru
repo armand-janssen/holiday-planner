@@ -1,0 +1,19 @@
+meta {
+  name: Own words in other case and spacing come from the cache
+  type: http
+  seq: 22
+}
+
+post {
+  url: {{apiUrl}}/trips/{{photosTripId}}/pois/{{photosPoiId}}/example-photo/search
+  body: json
+  auth: none
+}
+
+body:json {
+  {"words": "strand   {{runId}}", "language": "nl"}
+}
+
+assert {
+  res.status: eq 200
+}

@@ -1,0 +1,21 @@
+meta {
+  name: A query string does not change the route of the stays
+  type: http
+  seq: 70
+}
+
+get {
+  url: {{apiUrl}}/trips/{{staysTripId}}/stays?x=1
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("the three stays, as without the query", function () {
+    expect(res.getBody().map((stay) => stay.place.name)).to.eql(["Hotel Eerst", "De Berk", "B&B Laatst"]);
+  });
+}

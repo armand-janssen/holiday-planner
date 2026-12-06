@@ -1,0 +1,37 @@
+meta {
+  name: The owner's trip list
+  type: http
+  seq: 30
+}
+
+get {
+  url: {{apiUrl}}/trips
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("the list holds the owner's two trips, the earliest first", function () {
+    expect(res.getBody().map((trip) => trip.id)).to.eql([bru.getVar("dayTripId"), bru.getVar("tripId")]);
+  });
+  test("a trip in the list is its id, name, dates, travel mode, home, the user's role, whether it has a header photo and its stays' dates", function () {
+    expect(res.getBody()[1]).to.eql({
+      id: bru.getVar("tripId"),
+      name: '<b>Zomer & "zo"</b> 🚐',
+      startDate: "2026-07-04",
+      endDate: "2026-07-18",
+      travelMode: "caravan",
+      home: null,
+      // What the user is in the trip (#25).
+      role: "owner",
+      // Whether the trip has a header photo of its own (FR-82).
+      headerPhoto: false,
+      // The dates of its stays, for its timeline strip (FR-83): it has none.
+      stays: [],
+    });
+  });
+}

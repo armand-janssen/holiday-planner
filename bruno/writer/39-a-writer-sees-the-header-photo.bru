@@ -1,0 +1,16 @@
+meta {
+  name: A writer sees the header photo
+  type: http
+  seq: 39
+}
+
+get {
+  url: {{apiUrl}}/trips/{{writerTripId}}/header-photo
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+  res.body.photo.photographer: eq Anna de Vries
+}

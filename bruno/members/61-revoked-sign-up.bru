@@ -1,0 +1,20 @@
+meta {
+  name: Signing up through the revoked link is invalid
+  type: http
+  seq: 61
+}
+
+post {
+  url: {{apiUrl}}/invites/{{mReaderToken}}/accept
+  body: json
+  auth: none
+}
+
+body:json {
+  {"username": "members-late-{{runId}}", "name": "Late", "password": "late-password-1"}
+}
+
+assert {
+  res.status: eq 404
+  res.body.code: eq invite_invalid
+}

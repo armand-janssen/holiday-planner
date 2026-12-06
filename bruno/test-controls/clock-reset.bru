@@ -1,0 +1,27 @@
+meta {
+  name: Reset the clock
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{apiUrl}}/test/clock/reset
+  body: json
+  auth: none
+}
+
+body:json {
+  {}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  // Compared with the API's own shifted time, so a difference between this machine's clock and the API's does not matter.
+  test("the shifted clock was an hour ahead of the reset clock", function () {
+    const ahead = new Date(bru.getVar("shiftedNow")) - new Date(res.body.now);
+    expect(ahead).to.be.within(3590 * 1000, 3600 * 1000);
+  });
+}

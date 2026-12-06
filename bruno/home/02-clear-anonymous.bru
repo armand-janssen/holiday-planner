@@ -1,0 +1,20 @@
+meta {
+  name: Removing home without a session
+  type: http
+  seq: 2
+}
+
+delete {
+  url: {{apiUrl}}/trips/1/home
+  body: json
+  auth: none
+}
+
+body:json {
+  {}
+}
+
+assert {
+  res.status: eq 401
+  res.body.code: eq not_authenticated
+}

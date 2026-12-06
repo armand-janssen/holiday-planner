@@ -1,0 +1,20 @@
+meta {
+  name: Adding a stay with a body that is not an object
+  type: http
+  seq: 13
+}
+
+post {
+  url: {{apiUrl}}/trips/{{staysTripId}}/stays
+  body: json
+  auth: none
+}
+
+body:json {
+  "De Berk"
+}
+
+assert {
+  res.status: eq 400
+  res.body.code: eq invalid_request
+}

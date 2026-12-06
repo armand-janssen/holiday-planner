@@ -1,0 +1,303 @@
+name: CI
+
+on: push
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+env:
+  # The test stack's images, built once by the build job: the test and Playwright jobs run against
+  # these, and the publish job pushes them (NFR-28). A cache, not an artifact: no storage quota.
+  IMAGES_KEY: test-images-${{ github.run_id }}-${{ github.run_attempt }}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # One manifest per image, without the provenance attestation that would make it an index of
+    # several: the publish job pushes one package version per image, which its clean-up counts.
+    env:
+      BUILDX_NO_DEFAULT_ATTESTATIONS: 1
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Build the test stack
+        run: |
+          docker compose -f docker-compose.test.yml build
+          docker save -o images.tar holiday-planner-test-web holiday-planner-test-api holiday-planner-test-fake
+
+      - name: Keep the images for the other jobs
+        uses: actions/cache/save@v6
+        with:
+          path: images.tar
+          key: ${{ env.IMAGES_KEY }}
+
+      # docker-compose.yml with invented settings, on a Linux host, where file owners count: its images
+      # come from the cache of the test stack's build. The folders are prepared as the README says,
+      # with one picture of the API's user. A trip, a backup by hand, then a restore into an empty
+      # database: the users table and the trip are back (the API would seed an admin on an empty
+      # database, so a login alone proves nothing), and so is the picture, with its owner.
+      - name: No container of docker-compose.yml runs as root, and its backup and restore work
+        run: |
+          printf '%s\n' WEB_PORT=127.0.0.1:3710 POSTGRES_USER=ci POSTGRES_PASSWORD=ci-invented-password \
+            POSTGRES_DB=ci ADMIN_USERNAME=admin ADMIN_PASSWORD=ci-invented-admin-password > .env.ci
+          dc() { docker compose --env-file .env.ci "$@"; }
+          api() { curl -sS --fail-with-body --max-time 10 -b cookies -c cookies -H 'content-type: application/json' "$@"; }
+          login() {
+            api --retry 30 --retry-all-errors --retry-delay 1 -o /dev/null \
+              -d '{"username":"admin","password":"ci-invented-admin-password"}' http://127.0.0.1:3710/api/auth/login
+          }
+          mkdir -p backups pictures && sudo chown 1000:1000 backups pictures
+          echo picture | sudo tee pictures/ci.jpg > /dev/null
+          sudo chown 1000:1000 pictures/ci.jpg && sudo chmod 600 pictures/ci.jpg
+          dc up --build --wait
+          sh scripts/check-no-root.sh --env-file .env.ci
+          login
+          api -o /dev/null -d '{"name":"CI restore check","startDate":"2027-07-04","endDate":"2027-07-18","travelMode":"car"}' \
+            http://127.0.0.1:3710/api/trips
+          dc exec -T backup sh /backup.sh now
+          # 700 comes from the script itself: the folder was 755.
+          test "$(sudo stat -c '%u:%a' backups)" = 1000:700
+          test -z "$(sudo find backups -type f \( ! -user 1000 -o -perm /077 \))"
+          dump=$(sudo ls backups | grep '\.sql\.gz$' | sort | tail -n 1)
+          sudo rm pictures/ci.jpg
+          dc down -v
+          dc run --rm -T backup sh /backup.sh restore "$dump"
+          test "$(dc exec -T db psql -U ci -d ci -tAc 'select count(*) from users')" = 1
+          dc up -d --wait
+          test "$(sudo stat -c '%u:%a' pictures/ci.jpg)" = 1000:600
+          rm cookies && login
+          api http://127.0.0.1:3710/api/trips | grep -q '"name":"CI restore check"'
+
+      - name: Stop docker-compose.yml
+        if: always()
+        run: |
+          docker compose --env-file .env.ci logs || true
+          docker compose --env-file .env.ci down -v || true
+
+  test:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Check the shell scripts
+        run: shellcheck scripts/*.sh
+
+      - name: Unit tests
+        run: npm test
+
+      # fail2ban from the runner's own Ubuntu (26.04 now; 24.04 locally, see the script), so no
+      # image is pulled.
+      - name: Check the server set-up script and its fail2ban filter
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q fail2ban
+          bash scripts/setup-server.test.sh
+
+      # alloy validate, then what the log pipeline sends, in the Alloy image the script pins.
+      - name: Check the server's Alloy configuration
+        run: bash scripts/setup-server.alloy-test.sh
+
+      - name: Restore the images of the build job
+        uses: actions/cache/restore@v6
+        with:
+          path: images.tar
+          key: ${{ env.IMAGES_KEY }}
+          # "Re-run failed jobs" does not re-run the build job: take this run's images of an earlier attempt.
+          restore-keys: test-images-${{ github.run_id }}-
+          fail-on-cache-miss: true
+
+      - name: Start the test stack
+        id: stack
+        run: docker load -i images.tar && docker compose -f docker-compose.test.yml up --no-build --wait
+
+      # NFR-26. The self-check first: the check must fail on a root container.
+      - name: No container runs as root
+        run: |
+          sh scripts/check-no-root.selftest.sh
+          sh scripts/check-no-root.sh -f docker-compose.test.yml
+
+      - name: Database tests
+        run: npm run test:db
+
+      - name: Bruno tests
+        run: npm run test:bruno
+
+      # Every run that got to building the images reports their sizes, also after failed tests, and
+      # fails when one is above its limit (NFR-27). A run that failed before that skips this step.
+      - name: Image sizes
+        if: ${{ !cancelled() && steps.stack.conclusion != 'skipped' }}
+        run: sh scripts/image-sizes.test.sh && sh scripts/image-sizes.sh
+
+      # The self-check of the publish job's clean-up, so a branch that breaks it fails here (NFR-28).
+      - name: Clean-up self-check
+        run: sh scripts/ghcr-cleanup.test.sh
+
+      # docker-compose.yml names its images after the project unless IMAGE_PREFIX is set; a Compose
+      # that leaves COMPOSE_PROJECT_NAME empty would give "-web:latest" (NFR-28). Config only.
+      - name: Default image names of docker-compose.yml
+        run: |
+          images=$(docker compose --env-file .env.example config --images | grep -E -- '-(web|api):' | sort | paste -sd ' ' -)
+          test "$images" = "holiday-planner-api:latest holiday-planner-web:latest" || { echo "::error::Default image names are \"$images\""; exit 1; }
+
+      # After every test and the sizes passed: the images just tested and measured, under the test
+      # stack's names, for the publish job (NFR-28). On every branch, so a change that breaks the
+      # single-manifest check fails before main; only main keeps them.
+      - name: Save the images for the publish job
+        # bash, not the default: with pipefail, a failing docker save fails the step.
+        shell: bash
+        run: |
+          docker save holiday-planner-test-web holiday-planner-test-api | gzip > images.tar.gz
+          # A single image manifest each, no index: one package version per push (see the build job).
+          gunzip -c images.tar.gz | tar -xOf - index.json | jq -e 'all(.manifests[]; .mediaType == "application/vnd.oci.image.manifest.v1+json"
+            or .mediaType == "application/vnd.docker.distribution.manifest.v2+json")'
+
+      - name: Keep the images for the publish job
+        if: github.ref == 'refs/heads/main'
+        # Pinned to a commit: it carries the images that the publish job pushes.
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: images
+          path: images.tar.gz
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
+
+      - name: Show the logs of the test stack
+        if: failure() || cancelled()
+        run: docker compose -f docker-compose.test.yml logs
+
+      - name: Stop the test stack
+        if: always()
+        run: docker compose -f docker-compose.test.yml down -v
+
+  # Playwright in 3 parallel shards, each on its own test stack of the build job's images.
+  e2e:
+    name: playwright (${{ matrix.shard }}/3)
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+
+      - name: Cache the Playwright browsers
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+
+      # Downloads only the browsers that the cache does not have; the system packages are installed every time.
+      - name: Install the Playwright browsers
+        run: npx playwright install --with-deps chromium webkit
+
+      - name: Restore the images of the build job
+        uses: actions/cache/restore@v6
+        with:
+          path: images.tar
+          key: ${{ env.IMAGES_KEY }}
+          # "Re-run failed jobs" does not re-run the build job: take this run's images of an earlier attempt.
+          restore-keys: test-images-${{ github.run_id }}-
+          fail-on-cache-miss: true
+
+      - name: Start the test stack
+        run: docker load -i images.tar && docker compose -f docker-compose.test.yml up --no-build --wait
+
+      - name: Playwright tests
+        run: npm run test:e2e -- --shard=${{ matrix.shard }}/3
+
+      - name: Show the logs of the test stack
+        if: failure() || cancelled()
+        run: docker compose -f docker-compose.test.yml logs
+
+      - name: Keep the Playwright report
+        if: failure() || cancelled()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report-${{ matrix.shard }}
+          path: |
+            e2e/playwright-report/
+            e2e/test-results/
+          if-no-files-found: ignore
+
+      - name: Stop the test stack
+        if: always()
+        run: docker compose -f docker-compose.test.yml down -v
+
+  # Pushes the images the test and Playwright jobs tested to GitHub's registry (NFR-28): only for a
+  # push to main whose test job and every Playwright shard passed, never for another branch or a tag.
+  # The only job that may write packages.
+  publish:
+    needs: [test, e2e]
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      # Pinned to a commit: these run with the token that may push and delete the images.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: images
+
+      # Both commit tags first, then both main tags. A commit tag only ever names that commit's image;
+      # between the two main pushes (or when the second fails) main names the new web with the
+      # previous api, so a server should run a commit hash, not main.
+      - name: Push the images to ghcr.io
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gunzip images.tar.gz
+          # A single image manifest each, no index: one package version per push (see the build job).
+          tar -xOf images.tar index.json | jq -e 'all(.manifests[]; .mediaType == "application/vnd.oci.image.manifest.v1+json"
+            or .mediaType == "application/vnd.docker.distribution.manifest.v2+json")'
+          docker load -i images.tar
+          echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          for app in web api; do
+            test "$(docker image inspect -f '{{.Os}}/{{.Architecture}}' "holiday-planner-test-$app")" = linux/amd64
+          done
+          for tag in "$GITHUB_SHA" main; do
+            for app in web api; do
+              docker tag "holiday-planner-test-$app" "ghcr.io/$GITHUB_REPOSITORY-$app:$tag"
+              docker push "ghcr.io/$GITHUB_REPOSITORY-$app:$tag"
+            done
+          done
+
+      - name: Keep the last 5 versions of each image
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          for app in web api; do
+            sh scripts/ghcr-cleanup.sh "$GITHUB_REPOSITORY_OWNER" "${GITHUB_REPOSITORY#*/}-$app" 5
+          done

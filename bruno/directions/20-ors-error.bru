@@ -1,0 +1,19 @@
+meta {
+  name: OpenRouteService starts to fail
+  type: http
+  seq: 20
+}
+
+put {
+  url: {{fakeUrl}}/control/behaviour/ors
+  body: json
+  auth: none
+}
+
+body:json {
+  { "behaviour": "error" }
+}
+
+assert {
+  res.status: eq 204
+}

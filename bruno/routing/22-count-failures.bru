@@ -1,0 +1,16 @@
+meta {
+  name: No failure was cached or retried: 403, error and no answer were each asked once
+  type: http
+  seq: 22
+}
+
+get {
+  url: {{fakeUrl}}/control/requests
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+  res.body.ors: eq 8
+}

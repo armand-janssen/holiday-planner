@@ -1,0 +1,20 @@
+meta {
+  name: Planning with a body that is not an object
+  type: http
+  seq: 26
+}
+
+put {
+  url: {{apiUrl}}/trips/{{daysTripId}}/pois/{{daysPoiB}}/day
+  body: json
+  auth: none
+}
+
+body:json {
+  "2026-07-06"
+}
+
+assert {
+  res.status: eq 400
+  res.body.code: eq invalid_request
+}

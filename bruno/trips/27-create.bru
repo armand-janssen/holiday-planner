@@ -1,0 +1,35 @@
+meta {
+  name: Create a trip: the name is trimmed and otherwise kept exactly as entered
+  type: http
+  seq: 27
+}
+
+post {
+  url: {{apiUrl}}/trips
+  body: json
+  auth: none
+}
+
+body:json {
+  { "name": "  <b>Zomer & \"zo\"</b> 🚐 ", "startDate": "2026-07-04", "endDate": "2026-07-18", "travelMode": "caravan" }
+}
+
+assert {
+  res.status: eq 201
+  res.body.startDate: eq 2026-07-04
+  res.body.endDate: eq 2026-07-18
+  res.body.travelMode: eq caravan
+}
+
+script:post-response {
+  bru.setVar("tripId", res.getBody().id);
+}
+
+tests {
+  test("the name is exactly what was entered", function () {
+    expect(res.getBody().name).to.equal('<b>Zomer & "zo"</b> 🚐');
+  });
+  test("a trip is its id, name, dates, travel mode and home: not its owner", function () {
+    expect(res.getBody()).to.have.all.keys("id", "name", "startDate", "endDate", "travelMode", "home");
+  });
+}

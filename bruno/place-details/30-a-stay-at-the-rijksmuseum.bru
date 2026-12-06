@@ -1,0 +1,23 @@
+meta {
+  name: A stay at the Rijksmuseum's object
+  type: http
+  seq: 30
+}
+
+post {
+  url: {{apiUrl}}/trips/{{detailsTripId}}/stays
+  body: json
+  auth: none
+}
+
+body:json {
+  {"type": "hotel", "place": {"name": "Rijksmuseum", "lat": 52.36, "lon": 4.8852, "osm": {"type": "W", "id": 29989787}}, "arrivalDate": "2026-07-09", "departureDate": "2026-07-11"}
+}
+
+assert {
+  res.status: eq 201
+}
+
+script:post-response {
+  bru.setVar("detailsPictureStayId", res.getBody().id);
+}

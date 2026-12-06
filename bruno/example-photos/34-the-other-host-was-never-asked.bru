@@ -1,0 +1,21 @@
+meta {
+  name: The other host was never asked
+  type: http
+  seq: 34
+}
+
+get {
+  url: {{fakeUrl}}/control/requests
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("the other host was asked nothing", function () {
+    expect(res.getBody()["elsewhere"]).to.equal(bru.getVar("photosElsewhereBefore") + 0);
+  });
+}

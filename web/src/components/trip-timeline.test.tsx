@@ -1,0 +1,152 @@
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import type { ListedStay, Poi, Trip, TripLegs as Legs } from "@holiday-planner/shared";
+import { afterEach, expect, test, vi } from "vitest";
+import en from "../../../locales/en.json";
+import { Provider } from "./provider.tsx";
+import { TripTimeline } from "./trip-timeline.tsx";
+
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
+
+const home = { name: "Thuis", lat: 52.08, lon: 4.3 };
+const berk = { name: "De Berk", lat: 52.36, lon: 4.8852 };
+const maas = { name: "Hotel Maas", lat: 50.8514, lon: 5.691 };
+const summer: Trip = { id: "7", name: "Zomer", startDate: "2026-07-04", endDate: "2026-07-18", travelMode: "caravan", home };
+// Listed as the API does: by arrival. A gap of two nights between them, one before and four after.
+const stays: ListedStay[] = [
+  { id: "3", type: "camping", place: { ...berk, osm: null }, arrivalDate: "2026-07-05", departureDate: "2026-07-08", picture: "example" },
+  { id: "4", type: "hotel", place: { ...maas, osm: null }, arrivalDate: "2026-07-10", departureDate: "2026-07-14", picture: null },
+];
+const poi = (id: string, name: string, stayId: string | null, day: string | null, dayOrder: number | null): Poi => ({
+  id,
+  place: { name, lat: 52, lon: 5, osm: null },
+  category: "museum",
+  url: null,
+  notes: null,
+  source: "coordinates",
+  stayId,
+  day,
+  dayOrder,
+});
+const pois = [
+  poi("11", "Strand", "3", "2026-07-06", 1),
+  poi("12", "Rijksmuseum", "3", "2026-07-06", 0),
+  poi("13", "Bakker", "3", null, null),
+  poi("14", "Vrijthof", "4", "2026-07-11", 0),
+  poi("15", "Nergens", null, null, null),
+];
+const point = ({ lat, lon }: typeof home) => ({ lat, lon });
+const three: Legs = {
+  legs: [
+    { from: home, to: berk, distanceMeters: 64874, durationSeconds: 2595, geometry: [point(home), point(berk)] },
+    { from: berk, to: maas, status: "no_route" },
+    { from: maas, to: home, distanceMeters: 185589, durationSeconds: 7424, geometry: [point(maas), point(home)] },
+  ],
+  totalDistanceMeters: 250463,
+  totalIncomplete: true,
+};
+
+function show({ trip = summer, tripStays = stays, legs = three as Legs | null, error = null as string | null, readOnly = false, onShowOnMap = vi.fn() } = {}) {
+  render(
+    <Provider>
+      <TripTimeline trip={trip} stays={tripStays} pois={pois} legs={legs} error={error} readOnly={readOnly} locale="en" messages={en} onShowOnMap={onShowOnMap} />
+    </Provider>,
+  );
+  return onShowOnMap;
+}
+const timeline = () => screen.getByRole("list", { name: en.timeline.label });
+const steps = () => within(timeline()).getAllByRole("listitem").filter((item) => item.parentElement === timeline());
+
+test("the timeline runs from home through each stay in date order back home, with each leg's numbers and the gaps between them, and the total under home", () => {
+  show();
+  expect(steps().map((item) => [item.dataset.block, item.textContent])).toEqual([
+    ["step", "Thuis"],
+    ["step", "1 day not plannedJul 4, 2026 – Jul 5, 2026Add a stay here"],
+    ["connector", "Thuis → De Berk64.9 km43 min"],
+    // "Show on map" is its icon alone in the default theme (FR-74).
+    ["step", "De BerkCampingJul 5, 2026 – Jul 8, 20263 nightsJul 6, 2026RijksmuseumStrandNo dayBakker"],
+    ["step", "2 days not plannedJul 8, 2026 – Jul 10, 2026Add a stay here"],
+    ["connector", "De Berk → Hotel MaasNo route found"],
+    ["step", "Hotel MaasHotelJul 10, 2026 – Jul 14, 20264 nightsJul 11, 2026Vrijthof"],
+    ["step", "4 days not plannedJul 14, 2026 – Jul 18, 2026Add a stay here"],
+    ["connector", "Hotel Maas → Thuis185.6 km2 hr 4 min"],
+    ["step", "ThuisThe whole journey: at least 250.5 km"],
+  ]);
+  // The total is the shared summary line.
+  expect(steps().at(-1)!.querySelector("[data-block=summary]")).toBeTruthy();
+});
+
+test("a stay shows its name as the link to its page, its type, dates and nights as chips, its stored picture, and its POIs per day in their order, then those without a day", () => {
+  show();
+  const card = steps()[3]!;
+  expect(within(card).getByRole("heading", { level: 2, name: "De Berk" })).toBeTruthy();
+  expect(within(card).getByRole("link", { name: "De Berk" }).getAttribute("href")).toBe("/trips/7/stays/3");
+  expect([...card.querySelectorAll("[data-block=chip]")].map((chip) => chip.textContent)).toEqual(["Camping", "Jul 5, 2026 – Jul 8, 2026", "3 nights"]);
+  expect(card.querySelector("img")!.getAttribute("src")).toBe("/api/trips/7/stays/3/example-photo/file");
+  expect(within(card).getAllByRole("heading", { level: 3 }).map((heading) => heading.textContent)).toEqual(["Jul 6, 2026", en.days.noDay]);
+  expect(within(card).getByRole("list", { name: "Jul 6, 2026" }).textContent).toBe("RijksmuseumStrand");
+  expect(within(card).getByRole("link", { name: "Strand" }).getAttribute("href")).toBe("/trips/7/pois/11");
+  expect(within(card).getByRole("list", { name: en.days.noDay }).textContent).toBe("Bakker");
+  // A POI without a stay is not on the timeline; a stay without a picture shows none.
+  expect(timeline().textContent).not.toContain("Nergens");
+  expect(steps()[6]!.querySelector("img")).toBeNull();
+});
+
+test("a place's own picture is shown from its picture address", () => {
+  show({ tripStays: [{ ...stays[0]!, picture: "place" }] });
+  expect(timeline().querySelector("img")!.getAttribute("src")).toBe("/api/trips/7/stays/3/picture");
+});
+
+test("a stay's picture that already failed before the page was ready leaves its card without a picture", () => {
+  // jsdom gives every picture a naturalWidth of 0: complete then means it failed.
+  vi.spyOn(HTMLImageElement.prototype, "complete", "get").mockReturnValue(true);
+  show();
+  const card = steps()[3]!;
+  expect(within(card).getByRole("heading", { level: 2, name: "De Berk" })).toBeTruthy();
+  expect(card.querySelector("img")).toBeNull();
+});
+
+test("a gap's \"add a stay here\" opens the new stay with the gap's dates; \"show on map\" chooses the stay", () => {
+  const onShowOnMap = show();
+  expect(within(steps()[4]!).getByRole("link", { name: en.timeline.addHere }).getAttribute("href")).toBe("/trips/7/stays/new?arrival=2026-07-08&departure=2026-07-10");
+  fireEvent.click(within(steps()[6]!).getByRole("button", { name: `${en.timeline.showOnMap}: Hotel Maas` }));
+  expect(onShowOnMap).toHaveBeenCalledWith("4");
+});
+
+test("a reader sees the whole timeline without anything to add", () => {
+  show({ readOnly: true });
+  expect(within(timeline()).queryAllByRole("link", { name: en.timeline.addHere })).toEqual([]);
+  expect(steps()[1]!.textContent).toBe("1 day not plannedJul 4, 2026 – Jul 5, 2026");
+  // Showing a stay on the map changes nothing: a reader has it too.
+  expect(within(timeline()).getAllByRole("button", { name: new RegExp(`^${en.timeline.showOnMap}: `) })).toHaveLength(2);
+});
+
+test("until the legs are there the connectors keep their place with placeholders; refused legs leave them without numbers and say why once", () => {
+  show({ legs: null });
+  expect(steps()[2]!.textContent).toBe("Thuis → De Berk……");
+  expect(screen.getByRole("status").textContent).toBe(en.legs.loading);
+  cleanup();
+  show({ legs: null, error: en.errors.unknown });
+  expect(steps()[2]!.textContent).toBe("Thuis → De Berk–");
+  expect(screen.getAllByRole("alert").map((alert) => alert.textContent)).toEqual([en.errors.unknown]);
+  // The stays are still there.
+  expect(within(timeline()).getByRole("link", { name: "Hotel Maas" })).toBeTruthy();
+});
+
+test("without a home there are no home steps: only the leg between the stays", () => {
+  show({ trip: { ...summer, home: null }, legs: { legs: [{ from: berk, to: maas, distanceMeters: 171032, durationSeconds: 6841, geometry: [] }], totalDistanceMeters: 171032, totalIncomplete: false } });
+  expect(steps().map((item) => item.textContent!.split("Jul")[0])).toEqual(["1 day not planned", "De BerkCamping", "2 days not planned", "De Berk → Hotel Maas171.0 km1 hr 54 min", "Hotel MaasHotel", "4 days not planned"]);
+  expect(screen.getByText("The whole journey: 171.0 km")).toBeTruthy();
+});
+
+test("a trip without stays shows the empty state, with \"add the first stay\" for someone who may edit", () => {
+  show({ tripStays: [] });
+  expect(screen.queryByRole("list")).toBeNull();
+  expect(screen.getByText(en.timeline.empty).closest("[data-block=empty]")).toBeTruthy();
+  expect(screen.getByRole("link", { name: en.stays.addFirst }).getAttribute("href")).toBe("/trips/7/stays/new");
+  cleanup();
+  show({ tripStays: [], readOnly: true });
+  expect(screen.queryByRole("link")).toBeNull();
+});

@@ -1,0 +1,26 @@
+meta {
+  name: Signing up through an unknown link is refused, and creates nothing
+  type: http
+  seq: 11
+}
+
+post {
+  url: {{apiUrl}}/invites/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/accept
+  body: json
+  auth: none
+}
+
+body:json {
+  {"username": "signup-unknown-{{runId}}", "name": "New Comer", "password": "signup-password-1"}
+}
+
+assert {
+  res.status: eq 404
+  res.body.code: eq invite_invalid
+}
+
+tests {
+  test("the answer is only the code", function () {
+    expect(res.getBody()).to.eql({ code: "invite_invalid" });
+  });
+}

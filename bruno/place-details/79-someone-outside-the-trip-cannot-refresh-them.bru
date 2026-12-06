@@ -1,0 +1,20 @@
+meta {
+  name: Someone outside the trip cannot refresh them
+  type: http
+  seq: 79
+}
+
+post {
+  url: {{apiUrl}}/trips/{{detailsTripId}}/stays/{{detailsStayId}}/details/refresh
+  body: json
+  auth: none
+}
+
+body:json {
+  {}
+}
+
+assert {
+  res.status: eq 404
+  res.body.code: eq not_found
+}

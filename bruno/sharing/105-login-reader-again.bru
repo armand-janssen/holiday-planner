@@ -1,0 +1,23 @@
+meta {
+  name: The reader logs in again
+  type: http
+  seq: 105
+}
+
+post {
+  url: {{apiUrl}}/auth/login
+  body: json
+  auth: none
+}
+
+headers {
+  X-Forwarded-For: 203.0.113.41
+}
+
+body:json {
+  {"username": "sharing-reader-{{runId}}", "password": "reader-password-1"}
+}
+
+assert {
+  res.status: eq 200
+}

@@ -1,0 +1,25 @@
+meta {
+  name: The owner adds the POI Vondelpark to the stay: it has no day
+  type: http
+  seq: 11
+}
+
+post {
+  url: {{apiUrl}}/trips/{{daysTripId}}/pois
+  body: json
+  auth: none
+}
+
+body:json {
+  {"place": {"name": "Vondelpark", "lat": 52.36, "lon": 4.8852}, "category": "museum", "url": null, "notes": null, "source": "search", "stayId": "{{daysStayId}}"}
+}
+
+assert {
+  res.status: eq 201
+  res.body.day: isNull
+  res.body.dayOrder: isNull
+}
+
+script:post-response {
+  bru.setVar("daysPoiB", res.getBody().id);
+}

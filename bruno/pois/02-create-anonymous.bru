@@ -1,0 +1,20 @@
+meta {
+  name: Adding a POI without a session
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{apiUrl}}/trips/1/pois
+  body: json
+  auth: none
+}
+
+body:json {
+  {"place": {"name": "Rijksmuseum", "lat": 52.36, "lon": 4.8852}, "category": "museum", "url": "https://www.rijksmuseum.nl/nl", "notes": "Nachtwacht.\nOp maandag rustig.", "source": "search", "stayId": null}
+}
+
+assert {
+  res.status: eq 401
+  res.body.code: eq not_authenticated
+}

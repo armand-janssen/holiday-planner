@@ -1,0 +1,18 @@
+meta {
+  name: The reader sees the trip
+  type: http
+  seq: 37
+}
+
+get {
+  url: {{apiUrl}}/trips/{{sharingTripId}}
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+  res.body.role: eq reader
+  res.body.name: eq Gedeeld
+  res.body.home.name: eq Thuis
+}

@@ -1,0 +1,20 @@
+meta {
+  name: Changing a trip with a body that is not an object
+  type: http
+  seq: 38
+}
+
+put {
+  url: {{apiUrl}}/trips/{{tripId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  "Zomer"
+}
+
+assert {
+  res.status: eq 400
+  res.body.code: eq invalid_request
+}

@@ -1,0 +1,21 @@
+meta {
+  name: The rest of the trip works while OpenRouteService fails
+  type: http
+  seq: 26
+}
+
+get {
+  url: {{apiUrl}}/trips/{{ttTripId}}/pois
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("the four POIs", function () {
+    expect(res.getBody()).to.have.length(4);
+  });
+}

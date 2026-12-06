@@ -1,0 +1,17 @@
+meta {
+  name: The owner sees the writer's changes
+  type: http
+  seq: 60
+}
+
+get {
+  url: {{apiUrl}}/trips/{{writerTripId}}
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+  res.body.name: eq Changed by the writer
+  res.body.home: eq null
+}

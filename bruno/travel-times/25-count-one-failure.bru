@@ -1,0 +1,16 @@
+meta {
+  name: After the first failing matrix the other profiles were not asked for
+  type: http
+  seq: 25
+}
+
+get {
+  url: {{fakeUrl}}/control/requests
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+  res.body.ors: eq 7
+}

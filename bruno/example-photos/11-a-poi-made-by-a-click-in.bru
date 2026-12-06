@@ -1,0 +1,24 @@
+meta {
+  name: A POI made by a click in Amsterdam, without the town in its name
+  type: http
+  seq: 11
+}
+
+post {
+  url: {{apiUrl}}/trips/{{photosTripId}}/pois
+  body: json
+  auth: none
+}
+
+body:json {
+  {"place": {"name": "Rijksmuseum", "lat": 52.36, "lon": 4.8852}, "category": "museum", "source": "map-click"}
+}
+
+assert {
+  res.status: eq 201
+  res.body.place.osm: isNull
+}
+
+script:post-response {
+  bru.setVar("photosPoiId", res.getBody().id);
+}

@@ -1,0 +1,10 @@
+script:pre-request {
+  // The API's port in the test stack can be changed in .env; the environment holds the default.
+  const port = bru.getProcessEnv("TEST_API_PORT");
+  if (port) bru.setVar("apiUrl", `http://localhost:${port}`);
+  // The same for the fake external services, whose control interface the geocoding tests use.
+  const fakePort = bru.getProcessEnv("TEST_FAKE_PORT");
+  if (fakePort) bru.setVar("fakeUrl", `http://localhost:${fakePort}`);
+  // Users cannot be deleted, so the users that the tests create get a new username every run.
+  if (!bru.getVar("runId")) bru.setVar("runId", Date.now().toString(36));
+}

@@ -1,0 +1,21 @@
+meta {
+  name: The owner did not become a member
+  type: http
+  seq: 27
+}
+
+get {
+  url: {{apiUrl}}/trips/{{sharingTripId}}/members
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("still only the owner", function () {
+    expect(res.getBody()).to.eql([{ name: "Sharing Owner", permission: "owner" }]);
+  });
+}

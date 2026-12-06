@@ -1,0 +1,22 @@
+meta {
+  name: A POI without a stay has no days
+  type: http
+  seq: 23
+}
+
+put {
+  url: {{apiUrl}}/trips/{{daysTripId}}/pois/{{daysLooseId}}/day
+  body: json
+  auth: none
+}
+
+body:json {
+  {"day": "2026-07-06"}
+}
+
+assert {
+  res.status: eq 400
+  res.body.code: eq validation_failed
+  res.body.field: eq day
+  res.body.reason: eq outside_stay
+}

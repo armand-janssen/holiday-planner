@@ -1,0 +1,22 @@
+meta {
+  name: The refused requests changed nothing
+  type: http
+  seq: 37
+}
+
+get {
+  url: {{apiUrl}}/trips/{{daysTripId}}/pois
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("6 July is Markt, Rijksmuseum, Vondelpark", function () {
+    const order = (variable) => res.getBody().find((poi) => poi.id === bru.getVar(variable)).dayOrder;
+    expect([order("daysPoiC"), order("daysPoiA"), order("daysPoiB")]).to.eql([1, 2, 3]);
+  });
+}

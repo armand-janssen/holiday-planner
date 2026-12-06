@@ -1,0 +1,16 @@
+meta {
+  name: Each profile is a route of its own: two more requests
+  type: http
+  seq: 13
+}
+
+get {
+  url: {{fakeUrl}}/control/requests
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+  res.body.ors: eq 3
+}

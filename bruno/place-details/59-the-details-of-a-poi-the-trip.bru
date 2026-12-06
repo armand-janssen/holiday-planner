@@ -1,0 +1,16 @@
+meta {
+  name: The details of a POI the trip does not have are not found
+  type: http
+  seq: 59
+}
+
+get {
+  url: {{apiUrl}}/trips/{{detailsTripId}}/pois/{{detailsStayId}}9/details
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 404
+  res.body.code: eq not_found
+}

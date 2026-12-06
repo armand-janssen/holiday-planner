@@ -1,0 +1,21 @@
+meta {
+  name: A query string does not change the route of the legs
+  type: http
+  seq: 71
+}
+
+get {
+  url: {{apiUrl}}/trips/{{staysTripId}}/legs?x=1
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("the legs between the three stays", function () {
+    expect(res.getBody().legs).to.have.length(2);
+  });
+}

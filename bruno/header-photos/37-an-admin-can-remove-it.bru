@@ -1,0 +1,19 @@
+meta {
+  name: An admin can remove it
+  type: http
+  seq: 37
+}
+
+delete {
+  url: {{apiUrl}}/trips/{{headerTripId}}/header-photo
+  body: json
+  auth: none
+}
+
+body:json {
+  {}
+}
+
+assert {
+  res.status: eq 204
+}

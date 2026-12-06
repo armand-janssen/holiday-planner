@@ -1,0 +1,17 @@
+meta {
+  name: The leg between the two stays takes the caravan's time
+  type: http
+  seq: 17
+}
+
+get {
+  url: {{apiUrl}}/trips/{{dirTripId}}/legs
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+  res.body.legs[0].distanceMeters: eq 3000
+  res.body.legs[0].durationSeconds: eq 156
+}

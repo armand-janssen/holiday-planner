@@ -1,0 +1,25 @@
+meta {
+  name: A writer refreshes the details of the POI
+  type: http
+  seq: 30
+}
+
+post {
+  url: {{apiUrl}}/trips/{{writerTripId}}/pois/{{writerPoiId}}/details/refresh?lang=en
+  body: json
+  auth: none
+}
+
+body:json {
+  {}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("the details, fetched anew", function () {
+    expect(res.getBody()).to.eql({"description": "national museum of art and history in Amsterdam, Netherlands", "website": "https://www.rijksmuseum.nl/nl", "openingHours": "Mo-Su 09:00-17:00", "picture": {"author": "Jan & Fotograaf", "licence": "CC BY-SA 4.0", "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0", "page": "https://commons.wikimedia.org/wiki/File:Rijksmuseum_in_Amsterdam.jpg"}});
+  });
+}

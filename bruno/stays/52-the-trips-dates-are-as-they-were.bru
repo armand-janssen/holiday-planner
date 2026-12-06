@@ -1,0 +1,21 @@
+meta {
+  name: The trip's dates are as they were
+  type: http
+  seq: 52
+}
+
+get {
+  url: {{apiUrl}}/trips/{{staysTripId}}
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("the refused changes changed nothing", function () {
+    expect(res.getBody()).to.include({ startDate: "2026-07-04", endDate: "2026-07-18" });
+  });
+}

@@ -1,0 +1,20 @@
+meta {
+  name: Creating a user without a session
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{apiUrl}}/users
+  body: json
+  auth: none
+}
+
+body:json {
+  { "username": "member-{{runId}}", "name": "Mem Ber", "password": "member-password-1" }
+}
+
+assert {
+  res.status: eq 401
+  res.body.code: eq not_authenticated
+}

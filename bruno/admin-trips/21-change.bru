@@ -1,0 +1,20 @@
+meta {
+  name: Admin: change the trip
+  type: http
+  seq: 21
+}
+
+put {
+  url: {{apiUrl}}/trips/{{adminTripId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {"name": "Changed by the admin", "startDate": "2026-07-04", "endDate": "2026-07-18", "travelMode": "car"}
+}
+
+assert {
+  res.status: eq 200
+  res.body.name: eq Changed by the admin
+}

@@ -1,0 +1,37 @@
+meta {
+  name: Remove the admin flag
+  type: http
+  seq: 38
+}
+
+put {
+  url: {{apiUrl}}/users/{{memberId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  { "isAdmin": false }
+}
+
+assert {
+  res.status: eq 200
+  res.body.isAdmin: eq false
+  res.body.active: eq true
+}
+
+tests {
+  // Asks an endpoint with a session cookie, outside Bruno's own cookies.
+  const statusFor = async (path) => {
+    let status;
+    await bru.sendRequest(
+      { url: bru.interpolate("{{apiUrl}}") + path, headers: { Cookie: bru.getVar("memberSession") } },
+      (error, response) => { status = (response ?? error).status; },
+    );
+    return status;
+  };
+  test("the user can no longer use the user administration, and is still logged in", async function () {
+    expect(await statusFor("/users")).to.equal(403);
+    expect(await statusFor("/auth/me")).to.equal(200);
+  });
+}

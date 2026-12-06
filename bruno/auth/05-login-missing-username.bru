@@ -1,0 +1,22 @@
+meta {
+  name: Login without a username
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{apiUrl}}/auth/login
+  body: json
+  auth: none
+}
+
+body:json {
+  { "password": "test-admin-password" }
+}
+
+assert {
+  res.status: eq 400
+  res.body.code: eq validation_failed
+  res.body.field: eq username
+  res.body.reason: eq required
+}

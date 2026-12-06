@@ -1,0 +1,16 @@
+meta {
+  name: An area answers only to POST
+  type: http
+  seq: 31
+}
+
+get {
+  url: {{apiUrl}}/routes/isochrone
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 404
+  res.body.code: eq not_found
+}

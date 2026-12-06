@@ -1,0 +1,19 @@
+meta {
+  name: A writer deletes a POI
+  type: http
+  seq: 48
+}
+
+delete {
+  url: {{apiUrl}}/trips/{{writerTripId}}/pois/{{writerSecondPoiId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {}
+}
+
+assert {
+  res.status: eq 204
+}

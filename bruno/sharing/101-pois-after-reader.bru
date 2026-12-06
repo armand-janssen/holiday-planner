@@ -1,0 +1,21 @@
+meta {
+  name: The POI is as it was
+  type: http
+  seq: 101
+}
+
+get {
+  url: {{apiUrl}}/trips/{{sharingTripId}}/pois
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("the POI as created, without a day", function () {
+    expect(res.getBody().map((poi) => [poi.place.name, poi.day])).to.eql([["Rijksmuseum", null]]);
+  });
+}

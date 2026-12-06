@@ -1,0 +1,28 @@
+meta {
+  name: Signing up through the reader link: the account is made and logged in
+  type: http
+  seq: 29
+}
+
+post {
+  url: {{apiUrl}}/invites/{{signupReaderToken}}/accept
+  body: json
+  auth: none
+}
+
+body:json {
+  {"username": "  Signup-Reader-{{runId}} ", "name": " Signup Reader ", "password": "signup-password-1"}
+}
+
+assert {
+  res.status: eq 201
+}
+
+tests {
+  test("the trip", function () {
+    expect(res.getBody()).to.eql({ tripId: bru.getVar("signupTripId") });
+  });
+  test("a session cookie as login sets it", function () {
+    expect(String(res.getHeader("set-cookie"))).to.match(/^session=[^;]+; Path=\/; HttpOnly; SameSite=Lax; Max-Age=34560000$/);
+  });
+}

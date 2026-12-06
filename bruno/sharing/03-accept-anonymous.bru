@@ -1,0 +1,20 @@
+meta {
+  name: Without a session accepting is signing up, and an unknown link is refused first
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{apiUrl}}/invites/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/accept
+  body: json
+  auth: none
+}
+
+body:json {
+  {}
+}
+
+assert {
+  res.status: eq 404
+  res.body.code: eq invite_invalid
+}

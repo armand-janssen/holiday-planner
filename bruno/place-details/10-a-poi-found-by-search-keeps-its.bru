@@ -1,0 +1,29 @@
+meta {
+  name: A POI found by search keeps its OpenStreetMap object
+  type: http
+  seq: 10
+}
+
+post {
+  url: {{apiUrl}}/trips/{{detailsTripId}}/pois
+  body: json
+  auth: none
+}
+
+body:json {
+  {"place": {"name": "Rijksmuseum", "lat": 52.36, "lon": 4.8852, "osm": {"type": "W", "id": 29989787}}, "category": "museum", "source": "search"}
+}
+
+assert {
+  res.status: eq 201
+}
+
+tests {
+  test("the place with its object", function () {
+    expect(res.getBody().place).to.eql({"name": "Rijksmuseum", "lat": 52.36, "lon": 4.8852, "osm": {"type": "W", "id": 29989787}});
+  });
+}
+
+script:post-response {
+  bru.setVar("detailsFullId", res.getBody().id);
+}

@@ -1,0 +1,23 @@
+meta {
+  name: A POI whose lookup never answers
+  type: http
+  seq: 14
+}
+
+post {
+  url: {{apiUrl}}/trips/{{detailsTripId}}/pois
+  body: json
+  auth: none
+}
+
+body:json {
+  {"place": {"name": "Traag", "lat": 52.36, "lon": 4.8852, "osm": {"type": "R", "id": 504}}, "category": "museum", "source": "search"}
+}
+
+assert {
+  res.status: eq 201
+}
+
+script:post-response {
+  bru.setVar("detailsSlowId", res.getBody().id);
+}

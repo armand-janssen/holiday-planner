@@ -1,0 +1,19 @@
+meta {
+  name: The owner moves the 50 km POI to 60 km north of the second stay
+  type: http
+  seq: 49
+}
+
+put {
+  url: {{apiUrl}}/trips/{{ttTripId}}/pois/{{ttFarPoiId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  { "place": { "name": "Kasteel", "lat": {{ttFarPoiMovedLat}}, "lon": 8 }, "category": "museum", "source": "coordinates", "stayId": "{{ttFarStayId}}" }
+}
+
+assert {
+  res.status: eq 200
+}

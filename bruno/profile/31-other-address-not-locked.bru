@@ -1,0 +1,24 @@
+meta {
+  name: The same user from another address is not locked
+  type: http
+  seq: 31
+}
+
+put {
+  url: {{apiUrl}}/auth/me
+  body: json
+  auth: none
+}
+
+headers {
+  X-Forwarded-For: 203.0.113.13
+}
+
+body:json {
+  { "currentPassword": "profile-password-1", "newPassword": "profile-password-1" }
+}
+
+assert {
+  res.status: eq 200
+  res.body.name: eq Profile Tester
+}

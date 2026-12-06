@@ -1,0 +1,16 @@
+meta {
+  name: Removed: the stays are not found
+  type: http
+  seq: 65
+}
+
+get {
+  url: {{apiUrl}}/trips/{{mTripId}}/stays
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 404
+  res.body.code: eq not_found
+}

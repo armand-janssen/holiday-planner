@@ -1,0 +1,21 @@
+meta {
+  name: A picture whose licence Commons does not give is not stored
+  type: http
+  seq: 33
+}
+
+get {
+  url: {{apiUrl}}/trips/{{detailsTripId}}/pois/{{detailsNoLicenceId}}/details?lang=en
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("no picture, and nothing else is known", function () {
+    expect(res.getBody()).to.eql({"description": null, "website": null, "openingHours": null, "picture": null});
+  });
+}

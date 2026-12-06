@@ -1,0 +1,22 @@
+meta {
+  name: An active state that is not true or false
+  type: http
+  seq: 34
+}
+
+put {
+  url: {{apiUrl}}/users/{{memberId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  { "active": "no" }
+}
+
+assert {
+  res.status: eq 400
+  res.body.code: eq validation_failed
+  res.body.field: eq active
+  res.body.reason: eq invalid
+}

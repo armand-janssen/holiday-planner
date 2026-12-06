@@ -1,0 +1,23 @@
+meta {
+  name: The owner adds a POI without a stay
+  type: http
+  seq: 13
+}
+
+post {
+  url: {{apiUrl}}/trips/{{daysTripId}}/pois
+  body: json
+  auth: none
+}
+
+body:json {
+  {"place": {"name": "Losse POI", "lat": 52.36, "lon": 4.8852}, "category": "museum", "url": null, "notes": null, "source": "search", "stayId": null}
+}
+
+assert {
+  res.status: eq 201
+}
+
+script:post-response {
+  bru.setVar("daysLooseId", res.getBody().id);
+}

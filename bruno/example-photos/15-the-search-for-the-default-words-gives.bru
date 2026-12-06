@@ -1,0 +1,30 @@
+meta {
+  name: The search for the default words gives 9 photos with their thumbnails
+  type: http
+  seq: 15
+}
+
+post {
+  url: {{apiUrl}}/trips/{{photosTripId}}/pois/{{photosPoiId}}/example-photo/search
+  body: json
+  auth: none
+}
+
+body:json {
+  {}
+}
+
+assert {
+  res.status: eq 200
+  res.body.words: eq museum Amsterdam
+}
+
+tests {
+  test("9 photos, each with its id, photographer and thumbnail as data, and never the key", function () {
+    const { photos } = res.getBody();
+    expect(photos).to.have.length(9);
+    expect(photos[0]).to.deep.equal({ id: 1001, photographer: "Anna de Vries", preview: photos[0].preview });
+    for (const photo of photos) expect(photo.preview).to.match(/^data:image\/jpeg;base64,/);
+    expect(JSON.stringify(res.getBody())).not.to.contain("test-pixabay-key");
+  });
+}

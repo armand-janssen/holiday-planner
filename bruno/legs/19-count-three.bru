@@ -1,0 +1,16 @@
+meta {
+  name: Only the two routes from and to home were new
+  type: http
+  seq: 19
+}
+
+get {
+  url: {{fakeUrl}}/control/requests
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+  res.body.ors: eq 3
+}

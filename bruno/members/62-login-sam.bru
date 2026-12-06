@@ -1,0 +1,23 @@
+meta {
+  name: Sam, removed, logs in
+  type: http
+  seq: 62
+}
+
+post {
+  url: {{apiUrl}}/auth/login
+  body: json
+  auth: none
+}
+
+headers {
+  X-Forwarded-For: 203.0.113.42
+}
+
+body:json {
+  {"username": "members-sam-{{runId}}", "password": "sam-password-1"}
+}
+
+assert {
+  res.status: eq 200
+}

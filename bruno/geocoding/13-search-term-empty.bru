@@ -1,0 +1,18 @@
+meta {
+  name: A search for spaces is refused
+  type: http
+  seq: 13
+}
+
+get {
+  url: {{apiUrl}}/geocode/search?q=%20%20
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 400
+  res.body.code: eq validation_failed
+  res.body.field: eq q
+  res.body.reason: eq required
+}

@@ -1,0 +1,31 @@
+{
+  "name": "holiday-planner",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24.7"
+  },
+  "workspaces": [
+    "shared",
+    "api",
+    "web",
+    "fake",
+    "bruno",
+    "e2e"
+  ],
+  "scripts": {
+    "test": "npm test --workspaces --if-present",
+    "test:db": "node --env-file-if-exists=.env node_modules/vitest/vitest.mjs run --root api --config vitest.db.config.ts",
+    "test:bruno": "cd bruno && node --env-file-if-exists=../.env ../node_modules/@usebruno/cli/bin/bru.js run --env test",
+    "test:e2e": "node --env-file-if-exists=.env node_modules/@playwright/test/cli.js test --config e2e",
+    "lint": "eslint . && npm run typecheck --workspaces --if-present"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.10",
+    "eslint": "^9.39.5",
+    "eslint-config-next": "^16.4.6",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.74.0",
+    "vitest": "^5.1.2"
+  }
+}

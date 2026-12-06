@@ -1,0 +1,16 @@
+meta {
+  name: A POI made by a click has no picture
+  type: http
+  seq: 29
+}
+
+get {
+  url: {{apiUrl}}/trips/{{detailsTripId}}/pois/{{detailsClickedId}}/picture
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 404
+  res.body.code: eq not_found
+}

@@ -1,0 +1,16 @@
+meta {
+  name: The refused places were not added
+  type: http
+  seq: 24
+}
+
+get {
+  url: {{apiUrl}}/trips/{{detailsTripId}}/pois
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+  res.body.length: eq 10
+}

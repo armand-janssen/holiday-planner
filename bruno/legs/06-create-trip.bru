@@ -1,0 +1,34 @@
+meta {
+  name: The owner creates a trip by car
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{apiUrl}}/trips
+  body: json
+  auth: none
+}
+
+body:json {
+  { "name": "Zomer", "startDate": "2026-07-04", "endDate": "2026-07-18", "travelMode": "car" }
+}
+
+script:pre-request {
+  // Places of this run alone, so no route between them is in the cache yet: home somewhere between
+  // 40 and 45 degrees north, by the second. The stays lie a fixed number of degrees from it, which
+  // gives the fake's routes round numbers: 50 km, 130 km and 127.279 km.
+  const lat = (value) => Number(value.toFixed(5));
+  const homeLat = lat(40 + (Math.floor(Date.now() / 1000) % 500000) / 100000);
+  bru.setVar("legsHomeLat", homeLat);
+  bru.setVar("legsBerkLat", lat(homeLat + 0.3));
+  bru.setVar("legsMaasLat", lat(homeLat - 0.9));
+}
+
+assert {
+  res.status: eq 201
+}
+
+script:post-response {
+  bru.setVar("legsTripId", res.getBody().id);
+}

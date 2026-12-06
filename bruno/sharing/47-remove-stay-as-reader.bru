@@ -1,0 +1,20 @@
+meta {
+  name: A reader cannot remove a stay
+  type: http
+  seq: 47
+}
+
+delete {
+  url: {{apiUrl}}/trips/{{sharingTripId}}/stays/{{sharingStayId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {}
+}
+
+assert {
+  res.status: eq 403
+  res.body.code: eq forbidden
+}

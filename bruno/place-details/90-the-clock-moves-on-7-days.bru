@@ -1,0 +1,19 @@
+meta {
+  name: The clock moves on 7 days
+  type: http
+  seq: 90
+}
+
+post {
+  url: {{apiUrl}}/test/clock/shift
+  body: json
+  auth: none
+}
+
+body:json {
+  {"seconds": 604800}
+}
+
+assert {
+  res.status: eq 200
+}

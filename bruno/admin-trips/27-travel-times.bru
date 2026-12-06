@@ -1,0 +1,21 @@
+meta {
+  name: Admin: travel times of a stay
+  type: http
+  seq: 27
+}
+
+get {
+  url: {{apiUrl}}/trips/{{adminTripId}}/stays/{{adminStayId}}/travel-times
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("for the stay's one POI", function () {
+    expect(res.getBody().map((item) => item.poiId)).to.eql([bru.getVar("adminPoiId")]);
+  });
+}

@@ -1,0 +1,22 @@
+meta {
+  name: A change cannot choose an unknown travel mode
+  type: http
+  seq: 37
+}
+
+put {
+  url: {{apiUrl}}/trips/{{tripId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  { "name": "Zomer", "startDate": "2026-07-04", "endDate": "2026-07-18", "travelMode": "train" }
+}
+
+assert {
+  res.status: eq 400
+  res.body.code: eq validation_failed
+  res.body.field: eq travelMode
+  res.body.reason: eq invalid
+}

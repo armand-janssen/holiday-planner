@@ -1,0 +1,25 @@
+meta {
+  name: An admin who accepts a link is taken to the trip
+  type: http
+  seq: 16
+}
+
+post {
+  url: {{apiUrl}}/invites/{{adminToken}}/accept
+  body: json
+  auth: none
+}
+
+body:json {
+  {}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("the trip", function () {
+    expect(res.getBody()).to.eql({ tripId: bru.getVar("adminTripId") });
+  });
+}

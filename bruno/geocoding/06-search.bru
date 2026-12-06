@@ -1,0 +1,24 @@
+meta {
+  name: A search answers the places found, each with name, description, lat and lon
+  type: http
+  seq: 6
+}
+
+get {
+  url: {{apiUrl}}/geocode/search?q=museum
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("the places are in the app's own shape, not Photon's", function () {
+    expect(res.getBody()).to.eql([
+      { name: "Museumstraat", description: "1071 XX Amsterdam, Noord-Holland, Nederland", lat: 52.3599957, lon: 4.8852392, osm: { type: "W", id: 219327099 } },
+      { name: "Museumsinsel", description: "10178 Berlin, Deutschland", lat: 52.5169, lon: 13.4019, osm: { type: "R", id: 2198573 } },
+    ]);
+  });
+}

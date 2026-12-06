@@ -1,0 +1,20 @@
+meta {
+  name: An area that is not cached is unavailable
+  type: http
+  seq: 23
+}
+
+post {
+  url: {{apiUrl}}/routes/isochrone
+  body: json
+  auth: none
+}
+
+body:json {
+  { "location": { "lat": {{isoLat}}, "lon": 8 }, "profile": "driving-car", "minutes": 55 }
+}
+
+assert {
+  res.status: eq 503
+  res.body.code: eq routing_unavailable
+}

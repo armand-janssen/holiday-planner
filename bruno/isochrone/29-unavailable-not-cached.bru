@@ -1,0 +1,19 @@
+meta {
+  name: That it was unavailable is not remembered: the area is there now
+  type: http
+  seq: 29
+}
+
+post {
+  url: {{apiUrl}}/routes/isochrone
+  body: json
+  auth: none
+}
+
+body:json {
+  { "location": { "lat": {{isoLat}}, "lon": 8 }, "profile": "driving-car", "minutes": 55 }
+}
+
+assert {
+  res.status: eq 200
+}

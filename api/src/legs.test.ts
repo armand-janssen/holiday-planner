@@ -1,0 +1,178 @@
+import type { Coordinates, Stay } from "@holiday-planner/shared";
+import { expect, test } from "vitest";
+import { travelFactors, tripLegs } from "./legs.ts";
+import type { Router } from "./routing.ts";
+
+const home = { name: "Thuis", lat: 52.08, lon: 4.3 };
+const stayAt = (id: string, name: string, lat: number, lon: number): Stay => ({
+  id,
+  type: "camping",
+  // With an OpenStreetMap object, which a leg's ends leave out.
+  place: { name, lat, lon, osm: { type: "N", id: 1 } },
+  arrivalDate: "2026-07-05",
+  departureDate: "2026-07-08",
+});
+const berk = stayAt("1", "De Berk", 52.36, 4.8852);
+const maas = stayAt("2", "Hotel Maas", 50.8514, 5.691);
+const tour = stayAt("3", "Tour Eiffel", 48.8584, 2.2945);
+/** Where a leg starts or ends at a stay: its place as such. */
+const end = ({ place: { name, lat, lon } }: Stay) => ({ name, lat, lon });
+
+/**
+ * A gateway that keeps what it was asked to fetch. A route is 1 km and 1 minute for every degree
+ * of latitude between the points. `answers` says per starting point what else it gives; `cached`
+ * says which starting points it has in its cache.
+ */
+function fakeRouter(answers: (from: Coordinates) => "unavailable" | "no_route" | undefined = () => undefined, cached: (from: Coordinates) => boolean = () => false) {
+  const asked: string[] = [];
+  const busy = { now: 0, most: 0 };
+  const router: Pick<Router, "route"> = {
+    async route(from, to, profile, cachedOnly) {
+      const degrees = Math.abs(to.lat - from.lat);
+      const route = { distanceMeters: 1000 * degrees, durationSeconds: 60 * degrees, geometry: [from, to] };
+      if (cached(from)) return route;
+      if (cachedOnly) return "unavailable";
+      asked.push(`${profile} ${from.lat},${from.lon} > ${to.lat},${to.lon}`);
+      busy.most = Math.max(busy.most, ++busy.now);
+      await new Promise((resolve) => setTimeout(resolve, 5));
+      busy.now--;
+      return answers(from) ?? route;
+    },
+  };
+  return { router, asked, busy };
+}
+
+test.each([
+  ["no stays and no home", null, []],
+  ["no stays and a home", home, []],
+  ["one stay and no home", null, [berk]],
+])("a trip with %s has nothing to connect: no legs, a total of 0 and no routing", async (_what, tripHome, stays) => {
+  const { router, asked } = fakeRouter();
+  expect(await tripLegs({ home: tripHome, travelMode: "car" }, stays, router)).toEqual({ legs: [], totalDistanceMeters: 0, totalIncomplete: false });
+  expect(asked).toEqual([]);
+});
+
+test("without a home the legs go from stay to stay, in the order of the stays", async () => {
+  const { router, asked } = fakeRouter();
+  const answer = await tripLegs({ home: null, travelMode: "car" }, [berk, maas, tour], router);
+  expect(answer).toEqual({
+    legs: [
+      { from: end(berk), to: end(maas), distanceMeters: 1000 * (52.36 - 50.8514), durationSeconds: 91, geometry: [end(berk), end(maas)] },
+      { from: end(maas), to: end(tour), distanceMeters: 1000 * (50.8514 - 48.8584), durationSeconds: 120, geometry: [end(maas), end(tour)] },
+    ],
+    totalDistanceMeters: 1000 * (52.36 - 50.8514) + 1000 * (50.8514 - 48.8584),
+    totalIncomplete: false,
+  });
+  expect([...asked].sort()).toEqual(["driving-car 50.8514,5.691 > 48.8584,2.2945", "driving-car 52.36,4.8852 > 50.8514,5.691"]);
+});
+
+const names = (answer: Awaited<ReturnType<typeof tripLegs>>) => answer.legs.map((leg) => `${leg.from.name} > ${leg.to.name}`);
+
+test("with a home the legs start and end there: home to the first stay, stay to stay, the last stay to home", async () => {
+  const { router } = fakeRouter();
+  expect(names(await tripLegs({ home, travelMode: "car" }, [berk, maas, tour], router))).toEqual([
+    "Thuis > De Berk",
+    "De Berk > Hotel Maas",
+    "Hotel Maas > Tour Eiffel",
+    "Tour Eiffel > Thuis",
+  ]);
+  expect(names(await tripLegs({ home, travelMode: "car" }, [maas], router))).toEqual(["Thuis > Hotel Maas", "Hotel Maas > Thuis"]);
+});
+
+test("with a caravan or a camper a leg takes longer by the factor; its distance, its line and the route asked for stay the car's", async () => {
+  const leg = async (travelMode: "car" | "caravan" | "camper", factors?: { caravan: number; camper: number }) => {
+    const { router, asked } = fakeRouter();
+    const answer = await tripLegs({ home: null, travelMode }, [stayAt("1", "Noord", 52, 5), stayAt("2", "Zuid", 42, 5)], router, factors);
+    expect(asked).toEqual(["driving-car 52,5 > 42,5"]);
+    expect(answer).toMatchObject({ legs: [{ distanceMeters: 10000, geometry: [{ lat: 52, lon: 5 }, { lat: 42, lon: 5 }] }], totalDistanceMeters: 10000 });
+    return (answer.legs[0] as { durationSeconds: number }).durationSeconds;
+  };
+  expect(await leg("car")).toBe(600);
+  expect(await leg("caravan")).toBe(780);
+  expect(await leg("camper")).toBe(690);
+  expect(await leg("caravan", { caravan: 2, camper: 1.5 })).toBe(1200);
+  expect(await leg("camper", { caravan: 2, camper: 1.5 })).toBe(900);
+  expect(await leg("car", { caravan: 2, camper: 1.5 })).toBe(600);
+});
+
+/** What each leg came to: its distance in whole metres, or its status. */
+const outcomes = (answer: Awaited<ReturnType<typeof tripLegs>>) =>
+  answer.legs.map((leg) => ("status" in leg ? leg.status : Math.round(leg.distanceMeters)));
+const twelve = Array.from({ length: 12 }, (_, index) => stayAt(String(index), `Stay ${index}`, 40 + index, 5));
+
+test("a leg whose route is unavailable says so and keeps its ends; the total is that of the other legs, and incomplete", async () => {
+  const { router } = fakeRouter((from) => (from.lat === maas.place.lat ? "unavailable" : undefined));
+  expect(await tripLegs({ home: null, travelMode: "caravan" }, [berk, maas, tour], router)).toEqual({
+    legs: [
+      { from: end(berk), to: end(maas), distanceMeters: 1000 * (52.36 - 50.8514), durationSeconds: 118, geometry: [end(berk), end(maas)] },
+      { from: end(maas), to: end(tour), status: "unavailable" },
+    ],
+    totalDistanceMeters: 1000 * (52.36 - 50.8514),
+    totalIncomplete: true,
+  });
+});
+
+test("a leg without a route says no_route: the total is incomplete, and the other routes are still asked for", async () => {
+  const { router, asked } = fakeRouter((from) => (from.lat === 40 ? "no_route" : undefined));
+  const answer = await tripLegs({ home: null, travelMode: "car" }, twelve, router);
+  expect(outcomes(answer)).toEqual(["no_route", ...Array.from({ length: 10 }, () => 1000)]);
+  expect(answer).toMatchObject({ totalDistanceMeters: 10000, totalIncomplete: true });
+  expect(asked).toHaveLength(11);
+});
+
+test("after the first unavailable route no further routes are asked for: the legs that are left are unavailable, except the cached ones", async () => {
+  // The first leg fails. Legs 5 and 9 are in the cache.
+  const { router, asked } = fakeRouter((from) => (from.lat === 40 ? "unavailable" : undefined), (from) => from.lat === 45 || from.lat === 49);
+  const answer = await tripLegs({ home: null, travelMode: "car" }, twelve, router);
+  // Only the routes asked for at the same moment as the failing one were still fetched.
+  expect(asked).toHaveLength(3);
+  expect(outcomes(answer)).toEqual(["unavailable", 1000, 1000, "unavailable", "unavailable", 1000, "unavailable", "unavailable", "unavailable", 1000, "unavailable"]);
+  expect(answer).toMatchObject({ totalDistanceMeters: 4000, totalIncomplete: true });
+});
+
+test("when every route is unavailable the legs are all there, with a total of 0 that is incomplete", async () => {
+  const { router, asked } = fakeRouter(() => "unavailable");
+  const answer = await tripLegs({ home, travelMode: "car" }, [berk, maas], router);
+  expect(answer).toEqual({
+    legs: [
+      { from: home, to: end(berk), status: "unavailable" },
+      { from: end(berk), to: end(maas), status: "unavailable" },
+      { from: end(maas), to: home, status: "unavailable" },
+    ],
+    totalDistanceMeters: 0,
+    totalIncomplete: true,
+  });
+  expect(asked.length).toBeLessThanOrEqual(3);
+});
+
+test("the routes of a trip are asked for at the same time, but never more than 3 at once", async () => {
+  const stays = Array.from({ length: 12 }, (_, index) => stayAt(String(index), `Stay ${index}`, 40 + index, 5));
+  const { router, asked, busy } = fakeRouter();
+  const answer = await tripLegs({ home: null, travelMode: "car" }, stays, router);
+  expect(names(answer)).toEqual(Array.from({ length: 11 }, (_, index) => `Stay ${index} > Stay ${index + 1}`));
+  expect(asked).toHaveLength(11);
+  expect(busy.most).toBe(3);
+});
+
+test("the factors come from the settings, with 1.3 and 1.15 when not set", () => {
+  expect(travelFactors({})).toEqual({ caravan: 1.3, camper: 1.15 });
+  expect(travelFactors({ CARAVAN_FACTOR: "", CAMPER_FACTOR: "" })).toEqual({ caravan: 1.3, camper: 1.15 });
+  expect(travelFactors({ CARAVAN_FACTOR: "1.5", CAMPER_FACTOR: "1" })).toEqual({ caravan: 1.5, camper: 1 });
+});
+
+test.each(["abc", "0", "-1", "Infinity", "1,3"])("a factor of %s is refused, naming the setting", (value) => {
+  expect(() => travelFactors({ CARAVAN_FACTOR: value })).toThrow("CARAVAN_FACTOR must be a number above zero");
+  expect(() => travelFactors({ CAMPER_FACTOR: value })).toThrow("CAMPER_FACTOR must be a number above zero");
+});
+
+test("the routes are asked for the user the legs are for, so they count for that user's share", async () => {
+  const users: (string | undefined)[] = [];
+  const router: Pick<Router, "route"> = {
+    async route(from, to, _profile, _cachedOnly, user) {
+      users.push(user);
+      return { distanceMeters: 1000, durationSeconds: 60, geometry: [from, to] };
+    },
+  };
+  await tripLegs({ home, travelMode: "car" }, [berk, maas], router, undefined, "7");
+  expect(users).toEqual(["7", "7", "7"]);
+});

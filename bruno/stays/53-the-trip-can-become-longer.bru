@@ -1,0 +1,19 @@
+meta {
+  name: The trip can become longer
+  type: http
+  seq: 53
+}
+
+put {
+  url: {{apiUrl}}/trips/{{staysTripId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  { "name": "Zomer", "startDate": "2026-07-01", "endDate": "2026-07-20", "travelMode": "car" }
+}
+
+assert {
+  res.status: eq 200
+}

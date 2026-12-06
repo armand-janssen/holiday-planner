@@ -1,0 +1,29 @@
+meta {
+  name: That there is no route is cached like a travel time
+  type: http
+  seq: 31
+}
+
+get {
+  url: {{apiUrl}}/trips/{{ttTripId}}/stays/{{ttStayId}}/travel-times
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  const times = (name) => res.getBody().find((each) => each.poiId === bru.getVar(name)).times;
+  const travel = (distanceMeters, durationSeconds) => ({ distanceMeters, durationSeconds });
+  const all = (time) => ({ "driving-car": time, "cycling-regular": time, "foot-walking": time });
+  // The fake's matrix: 100 km for every degree, at 90 km/h by car, 18 by bike and 4.5 on foot;
+  // a destination south of the stay takes twice as long.
+  const museum = { "driving-car": travel(3000, 120), "cycling-regular": travel(3000, 600), "foot-walking": travel(3000, 2400) };
+  const beach = { "driving-car": travel(2000, 160), "cycling-regular": travel(2000, 800), "foot-walking": travel(2000, 3200) };
+  test("still no route, although OpenRouteService would give one now", function () {
+    expect(times("ttShopId")).to.eql(all({ status: "no_route" }));
+    expect(times("ttMuseumId")).to.eql(museum);
+  });
+}

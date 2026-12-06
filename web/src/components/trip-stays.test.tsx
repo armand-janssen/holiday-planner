@@ -1,0 +1,46 @@
+import { cleanup, render, screen, within } from "@testing-library/react";
+import type { Stay } from "@holiday-planner/shared";
+import { afterEach, expect, test } from "vitest";
+import en from "../../../locales/en.json";
+import { Provider } from "./provider.tsx";
+import { TripStays } from "./trip-stays.tsx";
+
+afterEach(cleanup);
+
+const stay = (id: string, name: string, type: Stay["type"]): Stay => ({ id, type, place: { name, lat: 52, lon: 4.5, osm: null }, arrivalDate: "2026-07-05", departureDate: "2026-07-08" });
+const show = (stays: Stay[], readOnly = false) =>
+  render(
+    <Provider>
+      <TripStays tripId="7" stays={stays} readOnly={readOnly} locale="en" messages={en} />
+    </Provider>,
+  );
+/** The shared block an element is part of (layout.tsx). */
+const block = (element: Element) => element.closest("[data-block]")?.getAttribute("data-block");
+
+test("the stays are a section card without a title (the tab names it), each the shared row with its type's icon, its type and dates chips", () => {
+  show([stay("3", "De Berk", "camping"), stay("4", "Hotel Maas", "hotel")]);
+  const list = screen.getByRole("list", { name: "Stays" });
+  const card = list.closest("section")!;
+  expect(card.dataset.block).toBe("section-card");
+  expect(within(card).queryByRole("heading")).toBeNull();
+  const rows = within(list).getAllByRole("listitem");
+  expect(rows.map((row) => row.textContent)).toEqual(["De BerkCampingJul 5, 2026 – Jul 8, 2026", "Hotel MaasHotelJul 5, 2026 – Jul 8, 2026"]);
+  for (const row of rows) {
+    expect(row.dataset.block).toBe("row");
+    expect(row.firstElementChild!.querySelector("svg")).toBeTruthy();
+  }
+  expect(within(rows[0]!).getByRole("link", { name: "De Berk" }).getAttribute("href")).toBe("/trips/7/stays/3");
+  expect(within(rows[0]!).getByRole("link", { name: "Open in Google Maps: De Berk" })).toBeTruthy();
+  expect([block(within(rows[0]!).getByText("Camping")), block(within(rows[0]!).getByText("Jul 5, 2026 – Jul 8, 2026"))]).toEqual(["chip", "chip"]);
+  expect(screen.getByRole("link", { name: en.stays.add }).getAttribute("href")).toBe("/trips/7/stays/new");
+});
+
+test("no stays is the shared empty state, with the first stay to add; a reader is offered nothing to add", () => {
+  show([]);
+  expect(block(screen.getByText(en.stays.empty))).toBe("empty");
+  expect(screen.getByRole("link", { name: en.stays.addFirst })).toBeTruthy();
+  cleanup();
+  show([], true);
+  expect(screen.getByText(en.stays.empty)).toBeTruthy();
+  expect(screen.queryByRole("link")).toBeNull();
+});

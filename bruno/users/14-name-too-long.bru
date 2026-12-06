@@ -1,0 +1,26 @@
+meta {
+  name: A name of 101 characters
+  type: http
+  seq: 14
+}
+
+post {
+  url: {{apiUrl}}/users
+  body: json
+  auth: none
+}
+
+body:json {
+  {}
+}
+
+assert {
+  res.status: eq 400
+  res.body.code: eq validation_failed
+  res.body.field: eq name
+  res.body.reason: eq too_long
+}
+
+script:pre-request {
+  req.setBody({ username: "member-" + bru.getVar("runId"), name: "n".repeat(101), password: "member-password-1" });
+}

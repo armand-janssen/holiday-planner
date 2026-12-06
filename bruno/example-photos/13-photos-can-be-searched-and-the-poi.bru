@@ -1,0 +1,17 @@
+meta {
+  name: Photos can be searched, and the POI has none yet
+  type: http
+  seq: 13
+}
+
+get {
+  url: {{apiUrl}}/trips/{{photosTripId}}/pois/{{photosPoiId}}/example-photo
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+  res.body.available: eq true
+  res.body.photo: isNull
+}

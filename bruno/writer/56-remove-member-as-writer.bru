@@ -1,0 +1,20 @@
+meta {
+  name: A writer cannot remove a member (here the owner's: refused before anyone is looked up)
+  type: http
+  seq: 56
+}
+
+delete {
+  url: {{apiUrl}}/trips/{{writerTripId}}/members/{{writerOwnerId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {}
+}
+
+assert {
+  res.status: eq 403
+  res.body.code: eq forbidden
+}

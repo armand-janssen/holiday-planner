@@ -1,0 +1,25 @@
+meta {
+  name: The owner changes type and place of a stay and keeps its dates: it does not overlap itself
+  type: http
+  seq: 35
+}
+
+put {
+  url: {{apiUrl}}/trips/{{staysTripId}}/stays/{{stayId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  { "type": "other", "place": { "name": "Bij oma", "lat": 53.2194, "lon": 6.5665 }, "arrivalDate": "2026-07-08", "departureDate": "2026-07-12" }
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("the answer is the changed stay", function () {
+    expect(res.getBody()).to.eql({ id: bru.getVar("stayId"), type: "other", place: { name: "Bij oma", lat: 53.2194, lon: 6.5665, osm: null }, arrivalDate: "2026-07-08", departureDate: "2026-07-12" });
+  });
+}

@@ -1,0 +1,21 @@
+meta {
+  name: An address lookup answers a suggested name for the spot
+  type: http
+  seq: 16
+}
+
+get {
+  url: {{apiUrl}}/geocode/reverse?lat=52.36&lon=4.8852
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("the name is the address there", function () {
+    expect(res.getBody()).to.eql({ name: "Museumstraat, Amsterdam" });
+  });
+}

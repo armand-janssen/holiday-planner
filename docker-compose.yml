@@ -1,0 +1,141 @@
+# Runs the whole app. Only the web app is reachable from the host.
+name: holiday-planner
+
+services:
+  web:
+    # Built here, named after the project as before, or pulled from GitHub's registry; see
+    # IMAGE_PREFIX in .env.example.
+    image: ${IMAGE_PREFIX:-${COMPOSE_PROJECT_NAME}}-web:${IMAGE_TAG:-latest}
+    # `up` never pulls it: a missing image is built, as before there was a name. Only
+    # `docker compose pull --policy always` pulls it.
+    pull_policy: never
+    build:
+      context: .
+      dockerfile: web/Dockerfile
+    ports:
+      - "${WEB_PORT:-3710}:3000"
+    environment:
+      API_URL: http://api:3001
+      # Read when a page is requested, so another tile server needs no new image.
+      TILE_URL: ${TILE_URL:-https://tile.openstreetmap.org/{z}/{x}/{y}.png}
+      # Whether the visitor's X-Forwarded-For reaches the API; see .env.example.
+      TRUST_PROXY: ${TRUST_PROXY:-false}
+    depends_on:
+      - api
+    restart: unless-stopped
+
+  api:
+    # Built here, named after the project as before, or pulled from GitHub's registry; see
+    # IMAGE_PREFIX in .env.example.
+    image: ${IMAGE_PREFIX:-${COMPOSE_PROJECT_NAME}}-api:${IMAGE_TAG:-latest}
+    # `up` never pulls it: a missing image is built, as before there was a name. Only
+    # `docker compose pull --policy always` pulls it.
+    pull_policy: never
+    build:
+      context: .
+      dockerfile: api/Dockerfile
+    environment:
+      PORT: 3001
+      PGHOST: db
+      PGUSER: ${POSTGRES_USER:?copy .env.example to .env and set ADMIN_PASSWORD first}
+      PGPASSWORD: ${POSTGRES_PASSWORD:?copy .env.example to .env and set ADMIN_PASSWORD first}
+      PGDATABASE: ${POSTGRES_DB:?copy .env.example to .env and set ADMIN_PASSWORD first}
+      # May be empty here: the API itself refuses to start and says which one it misses.
+      # .env.example leaves the password empty on purpose, so nobody starts with a known one.
+      ADMIN_USERNAME: ${ADMIN_USERNAME:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      SESSION_COOKIE_SECURE: ${SESSION_COOKIE_SECURE:-false}
+      LOGIN_MAX_ATTEMPTS: ${LOGIN_MAX_ATTEMPTS:-10}
+      LOGIN_MAX_USERNAME_ATTEMPTS: ${LOGIN_MAX_USERNAME_ATTEMPTS:-}
+      LOGIN_ATTEMPT_WINDOW_MINUTES: ${LOGIN_ATTEMPT_WINDOW_MINUTES:-15}
+      SESSION_DAYS: ${SESSION_DAYS:-30}
+      PASSWORD_CHECKS_AT_ONCE: ${PASSWORD_CHECKS_AT_ONCE:-2}
+      PASSWORD_CHECKS_WAITING: ${PASSWORD_CHECKS_WAITING:-20}
+      # Only the API calls Photon (place search and address suggestion); the browser never does.
+      PHOTON_URL: ${PHOTON_URL:-https://photon.komoot.io}
+      # Only the API calls OpenRouteService (routes), and only it has the key.
+      ORS_URL: ${ORS_URL:-https://api.heigit.org/openrouteservice}
+      ORS_API_KEY: ${ORS_API_KEY:-}
+      ORS_REQUESTS_PER_MINUTE: ${ORS_REQUESTS_PER_MINUTE:-40}
+      ORS_USER_REQUESTS_PER_MINUTE: ${ORS_USER_REQUESTS_PER_MINUTE:-}
+      ORS_USER_REQUESTS_PER_DAY: ${ORS_USER_REQUESTS_PER_DAY:-200}
+      ORS_TIMEOUT_SECONDS: ${ORS_TIMEOUT_SECONDS:-10}
+      # Only the API calls Nominatim and Wikidata (place details), at most once a second.
+      NOMINATIM_URL: ${NOMINATIM_URL:-https://nominatim.openstreetmap.org}
+      WIKIDATA_URL: ${WIKIDATA_URL:-https://www.wikidata.org}
+      PLACE_DETAILS_CONTACT: ${PLACE_DETAILS_CONTACT:-}
+      # A place's picture: its credit from Commons' API, its bytes only from these hosts.
+      COMMONS_URL: ${COMMONS_URL:-https://commons.wikimedia.org}
+      COMMONS_MEDIA_URLS: ${COMMONS_MEDIA_URLS:-https://upload.wikimedia.org,https://thumb.wikimedia.org}
+      PICTURES_MAX_MB: ${PICTURES_MAX_MB:-200}
+      # Example photos: off without a key; only the API calls Pixabay, and only it has the key.
+      PIXABAY_API_KEY: ${PIXABAY_API_KEY:-}
+      PIXABAY_URL: ${PIXABAY_URL:-https://pixabay.com/api/}
+      PIXABAY_MEDIA_URLS: ${PIXABAY_MEDIA_URLS:-https://pixabay.com/,https://cdn.pixabay.com/}
+      PIXABAY_TIMEOUT_SECONDS: ${PIXABAY_TIMEOUT_SECONDS:-8}
+      CARAVAN_FACTOR: ${CARAVAN_FACTOR:-1.3}
+      CAMPER_FACTOR: ${CAMPER_FACTOR:-1.15}
+      ISOCHRONE_MAX_MINUTES_CAR: ${ISOCHRONE_MAX_MINUTES_CAR:-60}
+      ISOCHRONE_MAX_MINUTES_BIKE: ${ISOCHRONE_MAX_MINUTES_BIKE:-60}
+      ISOCHRONE_MAX_MINUTES_FOOT: ${ISOCHRONE_MAX_MINUTES_FOOT:-60}
+      MAX_WALKING_CAR_KM: ${MAX_WALKING_CAR_KM:-10}
+      MAX_CYCLING_CAR_KM: ${MAX_CYCLING_CAR_KM:-40}
+    volumes:
+      # The place pictures, a folder on this machine; the backup service copies them too.
+      - ${PICTURES_DIR:-./pictures}:/data/pictures
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+  db:
+    image: postgres:18-alpine
+    # Started as the image's own postgres user (uid 70), not as root (NFR-26). The image's start-up
+    # script then skips its chown of the data folder, which it does not need: a new volume takes
+    # the folder's owner, postgres, from the image, and an existing one is postgres's already.
+    user: postgres
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?copy .env.example to .env and set ADMIN_PASSWORD first}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?copy .env.example to .env and set ADMIN_PASSWORD first}
+      POSTGRES_DB: ${POSTGRES_DB:?copy .env.example to .env and set ADMIN_PASSWORD first}
+    volumes:
+      - db-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+    restart: unless-stopped
+
+  # Dumps the database and archives the place pictures at start and then every 24 hours; see
+  # scripts/backup.sh and the README.
+  backup:
+    # The database's own image, so pg_dump matches the server.
+    image: postgres:18-alpine
+    # Not root (NFR-26): the API's user, the owner of the pictures it backs up and restores. On a
+    # Linux host the backup folder must be writable for it too: see the README.
+    user: "1000:1000"
+    command: ["sh", "/backup.sh"]
+    # The image stops with SIGINT, which sh holds back while sleep runs. With an init and SIGTERM,
+    # `down` does not wait 10 seconds.
+    init: true
+    stop_signal: SIGTERM
+    environment:
+      PGHOST: db
+      PGUSER: ${POSTGRES_USER:?copy .env.example to .env and set ADMIN_PASSWORD first}
+      PGPASSWORD: ${POSTGRES_PASSWORD:?copy .env.example to .env and set ADMIN_PASSWORD first}
+      PGDATABASE: ${POSTGRES_DB:?copy .env.example to .env and set ADMIN_PASSWORD first}
+      BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-7}
+      BACKUP_HEARTBEAT_URL: ${BACKUP_HEARTBEAT_URL:-}
+    volumes:
+      - ./scripts/backup.sh:/backup.sh:ro
+      - ${BACKUP_DIR:-./backups}:/backups
+      # Not read-only: a restore puts the pictures back.
+      - ${PICTURES_DIR:-./pictures}:/pictures
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  db-data:

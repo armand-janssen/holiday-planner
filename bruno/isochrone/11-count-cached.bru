@@ -1,0 +1,16 @@
+meta {
+  name: It came from the cache: OpenRouteService was not asked again
+  type: http
+  seq: 11
+}
+
+get {
+  url: {{fakeUrl}}/control/requests
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+  res.body.ors: eq 1
+}

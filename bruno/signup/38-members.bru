@@ -1,0 +1,25 @@
+meta {
+  name: Both new users are in the member list with their permission
+  type: http
+  seq: 38
+}
+
+get {
+  url: {{apiUrl}}/trips/{{signupTripId}}/members
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("the owner, then the members by name", function () {
+    expect(res.getBody()).to.eql([
+      { name: "Signup Owner", permission: "owner" },
+      { name: "Signup Reader", permission: "reader" },
+      { name: "Signup Writer", permission: "writer" },
+    ]);
+  });
+}

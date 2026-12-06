@@ -1,0 +1,22 @@
+meta {
+  name: An order that is not a list of ids is refused
+  type: http
+  seq: 32
+}
+
+put {
+  url: {{apiUrl}}/trips/{{daysTripId}}/stays/{{daysStayId}}/days/2026-07-06
+  body: json
+  auth: none
+}
+
+body:json {
+  {"poiIds": "1,2,3"}
+}
+
+assert {
+  res.status: eq 400
+  res.body.code: eq validation_failed
+  res.body.field: eq poiIds
+  res.body.reason: eq invalid
+}

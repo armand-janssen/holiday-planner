@@ -1,0 +1,29 @@
+meta {
+  name: A POI without url, notes and stay
+  type: http
+  seq: 41
+}
+
+post {
+  url: {{apiUrl}}/trips/{{poisTripId}}/pois
+  body: json
+  auth: none
+}
+
+body:json {
+  {"place": {"name": "P+R Zuid", "lat": 52.3, "lon": 4.9}, "category": "parking", "source": "map-click"}
+}
+
+assert {
+  res.status: eq 201
+}
+
+script:post-response {
+  bru.setVar("poiMinimalId", res.getBody().id);
+}
+
+tests {
+  test("url, notes and stay are null", function () {
+    expect(res.getBody()).to.eql({ id: bru.getVar("poiMinimalId"), ...{"place": {"name": "P+R Zuid", "lat": 52.3, "lon": 4.9, "osm": null}, "category": "parking", "source": "map-click"}, url: null, notes: null, stayId: null, day: null, dayOrder: null });
+  });
+}

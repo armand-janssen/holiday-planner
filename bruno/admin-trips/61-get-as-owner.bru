@@ -1,0 +1,18 @@
+meta {
+  name: The owner sees the admin's changes
+  type: http
+  seq: 61
+}
+
+get {
+  url: {{apiUrl}}/trips/{{adminTripId}}
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+  res.body.role: eq owner
+  res.body.name: eq Changed by the admin
+  res.body.home: isNull
+}

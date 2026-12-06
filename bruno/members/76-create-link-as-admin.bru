@@ -1,0 +1,23 @@
+meta {
+  name: Admin: create a link
+  type: http
+  seq: 76
+}
+
+post {
+  url: {{apiUrl}}/trips/{{mTripId}}/invites
+  body: json
+  auth: none
+}
+
+body:json {
+  {"permission": "writer"}
+}
+
+assert {
+  res.status: eq 201
+}
+
+script:post-response {
+  bru.setVar("mAdminToken", res.getBody().token);
+}

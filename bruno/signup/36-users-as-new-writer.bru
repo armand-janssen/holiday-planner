@@ -1,0 +1,16 @@
+meta {
+  name: The new user cannot manage users
+  type: http
+  seq: 36
+}
+
+get {
+  url: {{apiUrl}}/users
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 403
+  res.body.code: eq forbidden
+}

@@ -1,0 +1,21 @@
+meta {
+  name: Before joining, the trip is not in the list
+  type: http
+  seq: 32
+}
+
+get {
+  url: {{apiUrl}}/trips
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("not there", function () {
+    expect(res.getBody().map((trip) => trip.id)).to.not.include(bru.getVar("sharingTripId"));
+  });
+}

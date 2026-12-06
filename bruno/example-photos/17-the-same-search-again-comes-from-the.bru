@@ -1,0 +1,20 @@
+meta {
+  name: The same search again comes from the cache
+  type: http
+  seq: 17
+}
+
+post {
+  url: {{apiUrl}}/trips/{{photosTripId}}/pois/{{photosPoiId}}/example-photo/search
+  body: json
+  auth: none
+}
+
+body:json {
+  {}
+}
+
+assert {
+  res.status: eq 200
+  res.body.words: eq museum Amsterdam
+}

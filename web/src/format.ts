@@ -1,0 +1,28 @@
+import type { Locale } from "./messages.ts";
+
+/** The one place where dates and numbers are turned into text for the active language. */
+
+/** A calendar date, e.g. "4 jul 2026". Read in UTC, so server and browser show the same day. */
+export function formatDate(date: Date, locale: Locale): string {
+  return new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeZone: "UTC" }).format(date);
+}
+
+/** A number; with `decimals`, rounded to exactly that many (a distance in km has one). */
+export function formatNumber(value: number, locale: Locale, decimals?: number): string {
+  return new Intl.NumberFormat(locale, { minimumFractionDigits: decimals, maximumFractionDigits: decimals }).format(value);
+}
+
+const unit = (value: number, unit: string, locale: Locale, decimals = 0) =>
+  new Intl.NumberFormat(locale, { style: "unit", unit, minimumFractionDigits: decimals, maximumFractionDigits: decimals }).format(value);
+
+/** A distance over the road, given in metres: km with one decimal, e.g. "171,0 km". */
+export function formatDistance(meters: number, locale: Locale): string {
+  return unit(meters / 1000, "kilometer", locale, 1);
+}
+
+/** A travel time, given in seconds: hours and minutes, e.g. "1 uur 54 min"; under an hour only minutes. */
+export function formatDuration(seconds: number, locale: Locale): string {
+  const minutes = Math.round(seconds / 60);
+  const rest = unit(minutes % 60, "minute", locale);
+  return minutes < 60 ? rest : `${unit(Math.floor(minutes / 60), "hour", locale)} ${rest}`;
+}

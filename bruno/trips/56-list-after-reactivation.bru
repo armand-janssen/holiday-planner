@@ -1,0 +1,21 @@
+meta {
+  name: Both trips of the deactivated owner are still there, and nobody else's changes or deletes arrived
+  type: http
+  seq: 56
+}
+
+get {
+  url: {{apiUrl}}/trips
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("the list holds the two trips", function () {
+    expect(res.getBody().map((trip) => trip.id)).to.eql([bru.getVar("dayTripId"), bru.getVar("tripId")]);
+  });
+}

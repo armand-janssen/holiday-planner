@@ -1,0 +1,242 @@
+import { randomBytes } from "node:crypto";
+import { createServer, type Server } from "node:http";
+import type { AddressInfo } from "node:net";
+import { Pool } from "pg";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { createApp } from "./app.ts";
+import { migrate } from "./migrate.ts";
+import { savePoi } from "./pois.ts";
+import { createUser } from "./users.ts";
+
+// As in auth.dbtest.ts: every test gets its own empty database on the test stack's server.
+const connection = { host: "127.0.0.1", port: Number(process.env.TEST_DB_PORT ?? 3723), user: "test", password: "test" };
+
+let server: Pool;
+let db: Pool;
+let name: string;
+let http: Server;
+let url: string;
+
+beforeEach(async () => {
+  vi.spyOn(console, "log").mockImplementation(() => {});
+  name = `t_${randomBytes(8).toString("hex")}`;
+  server = new Pool({ ...connection, database: "test" });
+  await server.query(`create database ${name}`);
+  db = new Pool({ ...connection, database: name });
+  await migrate(db);
+  http = createServer(createApp(db)).listen(0);
+  url = `http://localhost:${(http.address() as AddressInfo).port}`;
+});
+
+afterEach(async () => {
+  http.close();
+  await db.end();
+  await server.query(`drop database ${name}`);
+  await server.end();
+  vi.unstubAllEnvs();
+  vi.restoreAllMocks();
+});
+
+/** A new user, logged in: sends requests with that user's session. */
+async function userWithSession(username: string) {
+  await createUser(db, username, username, "a-test-password");
+  const login = await fetch(`${url}/auth/login`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ username, password: "a-test-password" }),
+  });
+  const cookie = (login.headers.get("set-cookie") ?? "").split(";")[0];
+  return async (method: string, path: string, body?: unknown) => {
+    const response = await fetch(url + path, {
+      method,
+      headers: { cookie, "content-type": "application/json" },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+    return { status: response.status, body: response.status === 204 ? null : await response.json() };
+  };
+}
+
+const summer = { name: "Zomer", startDate: "2026-07-04", endDate: "2026-07-18", travelMode: "camper" };
+const berk = { type: "camping", place: { name: "De Berk", lat: 52.36, lon: 4.8852, osm: null }, arrivalDate: "2026-07-05", departureDate: "2026-07-08" };
+const museum = { place: { name: "Rijksmuseum", lat: 52.36, lon: 4.8852, osm: { type: "W", id: 29989787 } }, category: "museum", url: "https://www.rijksmuseum.nl/nl", notes: "Nachtwacht.\nOp maandag rustig.", source: "search", stayId: null, day: null, dayOrder: null };
+const parking = { place: { name: "P+R", lat: 52.3, lon: 4.9, osm: null }, category: "parking", url: null, notes: null, source: "map-click", stayId: null, day: null, dayOrder: null };
+const notFound = { status: 404, body: { code: "not_found" } };
+
+/** The owner's session and the address of a new trip of theirs. */
+async function ownerWithTrip() {
+  const owner = await userWithSession("owner");
+  return { owner, path: `/trips/${(await owner("POST", "/trips", summer)).body.id}` };
+}
+
+test("a trip starts without POIs; POIs are added, listed in the order they were added, changed and deleted", async () => {
+  const { owner, path } = await ownerWithTrip();
+  expect(await owner("GET", `${path}/pois`)).toEqual({ status: 200, body: [] });
+
+  const first = await owner("POST", `${path}/pois`, { ...museum, place: { ...museum.place, name: " Rijksmuseum " }, url: ` ${museum.url} ` });
+  expect(first).toEqual({ status: 201, body: { id: first.body.id, ...museum } });
+  // Without url, notes and stay.
+  const second = await owner("POST", `${path}/pois`, { place: parking.place, category: "parking", source: "map-click" });
+  expect(second).toEqual({ status: 201, body: { id: second.body.id, ...parking } });
+  expect((await owner("GET", `${path}/pois`)).body).toEqual([first.body, second.body]);
+
+  // A change replaces everything, also the location (a dragged marker) and what is left out.
+  const moved = { ...parking, place: { name: "Uitzicht", lat: 46.5, lon: 8.1, osm: null }, category: "viewpoint", notes: "<b>mooi</b>", source: "coordinates" };
+  expect(await owner("PUT", `${path}/pois/${first.body.id}`, moved)).toEqual({ status: 200, body: { id: first.body.id, ...moved } });
+  expect((await owner("GET", `${path}/pois`)).body).toEqual([{ id: first.body.id, ...moved }, second.body]);
+
+  expect(await owner("DELETE", `${path}/pois/${first.body.id}`)).toEqual({ status: 204, body: null });
+  expect(await owner("DELETE", `${path}/pois/${first.body.id}`)).toEqual(notFound);
+  expect(await owner("PUT", `${path}/pois/${first.body.id}`, museum)).toEqual(notFound);
+  expect((await owner("GET", `${path}/pois`)).body).toEqual([second.body]);
+});
+
+test("a refused POI is not saved: body, category, coordinates, name, url, notes, stay and source", async () => {
+  const { owner, path } = await ownerWithTrip();
+  const { id } = (await owner("POST", `${path}/pois`, museum)).body;
+  const invalid = (field: string, reason: string) => ({ status: 400, body: { code: "validation_failed", field, reason } });
+  const refused: [unknown, unknown][] = [
+    ["Rijksmuseum", { status: 400, body: { code: "invalid_request" } }],
+    [{ ...museum, category: "winery" }, invalid("category", "invalid")],
+    [{ ...museum, place: undefined }, { status: 400, body: { code: "invalid_coordinates" } }],
+    [{ ...museum, place: { ...museum.place, lon: 181 } }, { status: 400, body: { code: "invalid_coordinates" } }],
+    [{ ...museum, place: { ...museum.place, name: "" } }, invalid("name", "required")],
+    [{ ...museum, url: "javascript:alert(1)" }, invalid("url", "invalid")],
+    [{ ...museum, url: "data:text/html,x" }, invalid("url", "invalid")],
+    [{ ...museum, url: "//example.com" }, invalid("url", "invalid")],
+    [{ ...museum, url: "museum.html" }, invalid("url", "invalid")],
+    [{ ...museum, url: `https://example.com/${"x".repeat(481)}` }, invalid("url", "too_long")],
+    [{ ...museum, notes: "n".repeat(2001) }, invalid("notes", "too_long")],
+    [{ ...museum, stayId: "x" }, invalid("stayId", "invalid")],
+    // No such stay anywhere.
+    [{ ...museum, stayId: "999999" }, invalid("stayId", "invalid")],
+    [{ ...museum, source: "drag" }, invalid("source", "invalid")],
+  ];
+  for (const [body, refusal] of refused) {
+    expect(await owner("POST", `${path}/pois`, body)).toEqual(refusal);
+    expect(await owner("PUT", `${path}/pois/${id}`, body)).toEqual(refusal);
+  }
+  expect((await owner("GET", `${path}/pois`)).body).toEqual([{ id, ...museum }]);
+});
+
+test("a POI is assigned to a stay of its own trip or to none, and that can be changed; a stay of another trip is refused", async () => {
+  const { owner, path } = await ownerWithTrip();
+  const otherPath = `/trips/${(await owner("POST", "/trips", summer)).body.id}`;
+  const stayId = (await owner("POST", `${path}/stays`, berk)).body.id;
+  const laterStayId = (await owner("POST", `${path}/stays`, { ...berk, arrivalDate: "2026-07-10", departureDate: "2026-07-12" })).body.id;
+  const otherStayId = (await owner("POST", `${otherPath}/stays`, berk)).body.id;
+  const refused = { status: 400, body: { code: "validation_failed", field: "stayId", reason: "invalid" } };
+
+  const added = await owner("POST", `${path}/pois`, { ...museum, stayId });
+  expect(added).toEqual({ status: 201, body: { id: added.body.id, ...museum, stayId } });
+  const poiPath = `${path}/pois/${added.body.id}`;
+  expect((await owner("PUT", poiPath, { ...museum, stayId: laterStayId })).body.stayId).toBe(laterStayId);
+  expect((await owner("PUT", poiPath, { ...museum, stayId: null })).body.stayId).toBeNull();
+  expect((await owner("PUT", poiPath, { ...museum, stayId })).body.stayId).toBe(stayId);
+
+  // The owner owns both trips: still refused, when adding and when changing.
+  expect(await owner("POST", `${path}/pois`, { ...museum, stayId: otherStayId })).toEqual(refused);
+  expect(await owner("PUT", poiPath, { ...museum, stayId: otherStayId })).toEqual(refused);
+  expect((await owner("GET", `${path}/pois`)).body).toEqual([{ id: added.body.id, ...museum, stayId }]);
+  expect((await owner("GET", `${otherPath}/pois`)).body).toEqual([]);
+});
+
+test("removing a stay keeps its POIs and makes them unassigned; POIs of other stays stay where they are", async () => {
+  const { owner, path } = await ownerWithTrip();
+  const stayId = (await owner("POST", `${path}/stays`, berk)).body.id;
+  const keptStayId = (await owner("POST", `${path}/stays`, { ...berk, arrivalDate: "2026-07-10", departureDate: "2026-07-12" })).body.id;
+  const first = (await owner("POST", `${path}/pois`, { ...museum, stayId })).body;
+  const second = (await owner("POST", `${path}/pois`, { ...parking, stayId })).body;
+  const elsewhere = (await owner("POST", `${path}/pois`, { ...parking, stayId: keptStayId })).body;
+
+  expect((await owner("DELETE", `${path}/stays/${stayId}`)).status).toBe(204);
+  expect((await owner("GET", `${path}/pois`)).body).toEqual([{ ...first, stayId: null }, { ...second, stayId: null }, elsewhere]);
+  // Still POIs of this trip.
+  expect((await db.query("select count(*)::int as pois from pois where trip_id = $1", [path.split("/")[2]])).rows).toEqual([{ pois: 3 }]);
+});
+
+test("a POI belongs to the trip in the address: through another trip it does not exist", async () => {
+  const { owner, path } = await ownerWithTrip();
+  const otherPath = `/trips/${(await owner("POST", "/trips", summer)).body.id}`;
+  const { id } = (await owner("POST", `${path}/pois`, museum)).body;
+  expect(await owner("PUT", `${otherPath}/pois/${id}`, parking)).toEqual(notFound);
+  expect(await owner("DELETE", `${otherPath}/pois/${id}`)).toEqual(notFound);
+  expect((await owner("GET", `${path}/pois`)).body).toEqual([{ id, ...museum }]);
+  // An id is written one way, and a single POI has no address to read it from.
+  for (const address of [`${path}/pois/0${id}`, `${path}/pois/${id}/`, `${path}/pois/abc`, `${path}/pois/999999`]) {
+    expect(await owner("PUT", address, parking)).toEqual(notFound);
+    expect(await owner("DELETE", address)).toEqual(notFound);
+  }
+  expect(await owner("GET", `${path}/pois/${id}`)).toEqual(notFound);
+  expect(await owner("POST", `${path}/pois/${id}`, parking)).toEqual(notFound);
+  expect((await owner("GET", `${path}/pois`)).body).toEqual([{ id, ...museum }]);
+});
+
+test("for someone else the trip's POIs do not exist, whatever they send, and without a session nothing answers", async () => {
+  const { owner, path } = await ownerWithTrip();
+  const { id } = (await owner("POST", `${path}/pois`, museum)).body;
+  const other = await userWithSession("other");
+  const requests: [string, string, unknown?][] = [
+    ["GET", `${path}/pois`],
+    ["POST", `${path}/pois`, parking],
+    ["POST", `${path}/pois`, { category: "winery" }],
+    ["POST", `${path}/pois`, "not an object"],
+    ["PUT", `${path}/pois/${id}`, parking],
+    ["PUT", `${path}/pois/${id}`, { url: "javascript:alert(1)" }],
+    ["DELETE", `${path}/pois/${id}`],
+    ["DELETE", `${path}/pois/999999`],
+  ];
+  for (const [method, address, body] of requests) {
+    expect(await other(method, address, body), `${method} ${address}`).toEqual(notFound);
+    const anonymous = await fetch(url + address, { method, headers: { "content-type": "application/json" }, body: body === undefined ? undefined : JSON.stringify(body) });
+    expect([anonymous.status, await anonymous.json()]).toEqual([401, { code: "not_authenticated" }]);
+  }
+  expect((await owner("GET", `${path}/pois`)).body).toEqual([{ id, ...museum }]);
+});
+
+test("deleting a trip removes its POIs and stays, and leaves those of other trips", async () => {
+  const { owner, path } = await ownerWithTrip();
+  const otherPath = `/trips/${(await owner("POST", "/trips", summer)).body.id}`;
+  const stayId = (await owner("POST", `${path}/stays`, berk)).body.id;
+  await owner("POST", `${path}/pois`, { ...museum, stayId });
+  await owner("POST", `${path}/pois`, parking);
+  const kept = (await owner("POST", `${otherPath}/pois`, parking)).body;
+  expect((await owner("DELETE", path)).status).toBe(204);
+  expect(await owner("GET", `${path}/pois`)).toEqual(notFound);
+  expect((await db.query("select id::text from pois")).rows).toEqual([{ id: kept.id }]);
+  expect((await owner("GET", `${otherPath}/pois`)).body).toEqual([kept]);
+});
+
+test("a POI saved for a trip that is gone (deleted after the access check) is not found, not a failure", async () => {
+  const { owner, path } = await ownerWithTrip();
+  const input = { ...museum, stayId: null } as Parameters<typeof savePoi>[2];
+  expect(await savePoi(db, "999999", input)).toBe("not_found");
+  // Also with a stay: the trip that is gone is what counts.
+  expect(await savePoi(db, "999999", { ...input, stayId: "1" })).toBe("not_found");
+  expect(await savePoi(db, path.split("/")[2], input)).toMatchObject({ place: museum.place });
+  expect((await db.query("select count(*)::int as pois from pois")).rows).toEqual([{ pois: 1 }]);
+  expect((await owner("GET", `${path}/pois`)).body).toHaveLength(1);
+});
+
+test("the database itself refuses a POI at a stay of another trip, one that is not on earth and one without a trip", async () => {
+  const { owner, path } = await ownerWithTrip();
+  const tripId = path.split("/")[2];
+  const otherTripId = (await owner("POST", "/trips", summer)).body.id;
+  const stayId = (await owner("POST", `${path}/stays`, berk)).body.id;
+  const insert = (trip: string | null, stay: string | null, lat = 52.36) =>
+    db.query("insert into pois (trip_id, stay_id, name, lat, lon, category, source) values ($1, $2, 'x', $3, 4.9, 'other', 'search')", [trip, stay, lat]);
+  await expect(insert(otherTripId, stayId)).rejects.toMatchObject({ constraint: "pois_stay_of_same_trip" });
+  await expect(insert(tripId, "999999")).rejects.toMatchObject({ constraint: "pois_stay_of_same_trip" });
+  await expect(insert(tripId, null, 91)).rejects.toMatchObject({ constraint: "pois_on_earth" });
+  await expect(insert(null, null)).rejects.toThrow(/null value/);
+  await expect(insert("999999", null)).rejects.toMatchObject({ constraint: "pois_trip_id_fkey" });
+  await insert(tripId, stayId);
+  await insert(tripId, null);
+  // A POI cannot be moved to another trip while it keeps its stay.
+  await expect(db.query("update pois set trip_id = $1 where stay_id is not null", [otherTripId])).rejects.toMatchObject({ constraint: "pois_stay_of_same_trip" });
+  // Removing the stay empties only the stay: the POI keeps its trip.
+  await db.query("delete from stays where id = $1", [stayId]);
+  expect((await db.query("select trip_id::text, stay_id from pois")).rows).toEqual([
+    { trip_id: tripId, stay_id: null },
+    { trip_id: tripId, stay_id: null },
+  ]);
+});

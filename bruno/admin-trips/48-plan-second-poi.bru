@@ -1,0 +1,19 @@
+meta {
+  name: Admin: plan the second POI on the same day
+  type: http
+  seq: 48
+}
+
+put {
+  url: {{apiUrl}}/trips/{{adminTripId}}/pois/{{adminSecondPoiId}}/day
+  body: json
+  auth: none
+}
+
+body:json {
+  {"day": "2026-07-08"}
+}
+
+assert {
+  res.status: eq 200
+}

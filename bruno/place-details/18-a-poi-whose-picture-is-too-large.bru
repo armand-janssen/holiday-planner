@@ -1,0 +1,23 @@
+meta {
+  name: A POI whose picture is too large
+  type: http
+  seq: 18
+}
+
+post {
+  url: {{apiUrl}}/trips/{{detailsTripId}}/pois
+  body: json
+  auth: none
+}
+
+body:json {
+  {"place": {"name": "A'DAM Lookout", "lat": 52.36, "lon": 4.8852, "osm": {"type": "N", "id": 1000000005}}, "category": "museum", "source": "search"}
+}
+
+assert {
+  res.status: eq 201
+}
+
+script:post-response {
+  bru.setVar("detailsHugeId", res.getBody().id);
+}

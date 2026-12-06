@@ -1,0 +1,26 @@
+meta {
+  name: Home with latitude and longitude swapped
+  type: http
+  seq: 16
+}
+
+put {
+  url: {{apiUrl}}/trips/{{homeTripId}}/home
+  body: json
+  auth: none
+}
+
+body:json {
+  { "name": "Sydney", "lat": 151.2153, "lon": -33.8568 }
+}
+
+assert {
+  res.status: eq 400
+  res.body.code: eq invalid_coordinates
+}
+
+tests {
+  test("the answer is the code and nothing else", function () {
+    expect(res.getBody()).to.eql({ code: "invalid_coordinates" });
+  });
+}

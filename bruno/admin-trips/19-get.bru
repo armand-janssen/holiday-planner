@@ -1,0 +1,17 @@
+meta {
+  name: Admin: get the trip
+  type: http
+  seq: 19
+}
+
+get {
+  url: {{apiUrl}}/trips/{{adminTripId}}
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+  res.body.role: eq admin
+  res.body.home.name: eq Thuis
+}

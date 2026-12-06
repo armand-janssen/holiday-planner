@@ -1,0 +1,19 @@
+meta {
+  name: The owner moves the stay 0.01 degree to the east
+  type: http
+  seq: 33
+}
+
+put {
+  url: {{apiUrl}}/trips/{{ttTripId}}/stays/{{ttStayId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  { "type": "camping", "place": { "name": "De Berk", "lat": {{ttStayLat}}, "lon": 7.01 }, "arrivalDate": "2026-07-05", "departureDate": "2026-07-08" }
+}
+
+assert {
+  res.status: eq 200
+}

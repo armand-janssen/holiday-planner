@@ -1,0 +1,22 @@
+meta {
+  name: A language that is not Dutch or English
+  type: http
+  seq: 7
+}
+
+put {
+  url: {{apiUrl}}/auth/me
+  body: json
+  auth: none
+}
+
+body:json {
+  { "language": "fr" }
+}
+
+assert {
+  res.status: eq 400
+  res.body.code: eq validation_failed
+  res.body.field: eq language
+  res.body.reason: eq invalid
+}

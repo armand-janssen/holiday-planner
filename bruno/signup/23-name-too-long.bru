@@ -1,0 +1,22 @@
+meta {
+  name: The name has at most 100 characters
+  type: http
+  seq: 23
+}
+
+post {
+  url: {{apiUrl}}/invites/{{signupReaderToken}}/accept
+  body: json
+  auth: none
+}
+
+body:json {
+  {"username": "signup-x-{{runId}}", "name": "nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn", "password": "signup-password-1"}
+}
+
+assert {
+  res.status: eq 400
+  res.body.code: eq validation_failed
+  res.body.field: eq name
+  res.body.reason: eq too_long
+}

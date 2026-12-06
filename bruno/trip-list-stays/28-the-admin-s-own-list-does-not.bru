@@ -1,0 +1,23 @@
+meta {
+  name: The admin's own list does not hold a trip the admin is no member of
+  type: http
+  seq: 28
+}
+
+get {
+  url: {{apiUrl}}/trips
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("neither of the owner's trips", function () {
+    const ids = res.getBody().map((trip) => trip.id);
+    expect(ids).to.not.include(bru.getVar("listStaysTripId"));
+    expect(ids).to.not.include(bru.getVar("listEmptyTripId"));
+  });
+}

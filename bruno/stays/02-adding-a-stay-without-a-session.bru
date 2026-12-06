@@ -1,0 +1,20 @@
+meta {
+  name: Adding a stay without a session
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{apiUrl}}/trips/1/stays
+  body: json
+  auth: none
+}
+
+body:json {
+  { "type": "camping", "place": { "name": "De Berk", "lat": 52.36, "lon": 4.8852 }, "arrivalDate": "2026-07-08", "departureDate": "2026-07-12" }
+}
+
+assert {
+  res.status: eq 401
+  res.body.code: eq not_authenticated
+}

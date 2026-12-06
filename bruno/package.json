@@ -1,0 +1,7 @@
+{
+  "name": "@holiday-planner/bruno",
+  "private": true,
+  "devDependencies": {
+    "@usebruno/cli": "^4.4.0"
+  }
+}

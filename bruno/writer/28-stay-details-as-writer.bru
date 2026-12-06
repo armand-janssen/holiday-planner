@@ -1,0 +1,21 @@
+meta {
+  name: A writer sees the details of the stay
+  type: http
+  seq: 28
+}
+
+get {
+  url: {{apiUrl}}/trips/{{writerTripId}}/stays/{{writerStayId}}/details?lang=en
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("the details", function () {
+    expect(res.getBody()).to.eql({"description": null, "website": "https://camping-de-berk.example", "openingHours": "Apr-Oct: Mo-Su 08:00-22:00", "picture": null});
+  });
+}

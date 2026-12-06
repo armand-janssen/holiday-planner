@@ -1,0 +1,16 @@
+meta {
+  name: The reader is still reader
+  type: http
+  seq: 44
+}
+
+get {
+  url: {{apiUrl}}/trips/{{signupTripId}}
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+  res.body.role: eq reader
+}

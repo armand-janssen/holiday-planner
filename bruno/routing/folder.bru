@@ -1,0 +1,16 @@
+meta {
+  name: Routing failures
+  seq: 13
+}
+
+docs {
+  What the legs of a trip say when OpenRouteService is slow, over its limit, down, or finds no
+  route. OpenRouteService is the fake service of the test stack, set to answer in each of these
+  ways through its control interface; its request count shows what was asked and what was not.
+  The owner's trip has places of this run alone, so nothing is in the route cache beforehand.
+  The gateway's budget of calls a minute follows the API's clock: the clock is shifted a minute
+  for a fresh budget, and reset afterwards, as is the fake. The test stack gives OpenRouteService
+  2 seconds to answer and the gateway 100 calls a minute, of which one user may spend 50
+  (docker-compose.test.yml); those numbers are orsRequestsPerMinute and orsUserRequestsPerMinute
+  in the environment.
+}

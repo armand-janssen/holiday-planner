@@ -1,0 +1,24 @@
+meta {
+  name: Creating a link with a body that is not JSON
+  type: http
+  seq: 20
+}
+
+post {
+  url: {{apiUrl}}/trips/{{sharingTripId}}/invites
+  body: text
+  auth: none
+}
+
+headers {
+  Content-Type: text/plain
+}
+
+body:text {
+  permission=reader
+}
+
+assert {
+  res.status: eq 415
+  res.body.code: eq unsupported_media_type
+}

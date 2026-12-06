@@ -1,0 +1,19 @@
+meta {
+  name: OpenRouteService answers with an error
+  type: http
+  seq: 18
+}
+
+put {
+  url: {{fakeUrl}}/control/behaviour/ors
+  body: json
+  auth: none
+}
+
+body:json {
+  { "behaviour": "error" }
+}
+
+assert {
+  res.status: eq 204
+}

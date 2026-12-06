@@ -1,0 +1,22 @@
+meta {
+  name: An end date in another notation is refused
+  type: http
+  seq: 21
+}
+
+post {
+  url: {{apiUrl}}/trips
+  body: json
+  auth: none
+}
+
+body:json {
+  { "name": "Zomer", "startDate": "2026-07-04", "endDate": "18-07-2026", "travelMode": "car" }
+}
+
+assert {
+  res.status: eq 400
+  res.body.code: eq validation_failed
+  res.body.field: eq endDate
+  res.body.reason: eq invalid
+}

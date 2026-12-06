@@ -1,0 +1,25 @@
+meta {
+  name: The writer signs up through the link
+  type: http
+  seq: 12
+}
+
+post {
+  url: {{apiUrl}}/invites/{{writerToken}}/accept
+  body: json
+  auth: none
+}
+
+body:json {
+  {"username": "writer-{{runId}}", "name": "Writer Member", "password": "writer-password-1"}
+}
+
+assert {
+  res.status: eq 201
+}
+
+tests {
+  test("the trip", function () {
+    expect(res.getBody()).to.eql({ tripId: bru.getVar("writerTripId") });
+  });
+}

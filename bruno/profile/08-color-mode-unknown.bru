@@ -1,0 +1,22 @@
+meta {
+  name: A colour mode that is not light or dark
+  type: http
+  seq: 8
+}
+
+put {
+  url: {{apiUrl}}/auth/me
+  body: json
+  auth: none
+}
+
+body:json {
+  { "colorMode": "blue" }
+}
+
+assert {
+  res.status: eq 400
+  res.body.code: eq validation_failed
+  res.body.field: eq colorMode
+  res.body.reason: eq invalid
+}

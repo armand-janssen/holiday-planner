@@ -1,0 +1,20 @@
+meta {
+  name: Non-member: remove a member
+  type: http
+  seq: 37
+}
+
+delete {
+  url: {{apiUrl}}/trips/{{mTripId}}/members/{{mKimId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {}
+}
+
+assert {
+  res.status: eq 404
+  res.body.code: eq not_found
+}

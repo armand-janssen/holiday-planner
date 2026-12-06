@@ -1,0 +1,21 @@
+meta {
+  name: Owner: the reader link is revoked, the writer link active
+  type: http
+  seq: 52
+}
+
+get {
+  url: {{apiUrl}}/trips/{{mTripId}}/invites
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("writer active, reader revoked", function () {
+    expect(res.getBody().map((link) => link.state)).to.eql(["active", "revoked"]);
+  });
+}

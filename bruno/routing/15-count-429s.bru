@@ -1,0 +1,16 @@
+meta {
+  name: Three attempts for the one route: no more than two retries
+  type: http
+  seq: 15
+}
+
+get {
+  url: {{fakeUrl}}/control/requests
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+  res.body.ors: eq 5
+}

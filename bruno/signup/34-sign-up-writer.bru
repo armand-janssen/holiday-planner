@@ -1,0 +1,25 @@
+meta {
+  name: Signing up through the writer link; asking to be admin counts for nothing
+  type: http
+  seq: 34
+}
+
+post {
+  url: {{apiUrl}}/invites/{{signupWriterToken}}/accept
+  body: json
+  auth: none
+}
+
+body:json {
+  {"username": "signup-writer-{{runId}}", "name": "Signup Writer", "password": "signup-password-1", "isAdmin": true}
+}
+
+assert {
+  res.status: eq 201
+}
+
+tests {
+  test("the trip", function () {
+    expect(res.getBody()).to.eql({ tripId: bru.getVar("signupTripId") });
+  });
+}

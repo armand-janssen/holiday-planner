@@ -1,0 +1,23 @@
+meta {
+  name: The admin creates the owner
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{apiUrl}}/users
+  body: json
+  auth: none
+}
+
+body:json {
+  {"username": "admin-trips-owner-{{runId}}", "name": "Admin Trips Owner", "password": "owner-password-1"}
+}
+
+assert {
+  res.status: eq 201
+}
+
+script:post-response {
+  bru.setVar("adminOwnerId", res.getBody().id);
+}

@@ -1,0 +1,16 @@
+meta {
+  name: OpenRouteService was asked for that one route
+  type: http
+  seq: 8
+}
+
+get {
+  url: {{fakeUrl}}/control/requests
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+  res.body.ors: eq 1
+}

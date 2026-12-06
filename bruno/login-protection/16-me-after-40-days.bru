@@ -1,0 +1,15 @@
+meta {
+  name: Session is kept alive by use: 40 days after login
+  type: http
+  seq: 16
+}
+
+get {
+  url: {{apiUrl}}/auth/me
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}

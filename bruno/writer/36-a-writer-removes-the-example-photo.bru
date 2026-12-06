@@ -1,0 +1,19 @@
+meta {
+  name: A writer removes the example photo
+  type: http
+  seq: 36
+}
+
+delete {
+  url: {{apiUrl}}/trips/{{writerTripId}}/pois/{{writerPoiId}}/example-photo
+  body: json
+  auth: none
+}
+
+body:json {
+  {}
+}
+
+assert {
+  res.status: eq 204
+}

@@ -1,0 +1,23 @@
+meta {
+  name: A stay after a gap, until the trip's last day, is allowed
+  type: http
+  seq: 30
+}
+
+post {
+  url: {{apiUrl}}/trips/{{staysTripId}}/stays
+  body: json
+  auth: none
+}
+
+body:json {
+  { "type": "bnb", "place": { "name": "B&B Laatst", "lat": 50.8514, "lon": 5.691 }, "arrivalDate": "2026-07-14", "departureDate": "2026-07-18" }
+}
+
+assert {
+  res.status: eq 201
+}
+
+script:post-response {
+  bru.setVar("lastStayId", res.getBody().id);
+}

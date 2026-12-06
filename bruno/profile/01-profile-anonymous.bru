@@ -1,0 +1,20 @@
+meta {
+  name: Changing the profile without a session
+  type: http
+  seq: 1
+}
+
+put {
+  url: {{apiUrl}}/auth/me
+  body: json
+  auth: none
+}
+
+body:json {
+  { "name": "Someone" }
+}
+
+assert {
+  res.status: eq 401
+  res.body.code: eq not_authenticated
+}

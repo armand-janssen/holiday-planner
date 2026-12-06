@@ -1,0 +1,20 @@
+meta {
+  name: The travel times answer only to GET
+  type: http
+  seq: 37
+}
+
+post {
+  url: {{apiUrl}}/trips/{{ttTripId}}/stays/{{ttStayId}}/travel-times
+  body: json
+  auth: none
+}
+
+body:json {
+  {}
+}
+
+assert {
+  res.status: eq 404
+  res.body.code: eq not_found
+}

@@ -1,0 +1,21 @@
+meta {
+  name: Both were looked up again
+  type: http
+  seq: 56
+}
+
+get {
+  url: {{fakeUrl}}/control/requests
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("two new lookups", function () {
+    expect(res.getBody().nominatim).to.equal(Number(bru.getVar("detailsNominatimRemembered")) + 2);
+  });
+}

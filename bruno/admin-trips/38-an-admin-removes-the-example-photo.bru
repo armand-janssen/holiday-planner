@@ -1,0 +1,19 @@
+meta {
+  name: An admin removes the example photo
+  type: http
+  seq: 38
+}
+
+delete {
+  url: {{apiUrl}}/trips/{{adminTripId}}/pois/{{adminPoiId}}/example-photo
+  body: json
+  auth: none
+}
+
+body:json {
+  {}
+}
+
+assert {
+  res.status: eq 204
+}

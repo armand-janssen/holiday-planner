@@ -1,0 +1,21 @@
+meta {
+  name: Listing the stays asked no outside service anything
+  type: http
+  seq: 17
+}
+
+get {
+  url: {{fakeUrl}}/control/requests
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("the same counts as before", function () {
+    expect(res.getBody()).to.eql(JSON.parse(bru.getVar("pictureCountsBefore")));
+  });
+}

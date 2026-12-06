@@ -1,0 +1,20 @@
+meta {
+  name: A reader is refused before the body is looked at
+  type: http
+  seq: 39
+}
+
+put {
+  url: {{apiUrl}}/trips/{{sharingTripId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {"name": ""}
+}
+
+assert {
+  res.status: eq 403
+  res.body.code: eq forbidden
+}

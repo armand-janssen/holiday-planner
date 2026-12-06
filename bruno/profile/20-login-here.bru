@@ -1,0 +1,38 @@
+meta {
+  name: Login on this device
+  type: http
+  seq: 20
+}
+
+post {
+  url: {{apiUrl}}/auth/login
+  body: json
+  auth: none
+}
+
+headers {
+  X-Forwarded-For: 203.0.113.11
+}
+
+body:json {
+  { "username": "profile-{{runId}}", "password": "profile-password-1" }
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  // Asks who a session cookie belongs to, outside Bruno's own cookies.
+  const statusFor = async (cookie) => {
+    let status;
+    await bru.sendRequest(
+      { url: bru.interpolate("{{apiUrl}}") + "/auth/me", headers: { Cookie: cookie } },
+      (error, response) => { status = (response ?? error).status; },
+    );
+    return status;
+  };
+  test("the session on the other device works", async function () {
+    expect(await statusFor(bru.getVar("sessionElsewhere"))).to.equal(200);
+  });
+}

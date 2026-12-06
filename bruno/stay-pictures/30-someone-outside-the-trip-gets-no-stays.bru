@@ -1,0 +1,21 @@
+meta {
+  name: Someone outside the trip gets no stays and no pictures
+  type: http
+  seq: 30
+}
+
+get {
+  url: {{apiUrl}}/trips/{{pictureTripId}}/stays
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 404
+}
+
+tests {
+  test("only the refusal: the trip does not exist for them", function () {
+    expect(res.getBody()).to.eql({ code: "not_found" });
+  });
+}

@@ -1,0 +1,21 @@
+meta {
+  name: The refresh of older details looked the place up again
+  type: http
+  seq: 68
+}
+
+get {
+  url: {{fakeUrl}}/control/requests
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("one new lookup", function () {
+    expect(res.getBody().nominatim).to.equal(Number(bru.getVar("detailsNominatimRefresh")) + 1);
+  });
+}

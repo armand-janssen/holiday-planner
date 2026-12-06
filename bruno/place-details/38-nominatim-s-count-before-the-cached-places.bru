@@ -1,0 +1,19 @@
+meta {
+  name: Nominatim's count before the cached places are opened again
+  type: http
+  seq: 38
+}
+
+get {
+  url: {{fakeUrl}}/control/requests
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+script:post-response {
+  bru.setVar("detailsNominatimBefore", res.getBody().nominatim);
+}

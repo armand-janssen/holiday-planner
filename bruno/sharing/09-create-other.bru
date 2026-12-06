@@ -1,0 +1,19 @@
+meta {
+  name: The admin creates the other
+  type: http
+  seq: 9
+}
+
+post {
+  url: {{apiUrl}}/users
+  body: json
+  auth: none
+}
+
+body:json {
+  {"username": "sharing-other-{{runId}}", "name": "Sharing Other", "password": "other-password-1"}
+}
+
+assert {
+  res.status: eq 201
+}

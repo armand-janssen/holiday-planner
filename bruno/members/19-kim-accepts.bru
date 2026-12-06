@@ -1,0 +1,19 @@
+meta {
+  name: Kim joins with the reader link
+  type: http
+  seq: 19
+}
+
+post {
+  url: {{apiUrl}}/invites/{{mReaderToken}}/accept
+  body: json
+  auth: none
+}
+
+body:json {
+  {}
+}
+
+assert {
+  res.status: eq 200
+}

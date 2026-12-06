@@ -1,0 +1,21 @@
+meta {
+  name: The stay is as it was
+  type: http
+  seq: 100
+}
+
+get {
+  url: {{apiUrl}}/trips/{{sharingTripId}}/stays
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("the stay as created", function () {
+    expect(res.getBody().map((stay) => [stay.arrivalDate, stay.departureDate])).to.eql([["2026-07-08", "2026-07-12"]]);
+  });
+}

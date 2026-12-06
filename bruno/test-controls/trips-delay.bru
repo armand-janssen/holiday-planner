@@ -1,0 +1,23 @@
+meta {
+  name: Make a session's trip requests wait
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{apiUrl}}/test/trips/delay
+  body: json
+  auth: none
+}
+
+headers {
+  Cookie: session=bruno-delay
+}
+
+body:json {
+  { "ms": 500 }
+}
+
+assert {
+  res.status: eq 204
+}

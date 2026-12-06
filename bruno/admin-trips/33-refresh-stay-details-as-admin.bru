@@ -1,0 +1,25 @@
+meta {
+  name: Admin refreshes the details of the stay
+  type: http
+  seq: 33
+}
+
+post {
+  url: {{apiUrl}}/trips/{{adminTripId}}/stays/{{adminStayId}}/details/refresh?lang=en
+  body: json
+  auth: none
+}
+
+body:json {
+  {}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("the details, fetched anew", function () {
+    expect(res.getBody()).to.eql({"description": null, "website": "https://camping-de-berk.example", "openingHours": "Apr-Oct: Mo-Su 08:00-22:00", "picture": null});
+  });
+}

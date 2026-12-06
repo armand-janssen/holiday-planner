@@ -1,0 +1,19 @@
+meta {
+  name: Pixabay's count during the wait
+  type: http
+  seq: 43
+}
+
+get {
+  url: {{fakeUrl}}/control/requests
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+script:post-response {
+  bru.setVar("photosPixabayBefore", res.getBody()["pixabay"]);
+}

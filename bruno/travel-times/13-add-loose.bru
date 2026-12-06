@@ -1,0 +1,19 @@
+meta {
+  name: The owner adds a POI that is not assigned to a stay
+  type: http
+  seq: 13
+}
+
+post {
+  url: {{apiUrl}}/trips/{{ttTripId}}/pois
+  body: json
+  auth: none
+}
+
+body:json {
+  { "place": { "name": "Los", "lat": {{ttShopLat}}, "lon": 7.1 }, "category": "other", "source": "coordinates" }
+}
+
+assert {
+  res.status: eq 201
+}

@@ -1,0 +1,19 @@
+meta {
+  name: The owner searches example photos for the POI
+  type: http
+  seq: 15
+}
+
+post {
+  url: {{apiUrl}}/trips/{{sharingTripId}}/pois/{{sharingPoiId}}/example-photo/search
+  body: json
+  auth: none
+}
+
+body:json {
+  {}
+}
+
+assert {
+  res.status: eq 200
+}

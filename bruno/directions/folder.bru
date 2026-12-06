@@ -1,0 +1,16 @@
+meta {
+  name: Directions between two places
+  seq: 15
+}
+
+docs {
+  The admin creates a user of this run, who asks for the route between two places for a profile:
+  on foot, by bike and by car. Any logged-in user may: directions belong to no trip.
+  OpenRouteService is the fake service of the test stack: a route is a straight line, 100 km for
+  every degree, at 90 km/h for every profile. Its request count shows what came from the cache;
+  because the cache keeps what an earlier run asked for, every run has places of its own. A
+  caravan trip with a stay at each of the two places shows that its leg takes the caravan's time
+  and the directions between the same stays the car's. The clock is shifted a minute for a fresh
+  budget of calls and reset afterwards, as is the fake. A run makes 5 calls to OpenRouteService.
+  Bruno's own cookie is the session of whoever logged in last.
+}

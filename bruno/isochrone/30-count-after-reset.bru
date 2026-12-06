@@ -1,0 +1,16 @@
+meta {
+  name: Only the area that was unavailable was asked for again
+  type: http
+  seq: 30
+}
+
+get {
+  url: {{fakeUrl}}/control/requests
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+  res.body.ors: eq 1
+}

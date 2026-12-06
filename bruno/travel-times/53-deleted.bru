@@ -1,0 +1,16 @@
+meta {
+  name: The travel times of a deleted trip
+  type: http
+  seq: 53
+}
+
+get {
+  url: {{apiUrl}}/trips/{{ttTripId}}/stays/{{ttStayId}}/travel-times
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 404
+  res.body.code: eq not_found
+}

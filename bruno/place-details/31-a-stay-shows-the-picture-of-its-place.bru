@@ -1,0 +1,22 @@
+meta {
+  name: A stay shows the picture of its place, the same as the POI's
+  type: http
+  seq: 31
+}
+
+get {
+  url: {{apiUrl}}/trips/{{detailsTripId}}/stays/{{detailsPictureStayId}}/picture
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("the one picture of the object, as a JPEG", function () {
+    expect(res.getHeader("content-type")).to.equal("image/jpeg");
+    expect(res.getHeader("etag")).to.equal(bru.getVar("detailsPictureEtag"));
+  });
+}

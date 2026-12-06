@@ -1,0 +1,20 @@
+meta {
+  name: A profile that is not a JSON object
+  type: http
+  seq: 4
+}
+
+put {
+  url: {{apiUrl}}/auth/me
+  body: json
+  auth: none
+}
+
+body:json {
+  "Someone"
+}
+
+assert {
+  res.status: eq 400
+  res.body.code: eq invalid_request
+}

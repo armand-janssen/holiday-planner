@@ -1,0 +1,24 @@
+meta {
+  name: First address is still locked after the login from the other one
+  type: http
+  seq: 7
+}
+
+post {
+  url: {{apiUrl}}/auth/login
+  body: json
+  auth: none
+}
+
+headers {
+  X-Forwarded-For: 203.0.113.7
+}
+
+body:json {
+  { "username": "admin", "password": "test-admin-password" }
+}
+
+assert {
+  res.status: eq 429
+  res.body.code: eq too_many_attempts
+}

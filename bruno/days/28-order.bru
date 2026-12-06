@@ -1,0 +1,29 @@
+meta {
+  name: The owner orders 6 July as Markt, Rijksmuseum, Vondelpark: positions follow the list
+  type: http
+  seq: 28
+}
+
+put {
+  url: {{apiUrl}}/trips/{{daysTripId}}/stays/{{daysStayId}}/days/2026-07-06
+  body: json
+  auth: none
+}
+
+body:json {
+  {"poiIds": ["{{daysPoiC}}", "{{daysPoiA}}", "{{daysPoiB}}"]}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("the day's POIs in their new order, numbered from 1", function () {
+    expect(res.getBody().map((poi) => [poi.id, poi.day, poi.dayOrder])).to.eql([
+      [bru.getVar("daysPoiC"), "2026-07-06", 1],
+      [bru.getVar("daysPoiA"), "2026-07-06", 2],
+      [bru.getVar("daysPoiB"), "2026-07-06", 3],
+    ]);
+  });
+}

@@ -1,0 +1,20 @@
+meta {
+  name: Adding a POI with a body that is not an object
+  type: http
+  seq: 16
+}
+
+post {
+  url: {{apiUrl}}/trips/{{poisTripId}}/pois
+  body: json
+  auth: none
+}
+
+body:json {
+  "Rijksmuseum"
+}
+
+assert {
+  res.status: eq 400
+  res.body.code: eq invalid_request
+}

@@ -1,0 +1,30 @@
+meta {
+  name: Change name, language, colour mode and theme
+  type: http
+  seq: 16
+}
+
+put {
+  url: {{apiUrl}}/auth/me
+  body: json
+  auth: none
+}
+
+body:json {
+  { "name": "  Armand ", "language": "nl", "colorMode": "dark", "theme": "forest" }
+}
+
+assert {
+  res.status: eq 200
+  res.body.name: eq Armand
+  res.body.isAdmin: eq false
+  res.body.language: eq nl
+  res.body.colorMode: eq dark
+  res.body.theme: eq forest
+}
+
+tests {
+  test("the answer holds no password or hash", function () {
+    expect(res.getBody()).to.have.all.keys("name", "isAdmin", "language", "colorMode", "theme");
+  });
+}

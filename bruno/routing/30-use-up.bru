@@ -1,0 +1,74 @@
+meta {
+  name: The legs once more, after the owner's share and the budget of this minute are used up
+  type: http
+  seq: 30
+}
+
+get {
+  url: {{apiUrl}}/trips/{{routingTripId}}/legs
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+script:pre-request {
+  // The last stay is moved, which makes its leg a route that is not cached, and the legs are
+  // asked for: as many times as one user may have OpenRouteService called in a minute, and once
+  // more. Then a second user asks new directions until the rest of the budget is used up, and
+  // once more.
+  const send = async (method, path, data, session = "routingSession") => {
+    let answer;
+    await bru.sendRequest(
+      {
+        method,
+        url: bru.interpolate("{{apiUrl}}") + path,
+        headers: { "content-type": "application/json", Cookie: bru.getVar(session) },
+        data,
+      },
+      (error, response) => { answer = response ?? error; },
+    );
+    return answer;
+  };
+  const trip = "/trips/" + bru.getVar("routingTripId");
+  const limit = Number(bru.interpolate("{{orsRequestsPerMinute}}"));
+  const share = Number(bru.interpolate("{{orsUserRequestsPerMinute}}"));
+  const outcomes = [];
+  for (let moved = 1; moved <= share + 1; moved++) {
+    const place = { name: "Oost", lat: bru.getVar("routingNorthLat"), lon: Number((8.4 + moved / 1000).toFixed(5)) };
+    await send("PUT", trip + "/stays/" + bru.getVar("routingEastId"), { type: "camping", place, arrivalDate: "2026-07-11", departureDate: "2026-07-13" });
+    const { status, data } = await send("GET", trip + "/legs");
+    outcomes.push(status === 200 && data.legs[0].distanceMeters === 50000 ? (data.legs[1].status ?? "route") : "failed");
+  }
+  const others = [];
+  for (let asked = 1; asked <= limit - share + 1; asked++) {
+    const from = { lat: bru.getVar("routingNorthLat"), lon: 9.4 };
+    const to = { lat: bru.getVar("routingNorthLat"), lon: Number((9.5 + asked / 1000).toFixed(5)) };
+    others.push((await send("POST", "/routes/directions", { from, to, profile: "driving-car" }, "routingAdminSession")).status);
+  }
+  bru.setVar("routingOutcomes", outcomes);
+  bru.setVar("routingOtherStatuses", others);
+}
+
+tests {
+  const limit = Number(bru.interpolate("{{orsRequestsPerMinute}}"));
+  const share = Number(bru.interpolate("{{orsUserRequestsPerMinute}}"));
+  const outcomes = bru.getVar("routingOutcomes");
+  const others = bru.getVar("routingOtherStatuses");
+  test("as many new routes as one user's share allows were calculated", function () {
+    expect(outcomes).to.have.length(share + 1);
+    expect(outcomes.slice(0, share).filter((outcome) => outcome !== "route")).to.eql([]);
+  });
+  test("the one after that is unavailable, and the cached leg is still there", function () {
+    expect(outcomes[share]).to.equal("unavailable");
+  });
+  test("a second user still gets routes until the budget of the minute is used up, and then none", function () {
+    expect(others).to.eql([...Array(limit - share).fill(200), 503]);
+  });
+  test("it stays unavailable for the rest of the minute", function () {
+    expect(res.getBody().legs[1].status).to.equal("unavailable");
+    expect(res.getBody().legs[0].distanceMeters).to.equal(50000);
+  });
+}

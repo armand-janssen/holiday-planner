@@ -1,0 +1,33 @@
+meta {
+  name: Without a home the legs go from stay to stay, by arrival date
+  type: http
+  seq: 13
+}
+
+get {
+  url: {{apiUrl}}/trips/{{legsTripId}}/legs
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  const home = { name: "Thuis", lat: bru.getVar("legsHomeLat"), lon: 5 };
+  const berk = { name: "De Berk", lat: bru.getVar("legsBerkLat"), lon: 5.4 };
+  const maas = { name: "Hotel Maas", lat: bru.getVar("legsMaasLat"), lon: 5.9 };
+  test("one leg, from the first stay to the second: metres, seconds and the line as lat and lon", function () {
+    const { legs, totalDistanceMeters } = res.getBody();
+    expect(legs).to.have.length(1);
+    expect(legs[0].from).to.eql(berk);
+    expect(legs[0].to).to.eql(maas);
+    expect(legs[0].distanceMeters).to.equal(130000);
+    expect(legs[0].durationSeconds).to.equal(5200);
+    expect(legs[0].geometry).to.have.length(3);
+    expect(legs[0].geometry[0]).to.eql({ lat: berk.lat, lon: 5.4 });
+    expect(legs[0].geometry[2]).to.eql({ lat: maas.lat, lon: 5.9 });
+    expect(totalDistanceMeters).to.equal(130000);
+  });
+}

@@ -1,0 +1,20 @@
+meta {
+  name: The new reader cannot change the trip
+  type: http
+  seq: 32
+}
+
+put {
+  url: {{apiUrl}}/trips/{{signupTripId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {"name": "Mine", "startDate": "2026-07-04", "endDate": "2026-07-18", "travelMode": "car"}
+}
+
+assert {
+  res.status: eq 403
+  res.body.code: eq forbidden
+}

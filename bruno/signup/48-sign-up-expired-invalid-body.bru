@@ -1,0 +1,26 @@
+meta {
+  name: Through an expired link the body is not looked at
+  type: http
+  seq: 48
+}
+
+post {
+  url: {{apiUrl}}/invites/{{signupWriterToken}}/accept
+  body: json
+  auth: none
+}
+
+body:json {
+  {}
+}
+
+assert {
+  res.status: eq 404
+  res.body.code: eq invite_invalid
+}
+
+tests {
+  test("the answer is only the code", function () {
+    expect(res.getBody()).to.eql({ code: "invite_invalid" });
+  });
+}

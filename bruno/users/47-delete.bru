@@ -1,0 +1,20 @@
+meta {
+  name: There is no way to delete a user
+  type: http
+  seq: 47
+}
+
+delete {
+  url: {{apiUrl}}/users/{{memberId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {}
+}
+
+assert {
+  res.status: eq 404
+  res.body.code: eq not_found
+}

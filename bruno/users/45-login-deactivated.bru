@@ -1,0 +1,31 @@
+meta {
+  name: A deactivated user cannot log in: the same answer as a wrong password
+  type: http
+  seq: 45
+}
+
+post {
+  url: {{apiUrl}}/auth/login
+  body: json
+  auth: none
+}
+
+headers {
+  X-Forwarded-For: 203.0.113.21
+}
+
+body:json {
+  { "username": "member-{{runId}}", "password": "member-password-2" }
+}
+
+assert {
+  res.status: eq 401
+  res.body.code: eq invalid_login
+}
+
+tests {
+  test("the answer is exactly the one of a wrong password, and sets no cookie", function () {
+    expect(res.getBody()).to.eql({ code: "invalid_login" });
+    expect(res.getHeader("set-cookie")).to.equal(undefined);
+  });
+}

@@ -1,0 +1,20 @@
+meta {
+  name: A POI's number written with a leading zero is not that POI
+  type: http
+  seq: 56
+}
+
+put {
+  url: {{apiUrl}}/trips/{{poisTripId}}/pois/0{{poiId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {"place": {"name": "Uitzicht", "lat": 46.5, "lon": 8.1}, "category": "viewpoint", "url": null, "notes": "<b>mooi</b>", "source": "coordinates", "stayId": null}
+}
+
+assert {
+  res.status: eq 404
+  res.body.code: eq not_found
+}

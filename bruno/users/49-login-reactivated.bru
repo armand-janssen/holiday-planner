@@ -1,0 +1,25 @@
+meta {
+  name: The reactivated user logs in again, with the password they had
+  type: http
+  seq: 49
+}
+
+post {
+  url: {{apiUrl}}/auth/login
+  body: json
+  auth: none
+}
+
+headers {
+  X-Forwarded-For: 203.0.113.21
+}
+
+body:json {
+  { "username": "member-{{runId}}", "password": "member-password-2" }
+}
+
+assert {
+  res.status: eq 200
+  res.body.name: eq Mem Ber
+  res.body.isAdmin: eq false
+}

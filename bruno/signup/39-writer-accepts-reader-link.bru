@@ -1,0 +1,25 @@
+meta {
+  name: Accepting a reader link does not change the writer's permission
+  type: http
+  seq: 39
+}
+
+post {
+  url: {{apiUrl}}/invites/{{signupReaderToken}}/accept
+  body: json
+  auth: none
+}
+
+body:json {
+  {}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("the trip", function () {
+    expect(res.getBody()).to.eql({ tripId: bru.getVar("signupTripId") });
+  });
+}

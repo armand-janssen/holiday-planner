@@ -1,0 +1,16 @@
+meta {
+  name: A trip address that is not a number
+  type: http
+  seq: 42
+}
+
+get {
+  url: {{apiUrl}}/trips/abc
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 404
+  res.body.code: eq not_found
+}

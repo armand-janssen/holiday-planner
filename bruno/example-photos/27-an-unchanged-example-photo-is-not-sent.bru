@@ -1,0 +1,19 @@
+meta {
+  name: An unchanged example photo is not sent again
+  type: http
+  seq: 27
+}
+
+get {
+  url: {{apiUrl}}/trips/{{photosTripId}}/pois/{{photosPoiId}}/example-photo/file
+  body: none
+  auth: none
+}
+
+headers {
+  If-None-Match: {{photosEtag}}
+}
+
+assert {
+  res.status: eq 304
+}
