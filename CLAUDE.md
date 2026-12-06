@@ -40,6 +40,8 @@ instead of silently picking one.
   They also need the `docker` CLI and `openssl`: the backup test starts throw-away containers.
 - **API regression:** Bruno collection in `/bruno`, run from the command line.
   Covers every endpoint including permission checks (owner, writer, reader, non-member).
+  The `overrides` under `@usebruno/cli` in `package.json` force patched versions of its
+  vulnerable dependencies (tracker #189). Remove each one once a Bruno CLI release ships it.
 - **End-to-end:** Playwright in `/e2e`, including a phone-sized WebKit (iOS Safari) run.
 - Tests never call the real external services (OpenRouteService, Photon, tile servers);
   use fixed test responses. Tests use a separate test database.
