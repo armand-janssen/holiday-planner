@@ -1,6 +1,6 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 import en from "../../locales/en.json" with { type: "json" };
-import { createTrip, createUser, expectNoSidewaysScroll, logIn, test } from "../helpers.ts";
+import { createTrip, createUser, expectNoSidewaysScroll, logIn, openEditMode, test } from "../helpers.ts";
 
 test.use({ locale: "en-GB" });
 
@@ -15,8 +15,7 @@ const loaded = (page: Page) => headerImage(page).evaluate((image: HTMLImageEleme
 /**
  * The header leaves room for the map: on a wide screen the page does not scroll; on a phone, with the
  * page at its top, all of the map's 320 px are within the test's screen, below the strip, the name and
- * an editor's buttons. That screen is an iPhone 13's whole 844 px; Safari shows only about 664 px of
- * it, so on a real phone the last 65 px or so of the map can be below the fold with an editor's buttons.
+ * the Edit button. That screen is an iPhone 13's whole 844 px; Safari shows only about 664 px of it.
  */
 async function expectRoomForTheMap(page: Page, phone: boolean) {
   const map = (await main(page).getByRole("region", { name: en.map.label }).boundingBox())!;
@@ -56,7 +55,10 @@ test("a trip shows its theme's header photo, or one of its own chosen from the f
   await expect(header(page)).not.toContainText(t.label);
   await expectRoomForTheMap(page, phone);
 
-  // An editor chooses one of the trip's own: the search starts with the trip's name.
+  // An editor chooses one of the trip's own, in edit mode: the search starts with the trip's name.
+  await expect(main(page).getByRole("button", { name: t.find })).toHaveCount(0);
+  await openEditMode(page);
+  await main(page).getByLabel(en.trips.name, { exact: true }).fill("Not saved yet");
   await main(page).getByRole("button", { name: t.find }).click();
   const dialog = page.getByRole("dialog", { name: t.chooserTitle });
   await expect(dialog.getByLabel(en.examplePhoto.words)).toHaveValue("Texel");
@@ -65,9 +67,18 @@ test("a trip shows its theme's header photo, or one of its own chosen from the f
   // Pixabay's large size: the fake's large picture (fake/picture-large.jpg) is 640 pixels wide, its web size 320.
   await expect.poll(() => loaded(page)).toEqual([`/api${tripUrl}/header-photo/file?v=1`, 640]);
   await expect(header(page)).toHaveText(`${t.label}: Anna de Vries / ${en.examplePhoto.source}`);
-  // Both of an editor's buttons are shown now.
+  // Both of the photo's buttons are shown now, and what was typed in the trip's form is still there.
+  await expect(main(page).getByRole("button", { name: t.another })).toBeVisible();
   await expect(main(page).getByRole("button", { name: t.remove })).toBeVisible();
+  await expect(main(page).getByLabel(en.trips.name, { exact: true })).toHaveValue("Not saved yet");
+  await expectNoSidewaysScroll(page);
   await expect(header(page).getByRole("link", { name: en.examplePhoto.source })).toHaveAttribute("href", "https://pixabay.com/photos/example-1001/");
+  // Out of edit mode the photo stays and its buttons go.
+  await main(page).getByRole("button", { name: en.trips.cancel, exact: true }).click();
+  await expect(main(page).getByRole("button", { name: t.another })).toHaveCount(0);
+  await expect(main(page).getByRole("button", { name: t.remove })).toHaveCount(0);
+  await expect(header(page)).toBeVisible();
+  await page.evaluate(() => window.scrollTo(0, 0));
   await expectRoomForTheMap(page, phone);
 
   // The list shows it as a small strip.
@@ -77,6 +88,7 @@ test("a trip shows its theme's header photo, or one of its own chosen from the f
   // Removed: the theme's photo is back.
   await page.goto(tripUrl);
   await expect(headerImage(page)).toHaveAttribute("src", own);
+  await openEditMode(page);
   await main(page).getByRole("button", { name: t.remove }).click();
   await expect.poll(() => loaded(page)).toEqual(["/themes/forest.jpg", 1280]);
   await expect(main(page).getByRole("button", { name: t.find })).toBeVisible();
@@ -121,7 +133,7 @@ async function forestTrip(page: Page, request: Parameters<typeof createUser>[0],
 test("a theme photo that fails before the page is ready leaves no strip on the trip page, like one that fails later", async ({ page, request }, testInfo) => {
   const tripUrl = await forestTrip(page, request, testInfo);
   await openWithPictureFailedEarly(page, tripUrl, headerImage(page));
-  await expect(main(page).getByRole("button", { name: t.find })).toBeEnabled();
+  await expect(main(page).getByRole("button", { name: en.trips.edit, exact: true })).toBeEnabled();
   await expect(header(page)).toHaveCount(0);
   await expect(main(page).getByRole("heading", { name: "Texel" })).toBeVisible();
 });

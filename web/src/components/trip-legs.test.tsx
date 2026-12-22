@@ -192,7 +192,7 @@ test.each([
   expect(screen.queryByRole("status")).toBeNull();
   expect(lines()).toEqual([]);
   expect(screen.getByText("Thuis, De Berk, Hotel Maas")).toBeTruthy();
-  expect(screen.getByRole("button", { name: "Change home" })).toBeTruthy();
+  expect(within(screen.getByRole("region", { name: "Home" })).getByRole("link", { name: "Open in Google Maps: Thuis" })).toBeTruthy();
 });
 
 test.each([
@@ -211,7 +211,7 @@ test.each([
   expect(screen.queryByRole("status")).toBeNull();
   expect(lines()).toEqual([]);
   expect(screen.getByText("Thuis, De Berk, Hotel Maas")).toBeTruthy();
-  expect(screen.getByRole("button", { name: "Change home" })).toBeTruthy();
+  expect(within(screen.getByRole("region", { name: "Home" })).getByRole("link", { name: "Open in Google Maps: Thuis" })).toBeTruthy();
 });
 
 test("when the trip changes (another travel mode, a moved home) the legs are fetched again, and the highlight is gone", async () => {

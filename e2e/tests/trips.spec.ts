@@ -1,7 +1,7 @@
 import { expect, type Page } from "@playwright/test";
 import en from "../../locales/en.json" with { type: "json" };
 import nl from "../../locales/nl.json" with { type: "json" };
-import { createTrip, createUser, expectFormRow, expectNoSidewaysScroll, logIn as logInAs, test } from "../helpers.ts";
+import { createTrip, createUser, expectFormRow, expectNoSidewaysScroll, logIn as logInAs, openEditMode, test } from "../helpers.ts";
 
 test.use({ locale: "en-GB" });
 
@@ -84,7 +84,6 @@ test("a new user has no trips, creates the first one and sees it exactly as ente
     await expect(main(dutchPage)).toContainText(`${nl.trips.travelMode}: ${nl.trips.travelModes.caravan}`);
     await dutchPage.getByRole("button", { name: nl.trips.edit }).click();
     await expect(dutchPage.getByLabel(nl.trips.name)).toHaveValue(name);
-    await dutchPage.getByRole("button", { name: nl.trips.cancel }).click();
     await dutchPage.getByRole("button", { name: nl.trips.delete }).click();
     await expect(main(dutchPage).getByText(confirmation(nl, name), { exact: true })).toBeVisible();
     await expectNoSidewaysScroll(dutchPage);
@@ -129,15 +128,20 @@ test("the owner edits a trip, and deletes it after a confirmation that names it"
   await expect(heading(page)).toHaveText(longName);
   await expect(main(page)).toContainText("Dec 31, 2026 – Dec 31, 2026");
 
-  // Delete asks first, naming the trip; cancelling keeps it.
+  // Delete, in edit mode only, asks first, naming the trip; cancelling keeps it, and what was typed in the form.
+  await expect(page.getByRole("button", { name: t.delete, exact: true })).toHaveCount(0);
+  await openEditMode(page);
+  await page.getByLabel(t.name).fill("Not saved yet");
   await page.getByRole("button", { name: t.delete, exact: true }).click();
   await expect(main(page).getByText(confirmation(en, longName), { exact: true })).toBeVisible();
   await expectNoSidewaysScroll(page);
   await page.getByRole("button", { name: t.cancel }).click();
   await expect(main(page).getByText(confirmation(en, longName))).toHaveCount(0);
+  await expect(page.getByLabel(t.name)).toHaveValue("Not saved yet");
   await page.reload();
   await expect(heading(page)).toHaveText(longName);
 
+  await openEditMode(page);
   await page.getByRole("button", { name: t.delete, exact: true }).click();
   await page.getByRole("button", { name: t.deleteConfirmed }).click();
   await expect(page).toHaveURL("/");

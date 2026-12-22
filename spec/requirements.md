@@ -49,7 +49,8 @@ points of interest (museum, other city, village, winery etc.), and by assigning 
   does not offer dates before the start date.
 - FR-02: Each trip has an optional home location, set per trip. Without a home location
   the trip starts at the first stay (e.g. when travelling there by train) and no
-  home legs are calculated.
+  home legs are calculated. Setting home is offered on the trip page itself; changing and
+  removing it in edit mode only (FR-80).
 - FR-03: A trip contains stays, ordered by arrival date. A new trip starts without stays.
 - FR-04: A stay has a type (camping, hotel, b&b, other), a location, arrival date and departure date.
 - FR-05: The user can add, edit and remove stays. The order follows the arrival dates;
@@ -286,8 +287,14 @@ points of interest (museum, other city, village, winery etc.), and by assigning 
   ready, like a button. What was typed or chosen in a tab is kept when another tab is
   opened. A tab a role does not see is left out, not shown empty; today every role that
   sees the trip sees every tab, because every member sees the members.
-  Where the trip opens after a change: saving the trip or its home reloads the trip page on
-  the tab that was open. A new stay, a removed stay, a cancelled new stay and the trip link on
+  The trip's Edit button turns the page's edit mode on, for someone who may edit the trip. Only
+  there the page shows the form for its name, dates and travel mode and the buttons to delete
+  the trip (not for a writer), to choose, replace and remove its header photo (FR-82) and to
+  change and remove its home (FR-02). Saving or cancelling the form leaves edit mode. Using one
+  of those buttons keeps what is typed in the form, and saving or cancelling the form keeps a
+  home that is being picked.
+  Where the trip opens after a change: saving the trip or its home fetches the page's data again
+  and keeps the tab that was open. A new stay, a removed stay, a cancelled new stay and the trip link on
   a stay's page open the Stays tab. A new POI without a stay, a deleted POI, a cancelled new
   POI and the trip link on a POI's page open the POIs tab; a new POI with a stay opens that
   stay's page. A changed stay or POI opens its own page again. A new stay opened from a gap of
@@ -323,8 +330,8 @@ points of interest (museum, other city, village, winery etc.), and by assigning 
   when it has one, else the photo of the viewer's theme (FR-74), else none (the default theme and the themes
   from coast on have no photo). The trip list shows the same image as a small strip per trip; the list's answer says
   per trip whether it has a photo of its own (`headerPhoto`), so no request per trip is needed to
-  know. Someone who may edit the trip chooses, replaces and removes its own header photo with the
-  chooser of FR-19, the search starting with the trip's name in the UI language; it is kept like
+  know. Someone who may edit the trip chooses, replaces and removes its own header photo in edit
+  mode (FR-80), with the chooser of FR-19, the search starting with the trip's name in the UI language; it is kept like
   an example photo (NFR-18: the same search, limits, offered ids per trip, download, picture
   store and backup), but in Pixabay's 1280 px size (at most 2 MB), one per trip, removed with
   the trip, and shown with the credit "Header photo:

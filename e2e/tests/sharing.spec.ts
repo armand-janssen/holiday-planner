@@ -1,7 +1,7 @@
 import { expect, type Page } from "@playwright/test";
 import en from "../../locales/en.json" with { type: "json" };
 import nl from "../../locales/nl.json" with { type: "json" };
-import { createTrip, createUser, expectNoSidewaysScroll, logIn, newUsername, openTab, test } from "../helpers.ts";
+import { createTrip, createUser, expectNoSidewaysScroll, logIn, newUsername, openEditMode, openTab, test } from "../helpers.ts";
 
 test.use({ locale: "en-GB" });
 
@@ -182,8 +182,7 @@ test("someone without an account signs up through a writer link, edits the trip,
       `Tester writer${en.sharing.permissions.writer}`,
     ]);
 
-    // Editing is offered; deleting the trip and managing links are not.
-    await expect(main(guest).getByRole("button", { name: en.trips.delete, exact: true })).toHaveCount(0);
+    // Editing is offered; deleting the trip (also in edit mode, below) and managing links are not.
     await expect(main(guest).getByRole("button", { name: en.sharing.createLink })).toHaveCount(0);
     await expect(main(guest).getByRole("combobox", { name: en.sharing.linkPermission })).toHaveCount(0);
     await openTab(guest, en.stays.title);
@@ -191,11 +190,11 @@ test("someone without an account signs up through a writer link, edits the trip,
     await openTab(guest, en.pois.title);
     await expect(main(guest).getByRole("link", { name: en.pois.addFirst })).toBeVisible();
     await expectNoSidewaysScroll(guest);
-    await main(guest).getByRole("button", { name: en.trips.edit }).click();
+    await openEditMode(guest);
+    await expect(main(guest).getByRole("button", { name: en.trips.delete, exact: true })).toHaveCount(0);
     await guest.getByLabel(en.trips.name).fill("Hernoemd door de schrijver");
     await guest.getByRole("button", { name: en.trips.save }).click();
     await expect(heading(guest)).toHaveText("Hernoemd door de schrijver");
-    await expect(main(guest).getByRole("button", { name: en.trips.delete, exact: true })).toHaveCount(0);
 
     // The writer adds a stay through the form, and it is saved.
     await openTab(guest, en.stays.title);

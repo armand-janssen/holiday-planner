@@ -12,7 +12,6 @@ import { TripForm } from "./trip-form.tsx";
 vi.mock("../navigate.ts", () => ({ loadPage: vi.fn() }));
 
 afterEach(() => {
-  window.history.replaceState(null, "", "/");
   clearTypedBeforeReady();
   cleanup();
   vi.unstubAllGlobals();
@@ -21,12 +20,14 @@ afterEach(() => {
 
 const summer: Trip = { id: "7", name: "Zomer", startDate: "2026-07-04", endDate: "2026-07-18", travelMode: "caravan", home: null };
 
+const onSaved = vi.fn();
+
 function open(trip?: Trip, answer: () => Promise<Response> = async () => Response.json(summer), messages = en) {
   const fetchMock = vi.fn<typeof fetch>(answer);
   vi.stubGlobal("fetch", fetchMock);
   render(
     <Provider>
-      <TripForm trip={trip} messages={messages.trips} errors={messages.errors} />
+      <TripForm trip={trip} onSaved={trip && onSaved} messages={messages.trips} errors={messages.errors} />
     </Provider>,
   );
   return fetchMock;
@@ -77,8 +78,7 @@ test("the travel modes are offered by their translated names, car first", () => 
   expect(screen.getAllByRole("option").map((option) => option.textContent)).toEqual(["Auto", "Caravan", "Camper"]);
 });
 
-test("an existing trip is shown as it is and saved as a change of that trip, which opens on the tab that was open", async () => {
-  window.history.replaceState(null, "", "/trips/7?tab=sharing");
+test("an existing trip is shown as it is and saved as a change of that trip, without loading a page", async () => {
   const fetchMock = open(summer);
   expect(["Name", "Start date", "End date", "Travel mode"].map((label) => field(label).value)).toEqual([
     "Zomer",
@@ -88,7 +88,8 @@ test("an existing trip is shown as it is and saved as a change of that trip, whi
   ]);
   fill("End date", "2026-07-25");
   fireEvent.click(screen.getByRole("button", { name: "Save" }));
-  await waitFor(() => expect(loadPage).toHaveBeenCalledWith("/trips/7?tab=sharing"));
+  await waitFor(() => expect(onSaved).toHaveBeenCalledTimes(1));
+  expect(loadPage).not.toHaveBeenCalled();
   expect(sent(fetchMock)).toMatchObject({
     url: "/api/trips/7",
     method: "PUT",
