@@ -101,7 +101,7 @@ test("home is shown by name, exactly as entered, with its own marker on the map"
   expect(link.textContent).toBe("");
   expect(link.querySelector("svg")).not.toBeNull();
   expect([link.getAttribute("href"), link.getAttribute("target"), link.getAttribute("rel")]).toEqual([
-    "https://www.google.com/maps/dir/?api=1&destination=52.36000,4.88520",
+    "https://www.google.com/maps/search/?api=1&query=52.36000,4.88520",
     "_blank",
     "noopener noreferrer",
   ]);

@@ -10,7 +10,7 @@ import { Provider } from "./provider.tsx";
 afterEach(cleanup);
 
 // The text shows in a theme whose row actions show their text (FR-74); the default theme shows the icon alone.
-test("the link leads to Google Maps with the place as destination, and opens in a new tab", () => {
+test("the link shows the place in Google Maps, and opens in a new tab", () => {
   render(
     <Provider theme="beach">
       <GoogleMapsLink place={{ name: "Sydney", lat: -33.8568, lon: 151.2153 }} messages={en.map} />
@@ -19,7 +19,7 @@ test("the link leads to Google Maps with the place as destination, and opens in 
   const link = screen.getByRole("link", { name: "Open in Google Maps: Sydney" });
   expect(link.textContent).toBe("Open in Google Maps");
   expect([link.getAttribute("href"), link.getAttribute("target"), link.getAttribute("rel")]).toEqual([
-    "https://www.google.com/maps/dir/?api=1&destination=-33.85680,151.21530",
+    "https://www.google.com/maps/search/?api=1&query=-33.85680,151.21530",
     "_blank",
     "noopener noreferrer",
   ]);
@@ -50,7 +50,7 @@ test("in the default theme the link is its icon alone, named after the place as 
   const link = screen.getByRole("link", { name: "Open in Google Maps: Sydney" });
   expect(link.textContent).toBe("");
   expect(link.querySelector("svg")).not.toBeNull();
-  expect(link.getAttribute("href")).toBe("https://www.google.com/maps/dir/?api=1&destination=-33.85680,151.21530");
+  expect(link.getAttribute("href")).toBe("https://www.google.com/maps/search/?api=1&query=-33.85680,151.21530");
 });
 
 // #116: next to the row's buttons the link has their frame, in both action label styles (FR-74): their
