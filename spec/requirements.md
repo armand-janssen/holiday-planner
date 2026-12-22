@@ -29,7 +29,7 @@ points of interest (museum, other city, village, winery etc.), and by assigning 
 - Reachability areas (isochrones) around a stay
 - Day planning: assign POIs to specific days
 - Show trip, stays, POIs and routes on a map
-- Send a location to Google Maps on the phone for navigation
+- Open a location in Google Maps (the app on a phone)
 - User accounts / multi-user, with invitation links
 - Multi-language UI (Dutch and English), light and dark mode, holiday themes
 
@@ -150,9 +150,9 @@ points of interest (museum, other city, village, winery etc.), and by assigning 
 - FR-32: Clicking a marker shows details (name, category, notes, travel times).
 - FR-33: The map can zoom to the full trip or to a single stay.
 - FR-34: OpenStreetMap attribution is always visible.
-- FR-35: Every place (home, stay, POI) has an "Open in Google Maps" action that opens
-  Google Maps (the app on a phone) with that place as destination, via the Google Maps
-  URL scheme `https://www.google.com/maps/dir/?api=1&destination=<lat>,<lon>` (no API key).
+- FR-35: Every place (home, stay, POI) has an "Open in Google Maps" action that shows
+  that place in Google Maps (the app on a phone), without a route to it, via the Google Maps
+  URL scheme `https://www.google.com/maps/search/?api=1&query=<lat>,<lon>` (no API key).
 
 ### 4.5 Overview
 - FR-40: A trip overview lists all legs with distance and duration and the total trip distance.
@@ -559,7 +559,7 @@ points of interest (museum, other city, village, winery etc.), and by assigning 
 | Routing      | OpenRouteService API (directions, matrix, isochrones)   |
 | Geocoding    | Photon (search + reverse)                               |
 | Place details | OpenStreetMap Nominatim (`lookup` with extra tags) and Wikidata (`wbgetentities`) |
-| Navigation hand-off | Google Maps URL (no API key)                     |
+| Open in Google Maps | Google Maps URL (no API key)                     |
 | Runtime      | Docker; `docker-compose.yml` (app) and `docker-compose.test.yml` (tests) |
 | Testing      | Vitest + React Testing Library (unit), Bruno (API regression), Playwright (end-to-end); run locally and on GitHub Actions on every push |
 

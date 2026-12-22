@@ -57,7 +57,7 @@ test("in the default theme the popup's link to Google Maps is its icon alone, st
   fireEvent.click(container.querySelector(".leaflet-marker-icon")!);
   const link = await screen.findByRole("link", { name: "Open in Google Maps: Thuis" });
   expect(link.textContent).toBe("");
-  expect(link.getAttribute("href")).toBe("https://www.google.com/maps/dir/?api=1&destination=52.09070,5.12140");
+  expect(link.getAttribute("href")).toBe("https://www.google.com/maps/search/?api=1&query=52.09070,5.12140");
 });
 
 test("every POI category has a marker icon of its own, unlike those of home, a place and the stay types", () => {
@@ -109,19 +109,19 @@ test.each(["javascript:alert(1)", "data:text/html,<script>alert(1)</script>", "/
 );
 
 test.each([
-  { destination: "52.09070,5.12140", marker: { kind: "home" as const, place: { name: "Thuis", lat: 52.0907, lon: 5.1214 } } },
-  { destination: "-33.85680,151.21530", marker: { kind: "camping" as const, place: { name: "De Berk", lat: -33.8568, lon: 151.2153 }, href: "/trips/7/stays/3" } },
+  { location: "52.09070,5.12140", marker: { kind: "home" as const, place: { name: "Thuis", lat: 52.0907, lon: 5.1214 } } },
+  { location: "-33.85680,151.21530", marker: { kind: "camping" as const, place: { name: "De Berk", lat: -33.8568, lon: 151.2153 }, href: "/trips/7/stays/3" } },
   {
-    destination: "52.36000,4.88520",
+    location: "52.36000,4.88520",
     marker: { kind: "poi-museum" as const, place: museum, href: "/trips/7/pois/3", details: { label: "Museum", notes: null, url: null } },
   },
-])("the popup of a $marker.kind marker has a link that opens Google Maps in a new tab with that place as destination", async ({ marker, destination }) => {
+])("the popup of a $marker.kind marker has a link that shows that place in Google Maps in a new tab", async ({ marker, location }) => {
   const container = show([marker]);
   fireEvent.click(container.querySelector(".leaflet-marker-icon")!);
   const link = await screen.findByRole("link", { name: `Open in Google Maps: ${marker.place.name}` });
   expect(link.textContent).toBe("Open in Google Maps");
   expect([link.getAttribute("href"), link.getAttribute("target"), link.getAttribute("rel")]).toEqual([
-    `https://www.google.com/maps/dir/?api=1&destination=${destination}`,
+    `https://www.google.com/maps/search/?api=1&query=${location}`,
     "_blank",
     "noopener noreferrer",
   ]);

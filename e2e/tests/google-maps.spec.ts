@@ -16,13 +16,13 @@ type Place = { name: string; lat: number; lon: number };
 const toGoogleMaps = (within: Locator, place: Place) =>
   within.getByRole("link", { name: en.map.openPlaceInGoogleMaps.replace("{name}", () => place.name), exact: true });
 
-/** The one link to Google Maps of this place in `within` shows the same icon as every other, without text in the default theme (FR-74), and opens Google Maps in a new tab with directions to this location. */
-async function expectDestination(within: Locator, place: Place, destination: string) {
+/** The one link to Google Maps of this place in `within` shows the same icon as every other, without text in the default theme (FR-74), and shows this location in Google Maps in a new tab. */
+async function expectLocation(within: Locator, place: Place, location: string) {
   const link = toGoogleMaps(within, place);
   await expect(link).toBeVisible();
   await expect(link).toHaveText("");
   await expect(link.locator("svg.lucide-navigation")).toBeVisible();
-  await expect(link).toHaveAttribute("href", `https://www.google.com/maps/dir/?api=1&destination=${destination}`);
+  await expect(link).toHaveAttribute("href", `https://www.google.com/maps/search/?api=1&query=${location}`);
   await expect(link).toHaveAttribute("target", "_blank");
   await expect(link).toHaveAttribute("rel", "noopener noreferrer");
 }
@@ -43,7 +43,7 @@ const unassigned = { name: "Phare de Brest", lat: 48.39, lon: -4.4861 };
 const assigned = { name: "Museum Zwolle", lat: 52.5168, lon: 6.083 };
 const to = { home: "50.85140,5.69100", stay: "53.21940,6.56650", unassigned: "48.39000,-4.48610", assigned: "52.51680,6.08300" };
 
-test("home, every stay and every POI have a link that opens Google Maps with that place as destination: in the lists, on their pages and in the marker details", async ({ page, request }, testInfo) => {
+test("home, every stay and every POI have a link that shows that place in Google Maps: in the lists, on their pages and in the marker details", async ({ page, request }, testInfo) => {
   const user = await createUser(request, testInfo, "maps");
   await logIn(page, user.username, user.password);
   await expect(page).toHaveURL("/");
@@ -61,19 +61,19 @@ test("home, every stay and every POI have a link that opens Google Maps with tha
 
   // The trip's page: home, the list of stays and the list of POIs without a stay.
   await page.goto(tripUrl);
-  await expectDestination(main(page).locator("section").filter({ has: page.getByRole("heading", { name: en.home.title, exact: true }) }), home, to.home);
+  await expectLocation(main(page).locator("section").filter({ has: page.getByRole("heading", { name: en.home.title, exact: true }) }), home, to.home);
   await openTab(page, en.stays.title);
   await expect(listed(page, en.stays.title)).toHaveCount(1);
-  await expectDestination(listed(page, en.stays.title), stay, to.stay);
+  await expectLocation(listed(page, en.stays.title), stay, to.stay);
   await openTab(page, en.pois.title);
   await expect(listed(page, en.pois.unassigned)).toHaveCount(1);
-  await expectDestination(listed(page, en.pois.unassigned), unassigned, to.unassigned);
+  await expectLocation(listed(page, en.pois.unassigned), unassigned, to.unassigned);
   await expectNoSidewaysScroll(page);
 
   // The marker details on the trip's map.
-  for (const [place, destination] of [[home, to.home], [stay, to.stay], [unassigned, to.unassigned], [assigned, to.assigned]] as const) {
+  for (const [place, location] of [[home, to.home], [stay, to.stay], [unassigned, to.unassigned], [assigned, to.assigned]] as const) {
     await openPopup(page, tripUrl, place.name);
-    await expectDestination(popup(page), place, destination);
+    await expectLocation(popup(page), place, location);
     await expectNoSidewaysScroll(page);
   }
 
@@ -82,20 +82,20 @@ test("home, every stay and every POI have a link that opens Google Maps with tha
   await page.goto(stayUrl);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(stay.name);
   await expect(listed(page, en.pois.title)).toHaveCount(1);
-  await expectDestination(listed(page, en.pois.title), assigned, to.assigned);
+  await expectLocation(listed(page, en.pois.title), assigned, to.assigned);
   // The stay's own link, next to the one of its POI.
-  await expectDestination(main(page), stay, to.stay);
+  await expectLocation(main(page), stay, to.stay);
   await expectNoSidewaysScroll(page);
   await openPopup(page, stayUrl, stay.name);
-  await expectDestination(popup(page), stay, to.stay);
+  await expectLocation(popup(page), stay, to.stay);
 
   // The POI's page: the POI itself, and its marker.
   const poiUrl = `${tripUrl}/pois/${unassignedId}`;
   await page.goto(poiUrl);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(unassigned.name);
-  await expectDestination(main(page), unassigned, to.unassigned);
+  await expectLocation(main(page), unassigned, to.unassigned);
   await expectNoSidewaysScroll(page);
   await openPopup(page, poiUrl, unassigned.name);
-  await expectDestination(popup(page), unassigned, to.unassigned);
+  await expectLocation(popup(page), unassigned, to.unassigned);
   await expectNoSidewaysScroll(page);
 });
