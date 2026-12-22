@@ -180,6 +180,12 @@ export async function createTrip(page: Page, name: string) {
   return `/trips/${(await created.json()).id}`;
 }
 
+/** Turns edit mode on on the trip's page: the form, and the buttons to delete the trip and to change its header photo and its home. */
+export async function openEditMode(page: Page) {
+  await page.getByRole("main").getByRole("button", { name: en.trips.edit, exact: true }).click();
+  await expect(page.getByRole("main").getByLabel(en.trips.startDate, { exact: true })).toBeVisible();
+}
+
 /**
  * Opens the tab with this name on the trip's page (#68): the timeline, the route, the stays, the
  * POIs or the sharing. Only the chosen tab's panel is shown; the others are hidden, so what is in them is not

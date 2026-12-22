@@ -1,6 +1,6 @@
 import { expect, type Page } from "@playwright/test";
 import en from "../../locales/en.json" with { type: "json" };
-import { admin, createTrip, createUser, expectNoSidewaysScroll, logIn, openTab, test } from "../helpers.ts";
+import { admin, createTrip, createUser, expectNoSidewaysScroll, logIn, openEditMode, openTab, test } from "../helpers.ts";
 
 test.use({ locale: "en-GB" });
 
@@ -39,13 +39,13 @@ test("an admin switches to all trips, opens another user's trip and renames it, 
     await entry.getByRole("link", { name, exact: true }).click();
     await expect(page).toHaveURL(tripUrl);
     await expect(heading(page)).toHaveText(name);
-    await expect(main(page).getByRole("button", { name: t.delete, exact: true })).toBeVisible();
     await openTab(page, en.stays.title);
     await expect(main(page).getByRole("link", { name: en.stays.addFirst })).toBeVisible();
     await openTab(page, en.sharing.title);
     await expect(main(page).getByRole("button", { name: en.sharing.createLink })).toBeVisible();
     await expectNoSidewaysScroll(page);
-    await main(page).getByRole("button", { name: t.edit }).click();
+    await openEditMode(page);
+    await expect(main(page).getByRole("button", { name: t.delete, exact: true })).toBeVisible();
     await page.getByLabel(t.name).fill(renamed);
     await page.getByRole("button", { name: t.save }).click();
     await expect(heading(page)).toHaveText(renamed);

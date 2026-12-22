@@ -12,6 +12,7 @@ import { HeaderImage } from "./header-image.tsx";
 import { creditBandPlacement, headerStrip, SectionCard } from "./layout.tsx";
 import { PhotoChooser } from "./photo-chooser.tsx";
 import { PhotoCredit, usePhotoChoice } from "./photo-choice.tsx";
+import { useTripEditing } from "./trip-editing.tsx";
 
 /** The opaque band the credit of a trip's own photo is on, over the photo: tokens whose contrast themes.test.ts checks. */
 export const creditBand = { bg: "bg", color: "fg.muted" } as const;
@@ -23,7 +24,7 @@ type Props = {
   state: ExamplePhotoState | undefined;
   /** The viewer's theme, whose photo shows when the trip has none of its own. */
   theme: Theme;
-  /** May edit the trip: may choose, replace and remove its header photo. */
+  /** May edit the trip: may choose, replace and remove its header photo, in edit mode (`TripEditing`). */
   canEdit: boolean;
   locale: Locale;
   messages: Pick<Messages, "headerPhoto" | "examplePhoto" | "errors">;
@@ -36,12 +37,13 @@ type Props = {
 /**
  * The top of the trip page (FR-82): the header photo as a low strip, the trip's own (with its credit
  * "Header photo: {photographer} / Pixabay") or else the viewer's theme's, or none for the default
- * theme; under it the trip's name and the rest of `children`, with, for someone who may edit, buttons
+ * theme; under it the trip's name and the rest of `children`, with, for someone who may edit, in edit mode buttons
  * to choose a photo from Pixabay (the search starting with the trip's name) and to remove it;
  * under them `strip`.
  */
 export function TripHeader({ tripId, tripName, state, theme, canEdit, locale, messages, children, strip }: Props) {
   const t = messages.headerPhoto;
+  const [editing] = useTripEditing();
   const path = `/api/trips/${encodeURIComponent(tripId)}/header-photo`;
   const { photo, version, chosen, remove, busy, failed } = usePhotoChoice(path, state?.photo ?? null, t.removeFailed, messages.errors);
   const image = headerImage(tripId, !!photo, theme);
@@ -61,7 +63,7 @@ export function TripHeader({ tripId, tripName, state, theme, canEdit, locale, me
       )}
       <Flex wrap="wrap" align="center" columnGap="4" rowGap="1">
         {children}
-        {canEdit && (
+        {canEdit && editing && (
           <Flex wrap="wrap" gap="2">
             {state?.available && (
               <PhotoChooser

@@ -1,6 +1,6 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 import en from "../../locales/en.json" with { type: "json" };
-import { createTrip, createUser, expectNoSidewaysScroll, logIn, test } from "../helpers.ts";
+import { createTrip, createUser, expectNoSidewaysScroll, logIn, openEditMode, test } from "../helpers.ts";
 
 test.use({ locale: "en-GB" });
 
@@ -42,8 +42,8 @@ for (const { theme, iconOnly } of [
         await expect(tooltip).toBeVisible();
         await page.mouse.move(0, 0);
         await expect(tooltip).toBeHidden();
-        // By keyboard: from the Delete next to it back to Edit, which shows its tooltip too.
-        await main(page).getByRole("button", { name: en.trips.delete, exact: true }).focus();
+        // By keyboard: from Set home, the next button on the page, back to Edit, which shows its tooltip too.
+        await main(page).getByRole("button", { name: en.home.set, exact: true }).focus();
         await page.keyboard.press("Shift+Tab");
         await expect(edit).toBeFocused();
         await expect(tooltip).toBeVisible();
@@ -58,7 +58,7 @@ for (const { theme, iconOnly } of [
 }
 
 // #116: the link to Google Maps next to a row's buttons has their frame (FR-74): with its icon alone the same square,
-// and with its text the same height, corners, border and fill. Home's row has it next to Change and Remove.
+// and with its text the same height, corners, border and fill. In edit mode home's row has it next to Change and Remove.
 for (const { theme, iconOnly } of [
   { theme: "default", iconOnly: true },
   { theme: "river", iconOnly: true },
@@ -77,6 +77,7 @@ for (const { theme, iconOnly } of [
     for (const colorScheme of ["light", "dark"] as const) {
       await page.emulateMedia({ colorScheme });
       await page.goto(tripUrl);
+      await openEditMode(page);
       const link = main(page).getByRole("link", { name: `${en.map.openInGoogleMaps}: Thuis`, exact: true });
       const change = main(page).getByRole("button", { name: en.home.change, exact: true });
       await expect(change).toBeEnabled();

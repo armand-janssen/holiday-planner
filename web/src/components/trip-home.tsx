@@ -2,9 +2,9 @@
 
 import { Flex, Text } from "@chakra-ui/react";
 import type { ApiError, Place, Poi, Stay, Trip } from "@holiday-planner/shared";
-import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { useEffect, useRef, useState, useTransition } from "react";
 import type { Locale, Messages } from "../messages.ts";
-import { loadPage } from "../navigate.ts";
 import { actionIcons } from "../icons.ts";
 import { ActionButton } from "./action-button.tsx";
 import { GoogleMapsLink } from "./google-maps-link.tsx";
@@ -13,10 +13,12 @@ import { EmptyState, SectionCard } from "./layout.tsx";
 import { PlaceMap, type PlaceMapProps } from "./place-map.tsx";
 import { PlacePicker } from "./place-picker.tsx";
 import { usePoiMarkers } from "./poi-markers.ts";
+import { useTripEditing } from "./trip-editing.tsx";
 
 /**
  * The trip's map, with home, the stays and the POIs on it, and its optional home location: set
- * or changed with the place picker, or removed. After a change the trip's page is loaded afresh.
+ * with the place picker, and in edit mode (`TripEditing`) changed or removed. After a change the
+ * page's data is fetched again, without loading the page: what is typed in the trip's form stays.
  * A POI is moved by dragging its marker. `lines` and `route` are drawn on the trip's map.
  * With `readOnly` (a reader) the map and home are only shown: nothing to change, no marker to drag.
  */
@@ -45,16 +47,37 @@ export function TripHome({
   readOnly?: boolean;
 }) {
   const t = messages.home;
+  const router = useRouter();
+  const [editing] = useTripEditing();
   const [picking, setPicking] = useState(false);
-  const [busy, setBusy] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [refreshing, startRefresh] = useTransition();
+  const busy = saving || refreshing;
   const [error, setError] = useState<string | null>(null);
   // The choices of a stay to show (counted) that the map has had: the map the picker's Cancel brings back must not show them again.
   const [chosenBefore, setChosenBefore] = useState(0);
   const { markers, moveFailed } = usePoiMarkers(trip.id, pois, messages, locale, !readOnly);
 
+  // Home's line takes the focus once the picker or the Remove button that had it is gone.
+  const line = useRef<HTMLDivElement>(null);
+  const toFocus = useRef(false);
+  useEffect(() => {
+    if (!toFocus.current || picking || busy) return;
+    toFocus.current = false;
+    // Unless the user is somewhere else on the page by now.
+    if (document.activeElement === document.body) line.current?.focus();
+  }, [picking, busy]);
+
+  function closePicker() {
+    toFocus.current = true;
+    setPicking(false);
+    setError(null);
+    setChosenBefore(selectedStay?.count ?? 0);
+  }
+
   /** Saves `home` as the trip's home, or removes home with null. */
   async function save(home: Place | null) {
-    setBusy(true);
+    setSaving(true);
     setError(null);
     let failure: ApiError = { code: "unknown" };
     try {
@@ -63,8 +86,14 @@ export function TripHome({
         headers: { "content-type": "application/json" },
         body: home ? JSON.stringify(home) : undefined,
       });
-      // Afresh at the address as it is: the tab that is open stays open.
-      if (response.ok) return loadPage(window.location.pathname + window.location.search);
+      if (response.ok) {
+        setSaving(false);
+        // The picker stays until the new home is there.
+        return startRefresh(() => {
+          router.refresh();
+          closePicker();
+        });
+      }
       failure = (await response.json()) as ApiError;
     } catch {
       // The web app or the API did not answer as expected: the general message.
@@ -74,7 +103,7 @@ export function TripHome({
         ? messages.places.invalidName
         : ((messages.errors as Record<string, string>)[failure.code] ?? messages.errors.unknown),
     );
-    setBusy(false);
+    setSaving(false);
   }
 
   return (
@@ -89,16 +118,12 @@ export function TripHome({
           busy={busy}
           error={error}
           onPick={save}
-          onCancel={() => {
-            setPicking(false);
-            setError(null);
-            setChosenBefore(selectedStay?.count ?? 0);
-          }}
+          onCancel={closePicker}
         />
       ) : (
         <>
           {/* Home on one line: its name, its link to Google Maps and what can be done with it. The title has home's icon. */}
-          <Flex wrap="wrap" align="center" columnGap="3" rowGap="1">
+          <Flex ref={line} tabIndex={-1} wrap="wrap" align="center" columnGap="3" rowGap="1">
             {trip.home ? (
               <Text overflowWrap="anywhere" minW="0">
                 {trip.home.name}
@@ -109,7 +134,7 @@ export function TripHome({
               </EmptyState>
             )}
             {trip.home && <GoogleMapsLink place={trip.home} messages={messages.map} />}
-            {!readOnly && (
+            {!readOnly && (editing || !trip.home) && (
               <Flex wrap="wrap" gap="2">
                 <ActionButton
                   // Change is a row action; Set home, the only action without a home, always shows its text.

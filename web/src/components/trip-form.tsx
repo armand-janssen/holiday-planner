@@ -11,20 +11,22 @@ import { FormRow, FormStack } from "./layout.tsx";
 
 /**
  * A new trip, or with `trip` a change of that one. A value the API refuses shows its message at
- * that field. A chosen start date moves an empty or earlier end date to it. After saving, the
- * trip's page is loaded afresh.
+ * that field. A chosen start date moves an empty or earlier end date to it. After saving,
+ * `onSaved` is called, or without it (a new trip) the trip's page is loaded.
  */
 export function TripForm({
   trip,
   messages,
   errors,
   onCancel,
+  onSaved,
 }: {
   trip?: Trip;
   messages: Messages["trips"];
   errors: Messages["errors"];
   /** Adds a cancel button that calls this. */
   onCancel?: () => void;
+  onSaved?: () => void;
 }) {
   const [error, setError] = useState<ApiError | null>(null);
   const [busy, setBusy] = useState(false);
@@ -44,8 +46,7 @@ export function TripForm({
         body,
       });
       const answer = (await response.json()) as Trip | ApiError;
-      // A changed trip afresh at the address as it is, so the tab that is open stays open.
-      if (response.ok) return loadPage(trip ? window.location.pathname + window.location.search : `/trips/${(answer as Trip).id}`);
+      if (response.ok) return onSaved ? onSaved() : loadPage(`/trips/${(answer as Trip).id}`);
       failure = answer as ApiError;
     } catch {
       // The web app or the API did not answer as expected: the general message.

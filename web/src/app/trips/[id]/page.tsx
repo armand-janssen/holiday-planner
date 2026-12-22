@@ -2,6 +2,7 @@ import { tripAccess, type ExamplePhotoState, type Invite, type ListedStay, type 
 import { Chip, PageStack, PageTitle } from "../../../components/layout.tsx";
 import { Refused, type RefusedError } from "../../../components/refused.tsx";
 import { TripActions } from "../../../components/trip-actions.tsx";
+import { TripEditing } from "../../../components/trip-editing.tsx";
 import { TripHeader } from "../../../components/trip-header.tsx";
 import { TripLegs } from "../../../components/trip-legs.tsx";
 import { TripPois } from "../../../components/trip-pois.tsx";
@@ -67,55 +68,58 @@ export default async function TripPage({ params }: { params: Promise<{ id: strin
     <PageStack data-fill-screen="" flex={{ lg: "1" }} minH={{ lg: "0" }}>
       {/* A stay chosen on the strip in the header is shown by the timeline and the map. */}
       <TripSelection>
-        <TripHeader
-          tripId={trip.id}
-          tripName={trip.name}
-          state={"data" in headerAnswer ? headerAnswer.data : undefined}
-          theme={chosenTheme(user === "unavailable" ? null : user?.theme)}
-          canEdit={!readOnly}
-          locale={locale}
-          messages={{ headerPhoto: messages.headerPhoto, examplePhoto: messages.examplePhoto, errors: messages.errors }}
-          strip={<TripPageStrip trip={trip} stays={stays} locale={locale} messages={{ timeline: messages.timeline }} />}
-        >
-          <PageTitle>{trip.name}</PageTitle>
-          <Chip>
-            {formatDate(new Date(trip.startDate), locale)} – {formatDate(new Date(trip.endDate), locale)}
-          </Chip>
-          <Chip icon={travelModeIcons[trip.travelMode]}>
-            {t.travelMode}: {t.travelModes[trip.travelMode]}
-          </Chip>
-          {!readOnly && <TripActions trip={trip} canDelete={tripAccess(trip.role, "delete") === "allowed"} messages={t} errors={messages.errors} />}
-        </TripHeader>
-        {/* The legs are fetched by the browser: a route that is not cached yet can take seconds, and the page does not wait for it.
-            The timeline and the route tabs are made with them, the others by the page. */}
-        <TripLegs
-          trip={trip}
-          stays={stays}
-          pois={pois}
-          tileUrl={tileUrl()}
-          locale={locale}
-          readOnly={readOnly}
-          // Only the texts the map and the picker show go to the browser.
-          messages={{
-            home: messages.home,
-            legs: messages.legs,
-            route: messages.route,
-            timeline: messages.timeline,
-            stays: messages.stays,
-            days: messages.days,
-            pois: messages.pois,
-            travelTimes: messages.travelTimes,
-            places: messages.places,
-            map: messages.map,
-            errors: messages.errors,
-          }}
-          tabs={[
-            { value: "stays", label: messages.stays.title, content: staysTab },
-            { value: "pois", label: messages.pois.title, content: poisTab },
-            { value: "sharing", label: messages.sharing.title, content: sharingTab },
-          ]}
-          tabsLabel={t.tabs}
-        />
+        {/* The Edit button in the header also shows what can be done with the photo and with home. */}
+        <TripEditing>
+          <TripHeader
+            tripId={trip.id}
+            tripName={trip.name}
+            state={"data" in headerAnswer ? headerAnswer.data : undefined}
+            theme={chosenTheme(user === "unavailable" ? null : user?.theme)}
+            canEdit={!readOnly}
+            locale={locale}
+            messages={{ headerPhoto: messages.headerPhoto, examplePhoto: messages.examplePhoto, errors: messages.errors }}
+            strip={<TripPageStrip trip={trip} stays={stays} locale={locale} messages={{ timeline: messages.timeline }} />}
+          >
+            <PageTitle>{trip.name}</PageTitle>
+            <Chip>
+              {formatDate(new Date(trip.startDate), locale)} – {formatDate(new Date(trip.endDate), locale)}
+            </Chip>
+            <Chip icon={travelModeIcons[trip.travelMode]}>
+              {t.travelMode}: {t.travelModes[trip.travelMode]}
+            </Chip>
+            {!readOnly && <TripActions trip={trip} canDelete={tripAccess(trip.role, "delete") === "allowed"} messages={t} errors={messages.errors} />}
+          </TripHeader>
+          {/* The legs are fetched by the browser: a route that is not cached yet can take seconds, and the page does not wait for it.
+              The timeline and the route tabs are made with them, the others by the page. */}
+          <TripLegs
+            trip={trip}
+            stays={stays}
+            pois={pois}
+            tileUrl={tileUrl()}
+            locale={locale}
+            readOnly={readOnly}
+            // Only the texts the map and the picker show go to the browser.
+            messages={{
+              home: messages.home,
+              legs: messages.legs,
+              route: messages.route,
+              timeline: messages.timeline,
+              stays: messages.stays,
+              days: messages.days,
+              pois: messages.pois,
+              travelTimes: messages.travelTimes,
+              places: messages.places,
+              map: messages.map,
+              errors: messages.errors,
+            }}
+            tabs={[
+              { value: "stays", label: messages.stays.title, content: staysTab },
+              { value: "pois", label: messages.pois.title, content: poisTab },
+              { value: "sharing", label: messages.sharing.title, content: sharingTab },
+            ]}
+            tabsLabel={t.tabs}
+          />
+        </TripEditing>
       </TripSelection>
     </PageStack>
   );

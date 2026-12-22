@@ -1,31 +1,31 @@
 "use client";
 
-import { Box, Flex } from "@chakra-ui/react";
+import { Box } from "@chakra-ui/react";
 import type { Trip } from "@holiday-planner/shared";
-import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { startTransition, useState } from "react";
 import type { Messages } from "../messages.ts";
 import { loadPage } from "../navigate.ts";
 import { actionIcons } from "../icons.ts";
 import { ActionButton } from "./action-button.tsx";
 import { Button } from "./button.tsx";
 import { ConfirmBox } from "./layout.tsx";
+import { useTripEditing } from "./trip-editing.tsx";
 import { TripForm } from "./trip-form.tsx";
 
 type Texts = { messages: Messages["trips"]; errors: Messages["errors"] };
 
 /**
- * What can be done with a trip on its page: edit it, and with `canDelete` (not a writer) delete it
- * after a confirmation that names it.
+ * What can be done with a trip on its page: edit it, which turns the page's edit mode on
+ * (`TripEditing`), and there, with `canDelete` (not a writer), delete it after a confirmation that names it.
  */
 export function TripActions({ trip, canDelete, ...texts }: { trip: Trip; canDelete: boolean } & Texts) {
   const { messages, errors } = texts;
-  const [doing, setDoing] = useState<"edit" | "delete" | null>(null);
+  const router = useRouter();
+  const [editing, setEditing] = useTripEditing();
+  const [deleting, setDeleting] = useState(false);
   const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState(false);
-  const stop = () => {
-    setDoing(null);
-    setFailed(false);
-  };
 
   async function remove() {
     setBusy(true);
@@ -43,41 +43,59 @@ export function TripActions({ trip, canDelete, ...texts }: { trip: Trip; canDele
     setBusy(false);
   }
 
-  // A form or a question takes a line of its own in the trip's header.
-  if (doing === "edit") {
+  if (!editing) {
     return (
-      <Box w="full">
-        <TripForm trip={trip} onCancel={stop} {...texts} />
-      </Box>
-    );
-  }
-  if (doing === "delete") {
-    return (
-      <ConfirmBox
-        w="full"
-        // A function, so a name like "$&" is not read as a pattern.
-        question={messages.deleteConfirm.replace("{name}", () => trip.name)}
-        error={failed && errors.unknown}
-      >
-        <ActionButton icon={actionIcons.delete} colorPalette="red" loading={busy} onClick={remove}>
-          {messages.deleteConfirmed}
-        </ActionButton>
-        <Button variant="outline" disabled={busy} onClick={stop}>
-          {messages.cancel}
-        </Button>
-      </ConfirmBox>
-    );
-  }
-  return (
-    <Flex wrap="wrap" gap="2">
-      <ActionButton row icon={actionIcons.edit} variant="outline" onClick={() => setDoing("edit")}>
+      <ActionButton row icon={actionIcons.edit} variant="outline" onClick={() => setEditing(true)}>
         {messages.edit}
       </ActionButton>
-      {canDelete && (
-        <ActionButton row icon={actionIcons.delete} variant="outline" colorPalette="red" onClick={() => setDoing("delete")}>
-          {messages.delete}
-        </ActionButton>
+    );
+  }
+  // The form and the question take a line of their own in the trip's header.
+  return (
+    <>
+      {/* Hidden while the question is asked, not gone: what was typed is still there after Cancel. */}
+      <Box w="full" hidden={deleting}>
+        <TripForm
+          trip={trip}
+          onCancel={() => setEditing(false)}
+          // The page's data again, not the page: a home being picked stays open. The form goes when the data is there.
+          onSaved={() =>
+            startTransition(() => {
+              router.refresh();
+              setEditing(false);
+            })
+          }
+          {...texts}
+        />
+      </Box>
+      {deleting ? (
+        <ConfirmBox
+          w="full"
+          // A function, so a name like "$&" is not read as a pattern.
+          question={messages.deleteConfirm.replace("{name}", () => trip.name)}
+          error={failed && errors.unknown}
+        >
+          <ActionButton icon={actionIcons.delete} colorPalette="red" loading={busy} onClick={remove}>
+            {messages.deleteConfirmed}
+          </ActionButton>
+          <Button
+            variant="outline"
+            disabled={busy}
+            onClick={() => {
+              setDeleting(false);
+              setFailed(false);
+            }}
+          >
+            {messages.cancel}
+          </Button>
+        </ConfirmBox>
+      ) : (
+        canDelete && (
+          <ActionButton row icon={actionIcons.delete} variant="outline" colorPalette="red" onClick={() => setDeleting(true)}>
+            {messages.delete}
+          </ActionButton>
+        )
       )}
-    </Flex>
+    </>
   );
 }

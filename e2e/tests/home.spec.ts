@@ -1,6 +1,6 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 import en from "../../locales/en.json" with { type: "json" };
-import { createTrip, createUser, expectNoSidewaysScroll, logIn as logInAs, test } from "../helpers.ts";
+import { createTrip, createUser, expectNoSidewaysScroll, logIn as logInAs, openEditMode, openTab, test } from "../helpers.ts";
 
 test.use({ locale: "en-GB" });
 
@@ -14,6 +14,8 @@ test.beforeEach(async ({ request }, testInfo) => {
 });
 
 const main = (page: Page) => page.getByRole("main");
+/** The card of home and the map. In edit mode the trip's form is on the page too, with a Name, a Save and a Cancel of its own. */
+const card = (page: Page) => main(page).getByRole("region", { name: en.home.title, exact: true });
 const map = (page: Page) => main(page).getByRole("region", { name: en.map.label });
 /** The marker of the place with this name. Leaflet makes a marker a button that is named by its title. */
 const marker = (page: Page, name: string) => map(page).getByRole("button", { name, exact: true });
@@ -22,15 +24,15 @@ async function expectMarker(page: Page, name: string) {
   await map(page).scrollIntoViewIfNeeded();
   await expect(marker(page, name)).toBeInViewport();
 }
-/** The trip's page as it is after a save: loaded afresh, with home as given. */
+/** The trip's page as it is after a save: the picker gone, with home as given. */
 async function expectHome(page: Page, name: string) {
-  await expect(button(page, en.home.change)).toBeVisible();
-  await expect(main(page).getByText(name, { exact: true })).toBeVisible();
+  await expect(coordinates(page)).toHaveCount(0);
+  await expect(card(page).getByText(name, { exact: true })).toBeVisible();
   await expectMarker(page, name);
 }
-const button = (page: Page, name: string) => main(page).getByRole("button", { name, exact: true });
-const coordinates = (page: Page) => page.getByLabel(en.places.coordinates, { exact: true });
-const placeName = (page: Page) => page.getByLabel(en.places.name, { exact: true });
+const button = (page: Page, name: string) => card(page).getByRole("button", { name, exact: true });
+const coordinates = (page: Page) => card(page).getByLabel(en.places.coordinates, { exact: true });
+const placeName = (page: Page) => card(page).getByLabel(en.places.name, { exact: true });
 
 /** Logs in and opens a new trip. Answers once the map shows tiles, which is when it takes clicks. */
 async function openTrip(page: Page, home?: { name: string; lat: number; lon: number }) {
@@ -98,6 +100,7 @@ test("a trip starts without home; a click on the map sets it, named by its coord
   // It was saved, not only shown.
   await page.reload();
   await expectHome(page, name);
+  await openEditMode(page);
   await button(page, en.home.change).click();
   await expect(coordinates(page)).toHaveValue(name);
   await expect(placeName(page)).toHaveValue(name);
@@ -144,6 +147,7 @@ test("pasted coordinates set home; coordinates that cannot be read are refused, 
   await page.reload();
   await expectHome(page, name);
   // The stored place, read back through the picker: the coordinates that were pasted.
+  await openEditMode(page);
   await button(page, en.home.change).click();
   await expect(coordinates(page)).toHaveValue("52.36000, 4.88520");
   await expect(placeName(page)).toHaveValue(name);
@@ -193,6 +197,7 @@ test("searching by name finds places; choosing one sets home with its name and l
   await expectHome(page, "Museumsinsel");
   await page.reload();
   await expectHome(page, "Museumsinsel");
+  await openEditMode(page);
   await button(page, en.home.change).click();
   await expect(coordinates(page)).toHaveValue("52.51690, 13.40190");
   await expect(placeName(page)).toHaveValue("Museumsinsel");
@@ -203,6 +208,7 @@ test("searching by name finds places; choosing one sets home with its name and l
  * the middle of the map, where the marker of home is.
  */
 async function clickInAmsterdam(page: Page) {
+  await openEditMode(page);
   await button(page, en.home.change).click();
   await expectMapReady(page);
   await expect(placeName(page)).toHaveValue("Oud adres");
@@ -271,6 +277,7 @@ test("home is changed to another place, and removed again", async ({ page }) => 
   await expectHome(page, "Thuis");
 
   // Changing starts from the home there is; cancelling leaves it.
+  await openEditMode(page);
   await button(page, en.home.change).click();
   await expect(coordinates(page)).toHaveValue("52.36000, 4.88520");
   await expect(placeName(page)).toHaveValue("Thuis");
@@ -290,6 +297,7 @@ test("home is changed to another place, and removed again", async ({ page }) => 
   await button(page, en.places.save).click();
   await expectHome(page, "Sydney");
   await page.reload();
+  await openEditMode(page);
   await button(page, en.home.change).click();
   await expect(coordinates(page)).toHaveValue("-33.85680, 151.21540");
   await expect(placeName(page)).toHaveValue("Sydney");
@@ -307,6 +315,63 @@ test("home is changed to another place, and removed again", async ({ page }) => 
   await expect(main(page).getByText(en.home.none, { exact: true })).toBeVisible();
   await expectMapReady(page);
   await expect(map(page).locator(".leaflet-marker-icon")).toHaveCount(0);
+});
+
+test("home is changed and removed in edit mode only, without losing what is typed in the trip's form, and the other way round", async ({ page }) => {
+  await openTrip(page, { name: "Thuis", lat: 52.36, lon: 4.8852 });
+  const stay = { type: "camping", place: { name: "De Berk", lat: 52.08, lon: 4.3 }, arrivalDate: "2026-07-05", departureDate: "2026-07-08" };
+  expect((await page.request.post(`/api${new URL(page.url()).pathname}/stays`, { data: stay })).status()).toBe(201);
+  await page.reload();
+  await openTab(page, en.route.title);
+  const legs = main(page).getByRole("list", { name: en.legs.title }).getByRole("listitem");
+  await expect(legs.first()).toContainText("Thuis → De Berk");
+  const tripName = main(page).getByRole("textbox", { name: en.trips.name, exact: true }).first();
+  const heading = page.getByRole("heading", { level: 1 });
+
+  // Outside edit mode home is only shown, with its link to Google Maps.
+  await expect(card(page).getByRole("link", { name: `${en.map.openInGoogleMaps}: Thuis` })).toBeVisible();
+  for (const name of [en.home.change, en.home.remove, en.home.set]) await expect(button(page, name)).toHaveCount(0);
+
+  // Enter in the picker saves home and not the trip: the name typed in the trip's form is still there.
+  await openEditMode(page);
+  await tripName.fill("Herfst");
+  await button(page, en.home.change).click();
+  await placeName(page).fill("Nieuw thuis");
+  await expectNoSidewaysScroll(page);
+  await placeName(page).press("Enter");
+  await expectHome(page, "Nieuw thuis");
+  await expect(tripName).toHaveValue("Herfst");
+  await expect(heading).toHaveText("Zomer");
+  // The rest of the page has the new home, and the focus is at home's line.
+  await expect(legs.first()).toContainText("Nieuw thuis → De Berk");
+  await expect(card(page).locator(":focus")).toContainText("Nieuw thuis");
+  await expectNoSidewaysScroll(page);
+
+  // Enter in the trip's form saves the trip and not home: the place being picked is still there.
+  await button(page, en.home.change).click();
+  await placeName(page).fill("Nog niet bewaard");
+  await tripName.press("Enter");
+  await expect(heading).toHaveText("Herfst");
+  await expect(main(page).getByRole("button", { name: en.trips.edit, exact: true })).toBeVisible();
+  await expect(placeName(page)).toHaveValue("Nog niet bewaard");
+  await button(page, en.places.cancel).click();
+  await expectHome(page, "Nieuw thuis");
+  await expect(button(page, en.home.change)).toHaveCount(0);
+
+  // Removed in edit mode: the page follows, and the form keeps its text again.
+  await openEditMode(page);
+  await tripName.fill("Winter");
+  await button(page, en.home.remove).click();
+  await expect(button(page, en.home.set)).toBeVisible();
+  await expect(tripName).toHaveValue("Winter");
+  await expect(main(page).getByText("Nieuw thuis")).toHaveCount(0);
+  await expect(map(page).locator(".leaflet-marker-icon")).toHaveCount(1);
+
+  // The tab stayed open, and all of it was saved, except what was only typed.
+  await page.reload();
+  await expect(page).toHaveURL(/\?tab=route$/);
+  await expect(heading).toHaveText("Herfst");
+  await expect(card(page).getByText(en.home.none, { exact: true })).toBeVisible();
 });
 
 const shownTiles = (page: Page) =>

@@ -3,14 +3,12 @@ import type { Poi, Stay, Trip } from "@holiday-planner/shared";
 import { afterEach, expect, test, vi } from "vitest";
 import en from "../../../locales/en.json";
 import nl from "../../../locales/nl.json";
-import { loadPage } from "../navigate.ts";
 import type { PlaceMap } from "./place-map.tsx";
 import { Provider } from "./provider.tsx";
+import { TripEditing, useTripEditing } from "./trip-editing.tsx";
 import { TripHome } from "./trip-home.tsx";
 
-// The browser's own navigation does not exist in the test environment.
-vi.mock("../navigate.ts", () => ({ loadPage: vi.fn() }));
-// The app's router does not exist in the test environment either. Moving a POI asks it for the page's data again.
+// The app's router does not exist in the test environment. Moving a POI and changing home ask it for the page's data again.
 const refresh = vi.hoisted(() => vi.fn());
 vi.mock("next/navigation", async (original) => ({ ...(await original<typeof import("next/navigation")>()), useRouter: () => ({ refresh }) }));
 // The real map needs a browser that draws. This one shows its markers and its tile address as text,
@@ -37,7 +35,6 @@ vi.mock("./place-map.tsx", () => ({
 const moved = vi.fn<(saved: boolean) => void>();
 
 afterEach(() => {
-  window.history.replaceState(null, "", "/");
   cleanup();
   vi.unstubAllGlobals();
   vi.clearAllMocks();
@@ -46,12 +43,25 @@ afterEach(() => {
 const summer: Trip = { id: "7", name: "Zomer", startDate: "2026-07-04", endDate: "2026-07-18", travelMode: "car", home: null };
 const home = { name: `<b>Thuis & "zo"</b>`, lat: 52.36, lon: 4.8852 };
 
+/** Stands in for the trip's Edit button: turns edit mode on and off. */
+function EditMode() {
+  const [editing, setEditing] = useTripEditing();
+  return (
+    <button type="button" onClick={() => setEditing(!editing)}>
+      edit mode
+    </button>
+  );
+}
+
 function open(trip: Trip, answer: () => Promise<Response> = async () => Response.json(trip), messages = en, stays: Stay[] = [], pois: Poi[] = []) {
   const fetchMock = vi.fn<typeof fetch>(answer);
   vi.stubGlobal("fetch", fetchMock);
   render(
     <Provider>
-      <TripHome trip={trip} stays={stays} pois={pois} tileUrl="http://tiles.test/{z}/{x}/{y}.png" messages={messages} locale="en" />
+      <TripEditing>
+        <TripHome trip={trip} stays={stays} pois={pois} tileUrl="http://tiles.test/{z}/{x}/{y}.png" messages={messages} locale="en" />
+        <EditMode />
+      </TripEditing>
     </Provider>,
   );
   return fetchMock;
@@ -114,6 +124,7 @@ test("the trip's stays are on the map next to home, each with the marker of its 
   ]);
   expect(wholeTrip()).toBe("offered");
   // While home is being picked the map shows that place only.
+  click("edit mode");
   click("Change home");
   expect(markers()).toEqual([`place marker “${home.name}” at 52.36, 4.8852`]);
 });
@@ -130,14 +141,17 @@ test("the same place twice in a trip, on the way out and on the way back, is two
   ]);
 });
 
-test("setting home saves the picked place on the trip and loads the trip afresh, on the tab that was open", async () => {
-  window.history.replaceState(null, "", "/trips/7?tab=pois");
+test("setting home saves the picked place on the trip and fetches the page's data again, without edit mode", async () => {
   const fetchMock = open(summer);
   click("Set home");
   fill("Coordinates", "52.3600, 4.8852");
   fill("Name", "Thuis");
   click("Save");
-  await waitFor(() => expect(loadPage).toHaveBeenCalledWith("/trips/7?tab=pois"));
+  // The picker makes way for the map, and the focus is not lost with it.
+  await waitFor(() => expect(screen.queryByLabelText("Coordinates")).toBeNull());
+  await waitFor(() => expect(document.activeElement?.contains(screen.getByRole("button", { name: "Set home" }))).toBe(true));
+  expect(document.activeElement).not.toBe(document.body);
+  expect(refresh).toHaveBeenCalledTimes(1);
   const [url, init] = fetchMock.mock.calls[0];
   expect(url).toBe("/api/trips/7/home");
   expect(init?.method).toBe("PUT");
@@ -145,8 +159,32 @@ test("setting home saves the picked place on the trip and loads the trip afresh,
   expect(JSON.parse(init?.body as string)).toEqual({ name: "Thuis", lat: 52.36, lon: 4.8852 });
 });
 
+test("changing and removing home are offered in edit mode only; its link to Google Maps always", () => {
+  open({ ...summer, home });
+  const offered = () => ["Change home", "Remove home"].map((name) => !!screen.queryByRole("button", { name }));
+  expect(offered()).toEqual([false, false]);
+  expect(screen.getByRole("link", { name: `Open in Google Maps: ${home.name}` })).toBeTruthy();
+  click("edit mode");
+  expect(offered()).toEqual([true, true]);
+  expect(screen.getByRole("link", { name: `Open in Google Maps: ${home.name}` })).toBeTruthy();
+  click("edit mode");
+  expect(offered()).toEqual([false, false]);
+});
+
+test("a place being picked is not lost when edit mode is left: the picker has its own Save and Cancel", () => {
+  open({ ...summer, home });
+  click("edit mode");
+  click("Change home");
+  fill("Name", "Nieuw thuis");
+  click("edit mode");
+  expect((screen.getByLabelText("Name") as HTMLInputElement).value).toBe("Nieuw thuis");
+  click("Cancel");
+  expect(screen.queryByRole("button", { name: "Change home" })).toBeNull();
+});
+
 test("changing home starts from the home there is, and cancelling changes nothing", () => {
   const fetchMock = open({ ...summer, home }, undefined, nl);
+  click("edit mode");
   click("Thuis wijzigen");
   expect((screen.getByLabelText("Naam") as HTMLInputElement).value).toBe(home.name);
   expect((screen.getByLabelText("Coördinaten") as HTMLInputElement).value).toBe("52.36000, 4.88520");
@@ -160,11 +198,11 @@ test("changing home starts from the home there is, and cancelling changes nothin
   expect(fetchMock).not.toHaveBeenCalled();
 });
 
-test("removing home deletes it from the trip and loads the trip afresh, on the tab that was open", async () => {
-  window.history.replaceState(null, "", "/trips/7?tab=stays");
+test("removing home deletes it from the trip and fetches the page's data again", async () => {
   const fetchMock = open({ ...summer, home }, async () => new Response(null, { status: 204 }));
+  click("edit mode");
   click("Remove home");
-  await waitFor(() => expect(loadPage).toHaveBeenCalledWith("/trips/7?tab=stays"));
+  await waitFor(() => expect(refresh).toHaveBeenCalledTimes(1));
   const [url, init] = fetchMock.mock.calls[0];
   expect(url).toBe("/api/trips/7/home");
   expect(init?.method).toBe("DELETE");
@@ -183,21 +221,23 @@ test.each([
   click("Save");
   expect((await screen.findByRole("alert")).textContent).toBe(message);
   expect((screen.getByLabelText("Coordinates") as HTMLInputElement).value).toBe("52.36 4.8852");
-  expect(loadPage).not.toHaveBeenCalled();
+  expect(refresh).not.toHaveBeenCalled();
 });
 
 test("a removal that fails says so and keeps home on the page", async () => {
   open({ ...summer, home }, async () => {
     throw new TypeError("network down");
   });
+  click("edit mode");
   click("Remove home");
   expect((await screen.findByRole("alert")).textContent).toBe("Something went wrong. Try again.");
   expect(markers()).toEqual([`home marker “${home.name}” at 52.36, 4.8852`]);
-  expect(loadPage).not.toHaveBeenCalled();
+  expect(refresh).not.toHaveBeenCalled();
 });
 
 test("the message of a removal that failed is gone when the picker opens", async () => {
   open({ ...summer, home }, async () => Response.json({ code: "internal_error" }, { status: 500 }));
+  click("edit mode");
   click("Remove home");
   expect((await screen.findByRole("alert")).textContent).toBe("Something went wrong. Try again.");
   click("Change home");
@@ -257,7 +297,6 @@ test("a dragged POI is saved at the spot it was dropped at, with everything else
     dayOrder: null,
   });
   expect(screen.queryByRole("alert")).toBeNull();
-  expect(loadPage).not.toHaveBeenCalled();
 });
 
 test.each([
@@ -329,11 +368,15 @@ test("a stay chosen to show on the map is chosen on it; after the picker is canc
   const berk: Stay = { id: "3", type: "camping", place: { name: "De Berk", lat: 52.36, lon: 4.8852, osm: null }, arrivalDate: "2026-07-05", departureDate: "2026-07-08" };
   const page = (count: number) => (
     <Provider>
-      <TripHome trip={{ ...summer, home }} stays={[berk]} pois={[]} tileUrl="http://tiles.test/{z}/{x}/{y}.png" messages={en} locale="en" selectedStay={{ id: "3", count }} />
+      <TripEditing>
+        <TripHome trip={{ ...summer, home }} stays={[berk]} pois={[]} tileUrl="http://tiles.test/{z}/{x}/{y}.png" messages={en} locale="en" selectedStay={{ id: "3", count }} />
+        <EditMode />
+      </TripEditing>
     </Provider>
   );
   const { rerender } = render(page(1));
   expect(markers()[1]).toBe("camping marker “De Berk” at 52.36, 4.8852 to /trips/7/stays/3 chosen 1");
+  click("edit mode");
   // Cancelled: the map is made anew, and must not show the old choice once more.
   click("Change home");
   click("Cancel");

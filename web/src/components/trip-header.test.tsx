@@ -8,6 +8,7 @@ import type { Theme } from "../chosen-theme.ts";
 import { looks } from "../themes.ts";
 import { HeaderImage, loadingFill } from "./header-image.tsx";
 import { Provider } from "./provider.tsx";
+import { TripEditing, useTripEditing } from "./trip-editing.tsx";
 import { TripHeader } from "./trip-header.tsx";
 
 afterEach(() => {
@@ -32,6 +33,17 @@ function api() {
   return fetchMock;
 }
 
+/** Stands in for the trip's Edit button: turns edit mode on and off. */
+function EditMode() {
+  const [editing, setEditing] = useTripEditing();
+  return (
+    <button type="button" onClick={() => setEditing(!editing)}>
+      edit mode
+    </button>
+  );
+}
+const editMode = () => fireEvent.click(screen.getByRole("button", { name: "edit mode" }));
+
 type Options = { state?: ExamplePhotoState; theme?: Theme; canEdit?: boolean; messages?: typeof en; locale?: "en" | "nl" };
 /** The header of trip 7; `state` left out is an answer without a photo, undefined no answer. */
 function show(options: Options = {}) {
@@ -39,12 +51,17 @@ function show(options: Options = {}) {
   const state = "state" in options ? options.state : { available: true, photo: null };
   render(
     <Provider>
-      <TripHeader tripId="7" tripName="Zomer in Zeeland" state={state} theme={theme} canEdit={canEdit} locale={locale} messages={messages}>
-        <h1>Zomer in Zeeland</h1>
-      </TripHeader>
+      <TripEditing>
+        <TripHeader tripId="7" tripName="Zomer in Zeeland" state={state} theme={theme} canEdit={canEdit} locale={locale} messages={messages}>
+          <h1>Zomer in Zeeland</h1>
+        </TripHeader>
+        <EditMode />
+      </TripEditing>
     </Provider>,
   );
 }
+/** The names of the header's own buttons. */
+const photoButtons = () => within(document.querySelector("section")!).queryAllByRole("button").map((button) => button.getAttribute("aria-label") ?? button.textContent);
 const image = () => document.querySelector("img")?.getAttribute("src") ?? null;
 
 test.each(["beach", "forest", "mountains", "sunset", "camping", "river", "desert", "default"] as const)(
@@ -74,15 +91,32 @@ test("a reader sees the trip's own photo with its credit and a link to its page 
   expect(image()).toBe(`${path}/file`);
   expect(document.body.textContent).toContain("Header photo: Anna de Vries / Pixabay");
   expect(screen.getByRole("link", { name: "Pixabay" }).getAttribute("href")).toBe(anna.page);
-  expect(screen.queryByRole("button")).toBeNull();
+  editMode();
+  expect(photoButtons()).toEqual([]);
+});
+
+test("the photo's buttons show in edit mode only: to choose one, or with one of the trip's own to choose another and to remove it", () => {
+  show();
+  expect(photoButtons()).toEqual([]);
+  editMode();
+  expect(photoButtons()).toEqual([en.headerPhoto.find]);
+  editMode();
+  expect(photoButtons()).toEqual([]);
+  cleanup();
+  show({ state: { available: true, photo: anna } });
+  expect(photoButtons()).toEqual([]);
+  editMode();
+  expect(photoButtons()).toEqual([en.headerPhoto.another, en.headerPhoto.remove]);
 });
 
 test("without an answer about the photo, or with photos off, the theme's photo shows and nothing can be chosen; a photo chosen before can still be removed", () => {
   show({ state: undefined, theme: "forest" });
+  editMode();
   expect(image()).toBe("/themes/forest.jpg");
-  expect(screen.queryByRole("button")).toBeNull();
+  expect(photoButtons()).toEqual([]);
   cleanup();
   show({ state: { available: false, photo: anna } });
+  editMode();
   expect(image()).toBe(`${path}/file`);
   expect(screen.queryByRole("button", { name: en.headerPhoto.another })).toBeNull();
   expect(screen.getByRole("button", { name: en.headerPhoto.remove })).toBeTruthy();
@@ -91,6 +125,7 @@ test("without an answer about the photo, or with photos off, the theme's photo s
 test("an editor's chooser starts with the trip's name, in the UI language; the photo chosen shows at once, and removing it brings the theme's back", async () => {
   const fetchMock = api();
   show({ messages: nl, locale: "nl" });
+  editMode();
   fireEvent.click(await screen.findByRole("button", { name: nl.headerPhoto.find }));
   const dialog = await screen.findByRole("dialog", { name: nl.headerPhoto.chooserTitle });
   expect(JSON.parse(fetchMock.mock.calls[0]![1]!.body as string)).toEqual({ words: "Zomer in Zeeland", language: "nl" });
@@ -98,7 +133,8 @@ test("an editor's chooser starts with the trip's name, in the UI language; the p
   fireEvent.click(within(dialog).getByRole("button", { name: "Foto van Anna de Vries" }));
   await waitFor(() => expect(image()).toBe(`${path}/file?v=1`));
   expect(document.body.textContent).toContain("Omslagfoto: Anna de Vries / Pixabay");
-  fireEvent.click(screen.getByRole("button", { name: nl.headerPhoto.remove }));
+  // Found once the closing dialog has given the page back.
+  fireEvent.click(await screen.findByRole("button", { name: nl.headerPhoto.remove }));
   await waitFor(() => expect(image()).toBe("/themes/beach.jpg"));
   expect(screen.getByRole("button", { name: nl.headerPhoto.find })).toBeTruthy();
 });
@@ -152,6 +188,7 @@ test("the strip shows a theme photo at the theme's own height, and the trip's ow
 
 test("the header is a section card without rows: the photo, the trip's name and its actions all in it", () => {
   show({ state: { available: true, photo: anna } });
+  editMode();
   const card = screen.getByRole("heading", { name: "Zomer in Zeeland" }).closest("section")!;
   expect(card.dataset.block).toBe("section-card");
   expect(card.contains(screen.getByTestId("header-image"))).toBe(true);
