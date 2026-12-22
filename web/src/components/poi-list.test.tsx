@@ -52,8 +52,8 @@ test("each POI is listed with its name as a link to its page and its category in
   // Each POI has its own link to Google Maps, in the order of the list.
   const toGoogleMaps = [screen.getByRole("link", { name: `Openen in Google Maps: ${name}` }), screen.getByRole("link", { name: "Openen in Google Maps: P+R" })];
   expect(toGoogleMaps.map((link) => link.getAttribute("href"))).toEqual([
-    "https://www.google.com/maps/dir/?api=1&destination=52.36000,4.88520",
-    "https://www.google.com/maps/dir/?api=1&destination=52.30000,4.90000",
+    "https://www.google.com/maps/search/?api=1&query=52.36000,4.88520",
+    "https://www.google.com/maps/search/?api=1&query=52.30000,4.90000",
   ]);
   expect(toGoogleMaps.map((link) => `${link.getAttribute("target")} ${link.getAttribute("rel")}`)).toEqual(Array(2).fill("_blank noopener noreferrer"));
 });

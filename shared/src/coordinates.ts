@@ -59,9 +59,9 @@ export const roundCoordinates = ({ lat, lon }: Coordinates): Coordinates => ({ l
 // `toFixed` alone rounds and never writes exponent notation; rounded first, the text is never "-0.00000".
 const degrees = (value: number) => rounded(value).toFixed(5);
 
-/** The address that opens Google Maps with directions to this location. Only a link: no API key, no request from the app. */
+/** The address that shows this location in Google Maps, without a route. Only a link: no API key, no request from the app. */
 export const googleMapsUrl = ({ lat, lon }: Coordinates) =>
-  `https://www.google.com/maps/dir/?api=1&destination=${degrees(lat)},${degrees(lon)}`;
+  `https://www.google.com/maps/search/?api=1&query=${degrees(lat)},${degrees(lon)}`;
 
 // The mean radius of the earth.
 const EARTH_RADIUS_KM = 6371;

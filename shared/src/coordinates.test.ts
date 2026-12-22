@@ -109,16 +109,16 @@ test("the distance from a place to itself is 0, across the date line it is the s
   expect(distanceKm({ lat: 0, lon: 0 }, { lat: 0, lon: 180 })).toBeCloseTo(20015.1, 0);
 });
 
-test("the Google Maps link has the place as its destination: latitude, then longitude, with 5 decimals", () => {
-  expect(googleMapsUrl({ lat: 52.36, lon: 4.8852 })).toBe("https://www.google.com/maps/dir/?api=1&destination=52.36000,4.88520");
-  expect(googleMapsUrl({ lat: -33.856789123, lon: -151.215296 })).toBe("https://www.google.com/maps/dir/?api=1&destination=-33.85679,-151.21530");
+test("the Google Maps link shows the place itself, without a route: latitude, then longitude, with 5 decimals", () => {
+  expect(googleMapsUrl({ lat: 52.36, lon: 4.8852 })).toBe("https://www.google.com/maps/search/?api=1&query=52.36000,4.88520");
+  expect(googleMapsUrl({ lat: -33.856789123, lon: -151.215296 })).toBe("https://www.google.com/maps/search/?api=1&query=-33.85679,-151.21530");
   // Only the location of a place counts, not its name.
-  expect(googleMapsUrl({ name: "Thuis & zo", lat: 0, lon: 180 } as Coordinates)).toBe("https://www.google.com/maps/dir/?api=1&destination=0.00000,180.00000");
+  expect(googleMapsUrl({ name: "Thuis & zo", lat: 0, lon: 180 } as Coordinates)).toBe("https://www.google.com/maps/search/?api=1&query=0.00000,180.00000");
 });
 
 test("in the Google Maps link, coordinates that round to zero are written as 0.00000: no exponent notation and no minus sign", () => {
-  expect(googleMapsUrl({ lat: 1e-7, lon: -1e-7 })).toBe("https://www.google.com/maps/dir/?api=1&destination=0.00000,0.00000");
-  expect(googleMapsUrl({ lat: 89.99999999999999, lon: -0.000004 })).toBe("https://www.google.com/maps/dir/?api=1&destination=90.00000,0.00000");
+  expect(googleMapsUrl({ lat: 1e-7, lon: -1e-7 })).toBe("https://www.google.com/maps/search/?api=1&query=0.00000,0.00000");
+  expect(googleMapsUrl({ lat: 89.99999999999999, lon: -0.000004 })).toBe("https://www.google.com/maps/search/?api=1&query=90.00000,0.00000");
 });
 
 test("a location rounded for the route cache has 5 decimals (about 1 m), and never a negative zero", () => {

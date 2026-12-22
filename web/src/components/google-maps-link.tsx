@@ -7,8 +7,8 @@ import type { Messages } from "../messages.ts";
 import { ActionLink } from "./action-button.tsx";
 
 /**
- * The "Open in Google Maps" action of a place: a link that opens Google Maps, in a new tab
- * or in its app, with the place as destination. A row action: its icon alone or with its text, as
+ * The "Open in Google Maps" action of a place: a link that shows the place in Google Maps, in a
+ * new tab or in its app. A row action: its icon alone or with its text, as
  * the theme says (FR-74). Its text is the same for every place; its accessible name starts with
  * that text and ends with the place's name, so the links of a list can be told apart.
  */
