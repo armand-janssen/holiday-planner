@@ -31,10 +31,11 @@ const foundObject = (place?: Partial<MappedPlace>) => (place?.osm ? { osm: place
  * The place is named by the search result or, after a click, by the address there; without
  * either by its coordinates, and always by the name the user types here. A name it was saved
  * with belongs to the saved location and goes when the location changes. So does its address, a
- * field of its own `withAddress`: the search result's or the one at the clicked spot, unless the
- * user types one here. `onPick` gets the name, latitude and longitude, the address when asked for,
- * the OpenStreetMap object of a search result with its text for Google Maps (gone when the location
- * moves elsewhere), and how the location was chosen; saving them is up to whoever asked for the place.
+ * field of its own `withAddress`: the search result's or the one at the clicked spot. What the user
+ * types here stays until a search result is chosen, which brings its own. `onPick` gets the name,
+ * latitude and longitude, the address when asked for, the OpenStreetMap object of a search result
+ * with its text for Google Maps (gone when the location moves elsewhere), and how the location was
+ * chosen; saving them is up to whoever asked for the place.
  */
 export function PlacePicker({
   tileUrl,
@@ -147,6 +148,7 @@ export function PlacePicker({
   function choose(place: FoundPlace) {
     locate(coordinatesName(place), "search");
     setTypedName(undefined);
+    setTypedAddress(undefined);
     setSuggestedName(place.name);
     setSuggestedAddress(place.address);
     setObject(foundObject(place));

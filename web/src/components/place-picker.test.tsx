@@ -696,7 +696,7 @@ test("pasted coordinates empty the address, and back on its own spot the place h
   expect(onPick).toHaveBeenLastCalledWith(saved);
 });
 
-test("an address the user typed in this form stays, however the place is moved", async () => {
+test("an address the user typed in this form stays when the place is moved, until a search result brings its own", async () => {
   vi.useFakeTimers();
   answerBoth();
   openWithAddress(saved);
@@ -707,7 +707,24 @@ test("an address the user typed in this form stays, however the place is moved",
   await wait(0);
   expect(field("Address").value).toBe("Typed 1");
   await chooseRijksmuseum();
-  expect(field("Address").value).toBe("Typed 1");
+  expect(field("Address").value).toBe(rijksmuseum.address);
+});
+
+test("a search result without an address leaves no typed one of another place", async () => {
+  vi.useFakeTimers();
+  fetchMock.mockImplementation(async () => Response.json([{ ...rijksmuseum, address: null }]));
+  openWithAddress();
+  fill("Address", "Typed 1");
+  await chooseRijksmuseum();
+  expect(field("Address").value).toBe("");
+});
+
+test("with a name and an address the user typed, a click on the map looks up nothing", () => {
+  openWithAddress(saved);
+  fill("Name", "Mine");
+  fill("Address", "Typed 1");
+  click("a spot on the map");
+  expect(fetchMock).not.toHaveBeenCalled();
 });
 
 test("an address that arrives after the user typed one is not used", async () => {

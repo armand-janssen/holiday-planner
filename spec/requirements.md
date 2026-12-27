@@ -167,7 +167,7 @@ points of interest (museum, other city, village, winery etc.), and by assigning 
   city, and country, as far as known; so does a map click, with the address there. Moving the
   place replaces the address, or empties it when none is looked up (pasted coordinates, a dragged
   marker, a lookup that finds nothing or fails); only an address the user typed in the open form
-  stays, also when a search result is chosen after it. The page of the stay or POI shows the address to
+  stays, until a search result is chosen: that always brings its own address, or none. The page of the stay or POI shows the address to
   everyone who may view the trip, with a "Copy address" button that says whether it worked, also
   to a screen reader; without an address there is neither. Home has no address.
 
