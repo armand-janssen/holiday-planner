@@ -239,6 +239,7 @@
   },
   "crossings": {
     "title": "Crossings",
+    "crossing": "Crossing",
     "empty": "No crossings yet.",
     "add": "Add crossing",
     "newCrossing": "New crossing",
