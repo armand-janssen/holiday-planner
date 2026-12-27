@@ -1,0 +1,20 @@
+meta {
+  name: A crossing that arrives the day after the trip ends
+  type: http
+  seq: 36
+}
+
+post {
+  url: {{apiUrl}}/trips/{{crossingsTripId}}/crossings
+  body: json
+  auth: none
+}
+
+body:json {
+  {"from": {"name": "Kiel", "lat": 54.3233, "lon": 10.1394}, "to": {"name": "Göteborg", "lat": 57.7089, "lon": 11.9746}, "departureDate": "2026-07-18", "arrivalDate": "2026-07-19"}
+}
+
+assert {
+  res.status: eq 409
+  res.body.code: eq crossing_outside_trip
+}

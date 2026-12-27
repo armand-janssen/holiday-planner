@@ -1,0 +1,19 @@
+meta {
+  name: The owner deletes the second trip
+  type: http
+  seq: 92
+}
+
+delete {
+  url: {{apiUrl}}/trips/{{crossingsOtherTripId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {}
+}
+
+assert {
+  res.status: eq 204
+}

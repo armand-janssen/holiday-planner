@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { addDays, followDeparture, followEnd, newStayArrival, stayDateLimits } from "./dates.ts";
+import { addDays, crossingDateLimits, followArrival, followDeparture, followEnd, newCrossingDeparture, newStayArrival, stayDateLimits } from "./dates.ts";
 
 const trip = { startDate: "2026-07-04", endDate: "2026-07-18" };
 const stay = (arrivalDate: string, departureDate: string) => ({ arrivalDate, departureDate });
@@ -94,4 +94,39 @@ test("a new stay gets no arrival when the trip's last stay departs on its last d
   expect(newStayArrival(trip, [stay("2026-07-12", "2026-07-18")])).toBe("");
   expect(newStayArrival(trip, [stay("2026-07-12", "2026-07-17")])).toBe("2026-07-17");
   expect(newStayArrival({ startDate: "2026-07-04", endDate: "2026-07-04" }, [])).toBe("");
+});
+
+const crossing = (departureDate: string, arrivalDate: string) => ({ departureDate, arrivalDate });
+
+test("a new crossing departs on the day the journey's last stay or crossing ends, else when the trip starts", () => {
+  const stays = [stay("2026-07-05", "2026-07-08"), stay("2026-07-10", "2026-07-12")];
+  expect(newCrossingDeparture(trip, [], [])).toBe("2026-07-04");
+  expect(newCrossingDeparture(trip, stays, [])).toBe("2026-07-12");
+  expect(newCrossingDeparture(trip, stays, [crossing("2026-07-04", "2026-07-05")])).toBe("2026-07-12");
+  expect(newCrossingDeparture(trip, stays, [crossing("2026-07-13", "2026-07-14")])).toBe("2026-07-14");
+  // Also on the trip's last day: a boat within that day still fits.
+  expect(newCrossingDeparture(trip, [stay("2026-07-10", "2026-07-18")], [])).toBe("2026-07-18");
+  expect(newCrossingDeparture(undefined, [], [])).toBe("");
+});
+
+test("a crossing's arrival follows its departure: empty or earlier, it becomes the day after, or the same day when that is beyond the trip's end", () => {
+  expect(followArrival("2026-07-08", "", trip)).toBe("2026-07-09");
+  expect(followArrival("2026-07-08", "2026-07-05", trip)).toBe("2026-07-09");
+  expect(followArrival("2026-07-18", "2026-07-05", trip)).toBe("2026-07-18");
+  expect(followArrival("2026-07-18", "")).toBe("2026-07-19");
+  // The same day and later are left alone, and so is everything without a departure.
+  expect(followArrival("2026-07-08", "2026-07-08", trip)).toBe("2026-07-08");
+  expect(followArrival("2026-07-08", "2026-07-12", trip)).toBe("2026-07-12");
+  expect(followArrival("", "2026-07-12", trip)).toBe("2026-07-12");
+  expect(followArrival("", "", trip)).toBe("");
+});
+
+test("a crossing's dates are offered within the trip, the arrival from the departure on", () => {
+  const days = { min: "2026-07-04", max: "2026-07-18" };
+  expect(crossingDateLimits(trip, "")).toEqual({ departureDate: days, arrivalDate: days });
+  expect(crossingDateLimits(trip, "2026-07-08")).toEqual({ departureDate: days, arrivalDate: { min: "2026-07-08", max: "2026-07-18" } });
+  // A departure typed outside the trip: the arrival still offers only the trip's days.
+  expect(crossingDateLimits(trip, "2026-07-20").arrivalDate).toEqual(days);
+  expect(crossingDateLimits(trip, "2026-07-01").arrivalDate).toEqual(days);
+  expect(crossingDateLimits(undefined, "2026-07-08")).toEqual({ departureDate: {}, arrivalDate: { min: "2026-07-08" } });
 });

@@ -22,6 +22,7 @@ points of interest (museum, other city, village, winery etc.), and by assigning 
 
 ### 3.1 In scope (v1)
 - Create and manage trips with an optional home location and an ordered list of stays
+- Crossings: a boat (or a car train) between two harbours as a step of the trip
 - Travel mode per trip: car, caravan or camper
 - Add POIs manually (search, click on map, paste coordinates)
 - Place details from OpenStreetMap and Wikidata (description, website, opening hours) for places found by search
@@ -37,6 +38,7 @@ points of interest (museum, other city, village, winery etc.), and by assigning 
 - Train travel and public transport (routing and travel times)
 - Automatic POI suggestions (planned for later, see section 11)
 - Bookings, payments, weather
+- Looking up ferries, timetables or prices; sailing times and sea distances
 - Offline use (see section 11)
 - Mobile app (responsive web only)
 
@@ -51,7 +53,8 @@ points of interest (museum, other city, village, winery etc.), and by assigning 
   the trip starts at the first stay (e.g. when travelling there by train) and no
   home legs are calculated. Setting home is offered on the trip page itself; changing and
   removing it in edit mode only (FR-80).
-- FR-03: A trip contains stays, ordered by arrival date. A new trip starts without stays.
+- FR-03: A trip contains stays, ordered by arrival date, and crossings (FR-08). A new trip starts
+  without either.
 - FR-04: A stay has a type (camping, hotel, b&b, other), a location, arrival date and departure date.
 - FR-05: The user can add, edit and remove stays. The order follows the arrival dates;
   there is no separate manual reorder.
@@ -64,6 +67,29 @@ points of interest (museum, other city, village, winery etc.), and by assigning 
   night before the trip's end. Choosing an arrival sets an empty or earlier departure to
   the day after, but never beyond the trip's end; a later departure is left alone. A date
   typed outside these limits is still sent, and the API's check above gives the message.
+  Stays and crossings (FR-08) follow one rule: two steps conflict when each starts before the other
+  ends, compared by date, so a night belongs to one step only. A stay in a night on board or around a
+  crossing is refused with its own message, and so are trip dates that leave a stay or a crossing outside.
+- FR-08: A trip can have crossings (Dutch: "overtocht"): a boat, or a car train, from a departure
+  harbour to an arrival harbour. A crossing is a step of the journey, not a kind of stay. Each
+  harbour has what a stay's place has (name, coordinates, OpenStreetMap reference, address, Google
+  Maps text). It has a departure and an arrival date, the arrival on the same day or later, both
+  within the trip's dates, and optionally a departure and an arrival time: local at each harbour, hours
+  and minutes, shown as typed in 24 hours. Nothing is calculated from the times, and an arrival
+  time before the departure time on one date is accepted: the harbours can be in different time zones.
+  By the rule of FR-07 a crossing within one day may be on a day a stay starts or ends and between
+  stays, not in the middle of a stay; a trip can have several crossings, also on one day. The
+  API checks the rule while it holds the trip, so two saves at the same moment cannot both take a night.
+  Crossings are in the order of the journey: by departure date, then arrival date; within the same
+  days by departure time, those without one last, then in the order they were added.
+  The form has two steps with the place picker: the departure harbour (Next, Cancel), then the arrival
+  harbour with the dates and times (Save, Back, Cancel). Going back and forth keeps both harbours,
+  the dates and the times as filled in, not a search that led to no choice; nothing is saved before
+  Save. A refusal of the departure harbour opens the first step again with its message, every other one
+  shows in the second. The date fields offer the trip's days, the arrival none before the departure;
+  choosing a departure sets an empty or earlier arrival to the day after, or the same day when
+  that is beyond the trip's end. A new crossing departs on the day the journey's last stay or
+  crossing ends, else on the trip's start date, and its arrival follows in the same way.
 - FR-06: Each trip has a travel mode for the legs between home and stays: car, caravan or camper.
   Caravan and camper use the car route; the travel time is multiplied by a fixed factor
   (configurable, defaults: caravan 1.3, camper 1.15). The distance is unchanged.
@@ -78,7 +104,7 @@ points of interest (museum, other city, village, winery etc.), and by assigning 
 - FR-12: A POI belongs to a trip and can be assigned to a stay.
 - FR-13: The user can edit, move (drag marker) and delete a POI.
 - FR-14: When placing a stay, a POI or home by map click, the app suggests a name from the address
-  there (reverse geocoding). For a stay and a POI the same lookup fills in the address (FR-36).
+  there (reverse geocoding). For a stay, a harbour of a crossing and a POI the same lookup fills in the address (FR-36).
 - FR-15: A stay or POI whose place is chosen from the search keeps the reference to the
   OpenStreetMap object it was found as (node, way or relation, and its id). A place made by a
   map click, by pasted coordinates or by dragging its marker has none; moving a place that way
@@ -153,21 +179,21 @@ points of interest (museum, other city, village, winery etc.), and by assigning 
 - FR-32: Clicking a marker shows details (name, category, notes, travel times).
 - FR-33: The map can zoom to the full trip or to a single stay.
 - FR-34: OpenStreetMap attribution is always visible.
-- FR-35: Every place (home, stay, POI) has an "Open in Google Maps" action that shows
+- FR-35: Every place (home, stay, harbour of a crossing, POI) has an "Open in Google Maps" action that shows
   that place in Google Maps (the app on a phone), without a route to it, via the Google Maps
-  URL scheme `https://www.google.com/maps/search/?api=1&query=...` (no API key). A stay or POI
+  URL scheme `https://www.google.com/maps/search/?api=1&query=...` (no API key). A stay, harbour or POI
   chosen from the search is looked up by its name and address as found (`Rijksmuseum, Museumstraat 1,
   1071 XX Amsterdam, Netherlands`, saying nothing twice), so Google shows the place itself with its
   card. That text is separate from the user's own name and address: changing those does not change
   the link. Every other place is shown at its coordinates (`<lat>,<lon>`): home, a place made by a map
   click, pasted coordinates or a dragged marker, one found without a known city, and one saved
   before the text was kept. Google searches by text, so it can still pick another place.
-- FR-36: A stay and a POI have an optional address, which the user can type, change and empty.
+- FR-36: A stay, a harbour of a crossing (FR-08) and a POI have an optional address, which the user can type, change and empty.
   Choosing the place from the search fills it in with the street and house number, postcode and
   city, and country, as far as known; so does a map click, with the address there. Moving the
   place replaces the address, or empties it when none is looked up (pasted coordinates, a dragged
   marker, a lookup that finds nothing or fails); only an address the user typed in the open form
-  stays, until a search result is chosen: that always brings its own address, or none. The page of the stay or POI shows the address to
+  stays, until a search result is chosen: that always brings its own address, or none. The page of the stay, crossing or POI shows the address to
   everyone who may view the trip, with a "Copy address" button that says whether it worked, also
   to a screen reader; without an address there is neither. Home has no address.
 
@@ -316,9 +342,19 @@ points of interest (museum, other city, village, winery etc.), and by assigning 
   change and remove its home (FR-02). Saving or cancelling the form leaves edit mode. Using one
   of those buttons keeps what is typed in the form, and saving or cancelling the form keeps a
   home that is being picked.
+  The Stays tab lists the stays and, in a card of their own under them, the crossings in the order of
+  the journey (FR-08): each with its harbours ("Kiel → Göteborg") as the link to its page, its dates, the times when known and
+  the nights on board, with "add a crossing" for someone who may edit; a reader of a trip without
+  crossings does not see that card.
+  A crossing's page shows its harbours as the title, the dates, the times when known and the nights on
+  board, then each harbour in a card of its own (next to each other on a wide screen) with its name,
+  "Open in Google Maps" (FR-35) and its address to copy (FR-36), and a map with both harbours. Someone who
+  may edit the trip can remove the crossing there after a confirmation that names it; a reader sees no
+  button to change anything. It has no POIs, place card, photo or travel times.
   Where the trip opens after a change: saving the trip or its home fetches the page's data again
   and keeps the tab that was open. A new stay, a removed stay, a cancelled new stay and the trip link on
-  a stay's page open the Stays tab. A new POI without a stay, a deleted POI, a cancelled new
+  a stay's page open the Stays tab, and so do a new crossing, a cancelled new one, a removed one and the
+  trip link on a crossing's page. A new POI without a stay, a deleted POI, a cancelled new
   POI and the trip link on a POI's page open the POIs tab; a new POI with a stay opens that
   stay's page. A changed stay or POI opens its own page again. A new stay opened from a gap of
   the timeline (its address has `arrival` and `departure`, FR-83) opens the Timeline tab after
@@ -330,22 +366,22 @@ points of interest (museum, other city, village, winery etc.), and by assigning 
   wrapping at phone width without sideways scrolling; a POI's three travel times on a
   stay's page are one line on a wide screen. Forms place short fields next to each other on
   a wide screen (dates, travel mode; type and dates of a stay; category and stay of a POI;
-  coordinates and name of a place) and under each other on a phone; text fields keep 16 px
+  coordinates and name of a place; a date and its time of a crossing) and under each other on a phone; text fields keep 16 px
   text. The route tool is two lines where the width allows: from and to, then the mode, the
   button and the answer (the answer under the button where there is no room for it). On a wide
   screen a stay's map is lower than on a tablet, so its reachability tool starts on the first screen. A card's padding and the gap between cards are one value in every theme; a theme changes
   only a card's corners, shadow, border and tint (FR-74).
   The sections of a screen are built from a few shared blocks: a section card (a card with a title
   and its icon; never a title that repeats the tab it is in, FR-80, so the route tool and the stays
-  have none, nor has the POIs card, whose groups each have a heading, FR-42), a list row with a leading icon (the icon of
-  the item's kind: a stay's type, a POI's category, a leg, a member, an invitation link, a trip, a user), a chip
+  have none, nor has the POIs card, whose groups each have a heading, FR-42; the crossings card is titled "Crossings"), a list row with a leading icon (the icon of
+  the item's kind: a stay's type, a crossing, a POI's category, a leg, a member, an invitation link, a trip, a user), a chip
   for a fact (a distance, a time, a date range, a role, a category or a state), an empty state (an
   icon and one sentence), a summary line for a total, and a confirm box (a card with the question
   and its buttons). On the trip page the header, home and the route tool are a card without rows;
   the legs, stays, POIs, members and invitation links are lists of rows, the legs with their total
   as the summary line. On a stay's page its facts, its place card and reachability are cards
   without rows, and its POIs with their travel times and its day plan are lists of rows; on a
-  POI's page its facts and its place card are cards. The trip list and the admin's users list are
+  POI's page its facts and its place card are cards, and on a crossing's page its facts and each harbour. The trip list and the admin's users list are
   a card with a list of rows. The place card is last on a stay's and a POI's page: its details
   arrive after the page, and nothing below it can move then. Every block takes its look from the
   theme (FR-74).
@@ -623,6 +659,9 @@ Fallback (future): self-host OpenRouteService or Valhalla in Docker for unlimite
 - Stay: id, tripId, type (camping | hotel | b&b | other), place (Place), arrive, depart,
   osmType (N | W | R, optional), osmId (optional; both or neither), address (optional),
   mapsQuery (optional; only with osmType and osmId)
+- Crossing: id, tripId, from (Place) and to (Place), each with osmType, osmId, address and mapsQuery
+  as a stay's, departureDate, arrivalDate, departureTime (optional), arrivalTime (optional); removed
+  with its trip
 - Poi: id, tripId, stayId (optional), day (date, optional), dayOrder, name, lat, lon,
   category, url, notes, source (search | map-click | coordinates),
   osmType (N | W | R, optional), osmId (optional; both or neither), address (optional),
@@ -647,6 +686,16 @@ Fallback (future): self-host OpenRouteService or Valhalla in Docker for unlimite
 - GET/POST/PUT/DELETE /trips/:id/stays   (GET gives each stay `picture`: "place" when its
   place's own picture is stored, else "example" when it has an example photo, else null; read
   from what is stored, nothing is fetched for it)
+- GET/POST /trips/:id/crossings, DELETE /trips/:id/crossings/:crossingId   (list, in the order of the
+  journey, for viewers; add and remove for whoever may edit)
+  - `{ id, from, to, departureDate, arrivalDate, departureTime, arrivalTime }`: `from` and `to` as a
+    stay's `place`, the times `HH:MM` or null; in a request a time left out, null and empty all mean none
+  - Refusals, in this order: 400 `validation_failed` or `invalid_coordinates` for `from`, then `to`
+    (`field` is the side, `from`, or the side and the place's field, `from.name`), the dates (an
+    arrival before the departure: `arrivalDate`, `before_departure`) and the times (`invalid`); then
+    409 `crossing_outside_trip`, then 409 `crossing_overlaps`
+  - A stay is refused after its own checks with 409 `stay_overlaps_crossing`, and new trip dates
+    after `stays_outside_trip` with 409 `crossings_outside_trip`
 - GET /trips/:id/stays/:stayId/travel-times
 - GET/POST/PUT/DELETE /trips/:id/pois
   (a stay's and a POI's `place` has `osm`: `{ type, id }` or null, `address` and `mapsQuery` (the

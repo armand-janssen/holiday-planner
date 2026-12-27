@@ -1,0 +1,22 @@
+meta {
+  name: A crossing needs an arrival date
+  type: http
+  seq: 28
+}
+
+post {
+  url: {{apiUrl}}/trips/{{crossingsTripId}}/crossings
+  body: json
+  auth: none
+}
+
+body:json {
+  {"from": {"name": "Kiel", "lat": 54.3233, "lon": 10.1394}, "to": {"name": "Göteborg", "lat": 57.7089, "lon": 11.9746}, "departureDate": "2026-07-04", "arrivalDate": "", "departureTime": "18:45", "arrivalTime": "09:15"}
+}
+
+assert {
+  res.status: eq 400
+  res.body.code: eq validation_failed
+  res.body.field: eq arrivalDate
+  res.body.reason: eq required
+}

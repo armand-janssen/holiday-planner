@@ -3,6 +3,7 @@ import type { TravelProfile } from "./travel-times.ts";
 import type { StayDates } from "./stays.ts";
 
 export * from "./coordinates.ts";
+export * from "./crossings.ts";
 export * from "./dates.ts";
 export * from "./days.ts";
 export * from "./example-photos.ts";

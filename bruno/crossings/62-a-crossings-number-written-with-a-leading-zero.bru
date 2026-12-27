@@ -1,0 +1,20 @@
+meta {
+  name: A crossing's number written with a leading zero
+  type: http
+  seq: 62
+}
+
+delete {
+  url: {{apiUrl}}/trips/{{crossingsTripId}}/crossings/0{{crossingId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {}
+}
+
+assert {
+  res.status: eq 404
+  res.body.code: eq not_found
+}

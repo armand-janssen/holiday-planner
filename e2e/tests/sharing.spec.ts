@@ -36,7 +36,7 @@ async function expectNothingToEditHere(page: Page) {
   for (const name of [en.trips.edit, en.trips.delete, en.home.set, en.home.change, en.home.remove, en.stays.edit, en.stays.remove, en.pois.edit, en.pois.delete, en.sharing.createLink]) {
     await expect(main(page).getByRole("button", { name, exact: true })).toHaveCount(0);
   }
-  for (const name of [en.stays.add, en.stays.addFirst, en.pois.add, en.pois.addFirst, en.timeline.addHere]) {
+  for (const name of [en.stays.add, en.stays.addFirst, en.crossings.add, en.pois.add, en.pois.addFirst, en.timeline.addHere]) {
     await expect(main(page).getByRole("link", { name, exact: true })).toHaveCount(0);
   }
   await expect(main(page).locator(".leaflet-marker-draggable")).toHaveCount(0);

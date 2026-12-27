@@ -91,6 +91,7 @@ test("a change starts from the stay as it is, in the UI's language, and saves it
 test.each([
   ["stay_overlaps", en.errors.stay_overlaps],
   ["stay_outside_trip", en.errors.stay_outside_trip],
+  ["stay_overlaps_crossing", en.errors.stay_overlaps_crossing],
   ["invalid_coordinates", en.errors.invalid_coordinates],
   ["not_found", en.errors.not_found],
   ["something_new", en.errors.unknown],

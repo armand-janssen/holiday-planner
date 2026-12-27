@@ -1,0 +1,19 @@
+meta {
+  name: The reader joins
+  type: http
+  seq: 66
+}
+
+post {
+  url: {{apiUrl}}/invites/{{crossingsReaderToken}}/accept
+  body: json
+  auth: none
+}
+
+body:json {
+  {}
+}
+
+assert {
+  res.status: eq 200
+}

@@ -237,6 +237,33 @@
       "departureNotAfterArrival": "The departure date must be after the arrival date: a stay is at least one night."
     }
   },
+  "crossings": {
+    "title": "Crossings",
+    "empty": "No crossings yet.",
+    "add": "Add crossing",
+    "newCrossing": "New crossing",
+    "from": "Departure harbour",
+    "to": "Arrival harbour",
+    "departureDate": "Departure date",
+    "departureTime": "Departure time",
+    "arrivalDate": "Arrival date",
+    "arrivalTime": "Arrival time",
+    "timeHint": "Optional. Local time at the harbour.",
+    "night": "1 night on board",
+    "nights": "{count} nights on board",
+    "next": "Next",
+    "remove": "Remove",
+    "removeConfirm": "Remove the crossing “{name}”? This cannot be undone.",
+    "removeConfirmed": "Remove crossing",
+    "cancel": "Cancel",
+    "invalid": {
+      "departureDate": "Enter a departure date.",
+      "arrivalDate": "Enter an arrival date.",
+      "arrivalBeforeDeparture": "The arrival date cannot be before the departure date.",
+      "departureTime": "Enter a time as hours and minutes, or leave it empty.",
+      "arrivalTime": "Enter a time as hours and minutes, or leave it empty."
+    }
+  },
   "pois": {
     "title": "POIs",
     "empty": "No POIs yet.",
@@ -294,6 +321,7 @@
     "coordinatesHint": "Latitude, longitude. For example: 52.3600, 4.8852",
     "name": "Name",
     "save": "Save",
+    "back": "Back",
     "cancel": "Cancel",
     "invalidName": "Enter a name of 1 to 100 characters, without line breaks or other control characters.",
     "address": "Address",
@@ -425,7 +453,11 @@
     "no_route": "No route found between these places.",
     "stay_outside_trip": "The stay falls outside the trip dates.",
     "stay_overlaps": "The stay overlaps another stay. Arriving on the day another stay departs is allowed.",
+    "stay_overlaps_crossing": "The stay falls in a night on board or around a crossing. Arriving on the day the boat arrives, and departing on the day it departs, is allowed.",
     "stays_outside_trip": "A stay would fall outside these trip dates. Change or remove that stay first.",
+    "crossing_outside_trip": "The crossing falls outside the trip dates.",
+    "crossing_overlaps": "The crossing falls in the nights of a stay or of another crossing. Departing on the day a stay ends, and arriving on the day a stay starts, is allowed.",
+    "crossings_outside_trip": "A crossing would fall outside these trip dates. Change or remove that crossing first.",
     "not_found": "This page does not exist.",
     "invite_invalid": "This invitation link is unknown, has expired or was withdrawn. Ask for a new link.",
     "example_photos_off": "Photos from Pixabay are not available.",

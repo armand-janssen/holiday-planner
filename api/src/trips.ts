@@ -1,8 +1,10 @@
 import {
   TRAVEL_MODES,
   tripAccess,
+  tripHoldsCrossings,
   tripHoldsStays,
   tripRole,
+  type CrossingDates,
   type Place,
   type StayDates,
   type Trip,
@@ -10,7 +12,7 @@ import {
   type ListedTrip,
   type TripWithRole,
 } from "@holiday-planner/shared";
-import { inTransaction, type Db } from "./auth.ts";
+import { inTransaction, type Db, type Transaction } from "./auth.ts";
 import { nameProblem } from "./validation.ts";
 
 /** What a user fills in for a trip. Home is set on its own (`setHome`). */
@@ -23,18 +25,25 @@ export function isCalendarDate(value: string) {
   return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
 }
 
-/** The trip in a request body, or the field that is refused and why. */
-export function tripInput(body: Record<string, unknown>): TripInput | { field: string; reason: string } {
-  const name = typeof body.name === "string" ? body.name.trim() : "";
-  const reason = nameProblem(name);
-  if (reason) return { field: "name", reason };
+/** The two dates in the fields `first` and `second` of a request body, or the field that is refused and why. */
+export function datesInput(body: Record<string, unknown>, first: string, second: string): [string, string] | { field: string; reason: string } {
   const dates: string[] = [];
-  for (const field of ["startDate", "endDate"]) {
+  for (const field of [first, second]) {
     const value = body[field];
     if (value === undefined || value === "") return { field, reason: "required" };
     if (typeof value !== "string" || !isCalendarDate(value)) return { field, reason: "invalid" };
     dates.push(value);
   }
+  return [dates[0], dates[1]];
+}
+
+/** The trip in a request body, or the field that is refused and why. */
+export function tripInput(body: Record<string, unknown>): TripInput | { field: string; reason: string } {
+  const name = typeof body.name === "string" ? body.name.trim() : "";
+  const reason = nameProblem(name);
+  if (reason) return { field: "name", reason };
+  const dates = datesInput(body, "startDate", "endDate");
+  if ("reason" in dates) return dates;
   const [startDate, endDate] = dates;
   // Dates written this way sort as text.
   if (endDate < startDate) return { field: "endDate", reason: "before_start" };
@@ -135,20 +144,41 @@ export async function createTrip(db: Db, userId: string, input: TripInput): Prom
   return toTrip(created.rows[0]);
 }
 
+type TripDates = Pick<Trip, "startDate" | "endDate">;
+
+/**
+ * Locks a trip for the rest of the transaction and answers its dates and those of its stays and
+ * crossings; null when the trip is gone. Whatever else saves a stay or crossing of this trip, or
+ * changes its dates, waits until this transaction is done, so the date rules are checked against
+ * the dates that something is saved next to.
+ */
+export async function lockTripSteps(
+  transaction: Transaction,
+  tripId: string,
+): Promise<{ trip: TripDates; stays: (StayDates & { id: string })[]; crossings: (CrossingDates & { id: string })[] } | null> {
+  const trips = await transaction.query<TripDates>(
+    `select start_date::text as "startDate", end_date::text as "endDate" from trips where id = $1 for update`,
+    [tripId],
+  );
+  const trip = trips.rows.at(0);
+  if (!trip) return null;
+  const dates = `id, arrival_date::text as "arrivalDate", departure_date::text as "departureDate"`;
+  const stays = await transaction.query<StayDates & { id: string }>(`select ${dates} from stays where trip_id = $1`, [tripId]);
+  const crossings = await transaction.query<CrossingDates & { id: string }>(`select ${dates} from crossings where trip_id = $1`, [tripId]);
+  return { trip, stays: stays.rows, crossings: crossings.rows };
+}
+
 /**
  * Changes a trip that `accessTrip` allowed. Answers null when the trip was deleted in the
- * meantime, and `stays_outside_trip` (changing nothing) when a stay would fall outside the new dates.
+ * meantime, and `stays_outside_trip` or `crossings_outside_trip` (changing nothing) when a stay or
+ * a crossing would fall outside the new dates.
  */
-export function updateTrip(db: Db, id: string, input: TripInput): Promise<Trip | "stays_outside_trip" | null> {
+export function updateTrip(db: Db, id: string, input: TripInput): Promise<Trip | "stays_outside_trip" | "crossings_outside_trip" | null> {
   return inTransaction(db, async (transaction) => {
-    // The lock makes a stay that is being saved at this moment wait, or be seen here: see `saveStay`.
-    const locked = await transaction.query("select 1 from trips where id = $1 for update", [id]);
-    if (locked.rows.length === 0) return null;
-    const stays = await transaction.query<StayDates>(
-      `select arrival_date::text as "arrivalDate", departure_date::text as "departureDate" from stays where trip_id = $1`,
-      [id],
-    );
-    if (!tripHoldsStays(input, stays.rows)) return "stays_outside_trip";
+    const steps = await lockTripSteps(transaction, id);
+    if (!steps) return null;
+    if (!tripHoldsStays(input, steps.stays)) return "stays_outside_trip";
+    if (!tripHoldsCrossings(input, steps.crossings)) return "crossings_outside_trip";
     const updated = await transaction.query<Row>(
       `update trips set name = $2, start_date = $3, end_date = $4, travel_mode = $5 where id = $1
        returning ${columns}`,

@@ -4,7 +4,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import en from "../../../locales/en.json";
 import nl from "../../../locales/nl.json";
 import type { PlaceMap } from "./place-map.tsx";
-import { PlacePicker } from "./place-picker.tsx";
+import { PlacePicker, type PlaceDraft } from "./place-picker.tsx";
 import { Provider } from "./provider.tsx";
 
 // The real map needs a browser that draws. This one shows its markers as text and has one spot to click.
@@ -747,4 +747,47 @@ test("an address can be emptied, and a move afterwards fills it in again", async
   await act(async () => {});
   expect(field("Address").value).toBe(eiffel.address);
   expect(field("Address").maxLength).toBe(200);
+});
+
+test("a picker that is a step of a form: its button has the text it is given, and Back gives what was filled in, also without a location", async () => {
+  const onPick = vi.fn<Parameters<typeof PlacePicker>[0]["onPick"]>();
+  const onBack = vi.fn<NonNullable<Parameters<typeof PlacePicker>[0]["onBack"]>>();
+  const step = (draft?: PlaceDraft) => (
+    <Provider>
+      <PlacePicker key={draft ? "again" : "first"} tileUrl="http://tiles.test/{z}/{x}/{y}.png" messages={en} locale="en" withAddress submitLabel="Next" draft={draft} onPick={onPick} onBack={onBack} onCancel={() => {}} />
+    </Provider>
+  );
+  const { rerender } = render(step());
+  expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
+  fill("Coordinates", "54.32");
+  fill("Name", "Terminal");
+  fill("Address", "Kai 1");
+  click("Back");
+  expect(onPick).not.toHaveBeenCalled();
+  expect(onBack).toHaveBeenCalledTimes(1);
+
+  // Opened again with it, everything is as it was: a typed name and address still stay when the place moves.
+  rerender(step(onBack.mock.calls[0]![0]));
+  expect([field("Coordinates").value, field("Name").value, field("Address").value]).toEqual(["54.32", "Terminal", "Kai 1"]);
+  fill("Coordinates", "54.32, 10.14");
+  click("Next");
+  expect(onPick.mock.calls[0]![0]).toEqual({ name: "Terminal", lat: 54.32, lon: 10.14, address: "Kai 1" });
+});
+
+test("a found place that is opened again from what was filled in keeps its OpenStreetMap object and its text for Google Maps", async () => {
+  const kiel = { name: "Kiel", description: "Germany", lat: 54.3233, lon: 10.1394, osm: { type: "W", id: 12 }, address: "Kai 1, Kiel", mapsQuery: "Kiel, Kai 1" };
+  fetchMock.mockImplementation(async () => Response.json([kiel]));
+  const onPick = vi.fn<Parameters<typeof PlacePicker>[0]["onPick"]>();
+  const step = (draft?: PlaceDraft) => (
+    <Provider>
+      <PlacePicker key={draft ? "again" : "first"} tileUrl="http://tiles.test/{z}/{x}/{y}.png" messages={en} locale="en" withAddress draft={draft} onPick={onPick} onCancel={() => {}} />
+    </Provider>
+  );
+  const { rerender } = render(step());
+  fill("Search by name or address", "kiel");
+  fireEvent.click(await screen.findByRole("button", { name: /^Kiel/ }));
+  click("Save");
+  rerender(step(onPick.mock.calls[0]![2]));
+  click("Save");
+  expect(onPick.mock.calls[1]![0]).toEqual({ name: "Kiel", lat: 54.3233, lon: 10.1394, osm: kiel.osm, mapsQuery: kiel.mapsQuery, address: kiel.address });
 });

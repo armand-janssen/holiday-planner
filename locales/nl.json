@@ -237,6 +237,33 @@
       "departureNotAfterArrival": "De vertrekdatum moet na de aankomstdatum liggen: een verblijf is minstens één nacht."
     }
   },
+  "crossings": {
+    "title": "Overtochten",
+    "empty": "Nog geen overtochten.",
+    "add": "Overtocht toevoegen",
+    "newCrossing": "Nieuwe overtocht",
+    "from": "Vertrekhaven",
+    "to": "Aankomsthaven",
+    "departureDate": "Vertrekdatum",
+    "departureTime": "Vertrektijd",
+    "arrivalDate": "Aankomstdatum",
+    "arrivalTime": "Aankomsttijd",
+    "timeHint": "Niet verplicht. Plaatselijke tijd in de haven.",
+    "night": "1 nacht aan boord",
+    "nights": "{count} nachten aan boord",
+    "next": "Volgende",
+    "remove": "Verwijderen",
+    "removeConfirm": "De overtocht “{name}” verwijderen? Dit kan niet ongedaan worden gemaakt.",
+    "removeConfirmed": "Overtocht verwijderen",
+    "cancel": "Annuleren",
+    "invalid": {
+      "departureDate": "Vul een vertrekdatum in.",
+      "arrivalDate": "Vul een aankomstdatum in.",
+      "arrivalBeforeDeparture": "De aankomstdatum kan niet voor de vertrekdatum liggen.",
+      "departureTime": "Vul een tijd in als uren en minuten, of laat het veld leeg.",
+      "arrivalTime": "Vul een tijd in als uren en minuten, of laat het veld leeg."
+    }
+  },
   "pois": {
     "title": "POI's",
     "empty": "Nog geen POI's.",
@@ -294,6 +321,7 @@
     "coordinatesHint": "Breedtegraad, lengtegraad. Bijvoorbeeld: 52.3600, 4.8852",
     "name": "Naam",
     "save": "Opslaan",
+    "back": "Terug",
     "cancel": "Annuleren",
     "invalidName": "Vul een naam in van 1 tot 100 tekens, zonder regeleinden of andere stuurtekens.",
     "address": "Adres",
@@ -425,7 +453,11 @@
     "no_route": "Geen route gevonden tussen deze plaatsen.",
     "stay_outside_trip": "Het verblijf valt buiten de reisdata.",
     "stay_overlaps": "Het verblijf overlapt een ander verblijf. Aankomen op de dag dat een ander verblijf eindigt mag wel.",
+    "stay_overlaps_crossing": "Het verblijf valt in een nacht aan boord of om een overtocht heen. Aankomen op de dag dat de boot aankomt en vertrekken op de dag dat de boot vertrekt mag wel.",
     "stays_outside_trip": "Een verblijf zou buiten deze reisdata vallen. Wijzig of verwijder dat verblijf eerst.",
+    "crossing_outside_trip": "De overtocht valt buiten de reisdata.",
+    "crossing_overlaps": "De overtocht valt in de nachten van een verblijf of van een andere overtocht. Vertrekken op de dag dat een verblijf eindigt en aankomen op de dag dat een verblijf begint mag wel.",
+    "crossings_outside_trip": "Een overtocht zou buiten deze reisdata vallen. Wijzig of verwijder die overtocht eerst.",
     "not_found": "Deze pagina bestaat niet.",
     "invite_invalid": "Deze uitnodigingslink is onbekend, verlopen of ingetrokken. Vraag om een nieuwe link.",
     "example_photos_off": "Foto's van Pixabay zijn niet beschikbaar.",
