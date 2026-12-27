@@ -454,7 +454,7 @@ test("while selecting, a group's checkbox is about the rows that show; what a fi
   expect(JSON.parse(String(fetchMock.mock.calls[0]![1]?.body))).toEqual({ poiIds: ["1", "2"], stayId: "2" });
   // The filter stays, and so does the button to select more.
   expect(searchField().value).toBe("strand");
-  expect(document.activeElement).toBe(screen.getByRole("button", { name: "Select" }));
+  await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: "Select" })));
 });
 
 test("selecting starts at the first checkbox that shows, and without a match at the filters", () => {
