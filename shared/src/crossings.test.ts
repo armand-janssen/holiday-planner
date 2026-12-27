@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { crossingDatesProblem, inJourneyOrder, tripHoldsCrossings } from "./crossings.ts";
+import { crossingDatesProblem, inJourneyOrder, journey, tripHoldsCrossings } from "./crossings.ts";
 import { stayDatesProblem } from "./stays.ts";
 
 const trip = { startDate: "2026-07-04", endDate: "2026-07-18" };
@@ -81,4 +81,13 @@ test("crossings are in the order of the journey: by departure, then arrival date
     boat("there", "2026-07-04", "2026-07-05", null),
   ];
   expect(inJourneyOrder(added).map(({ name }) => name)).toEqual(["there", "morning", "morning too", "evening", "no time", "no time either", "night", "back"]);
+});
+
+test("stays and crossings are one journey, by start date, then end date: a crossing within one day comes after the stay that ends that day and before the one that starts", () => {
+  const home = { ...stay("2026-07-05", "2026-07-09"), name: "first" };
+  const next = { ...stay("2026-07-09", "2026-07-12"), name: "second" };
+  const boat = (name: string, departureDate: string, arrivalDate: string, departureTime: string | null = null) => ({ name, departureDate, arrivalDate, departureTime });
+  const crossings = [boat("back", "2026-07-12", "2026-07-13"), boat("later", "2026-07-09", "2026-07-09"), boat("earlier", "2026-07-09", "2026-07-09", "10:00"), boat("there", "2026-07-04", "2026-07-05")];
+  expect(journey([next, home], crossings).map(({ name }) => name)).toEqual(["there", "first", "earlier", "later", "second", "back"]);
+  expect(journey([next, home], []).map(({ name }) => name)).toEqual(["first", "second"]);
 });

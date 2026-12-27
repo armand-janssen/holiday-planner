@@ -239,6 +239,7 @@
   },
   "crossings": {
     "title": "Overtochten",
+    "crossing": "Overtocht",
     "empty": "Nog geen overtochten.",
     "add": "Overtocht toevoegen",
     "newCrossing": "Nieuwe overtocht",

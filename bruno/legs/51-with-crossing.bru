@@ -1,0 +1,26 @@
+meta {
+  name: The legs go to the departure harbour and on from the arrival harbour
+  type: http
+  seq: 51
+}
+
+get {
+  url: {{apiUrl}}/trips/{{legsTripId}}/legs
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("the crossing is no leg, and its harbours are places as such", function () {
+    const { legs, totalDistanceMeters } = res.getBody();
+    expect(legs.map((leg) => `${leg.from.name} > ${leg.to.name}`)).to.eql(["Thuis > Kiel", "Göteborg > De Berk", "De Berk > Hotel Maas", "Hotel Maas > Thuis"]);
+    expect(totalDistanceMeters).to.equal(legs.reduce((sum, leg) => sum + leg.distanceMeters, 0));
+    expect(legs[0].to).to.eql({ name: "Kiel", lat: bru.getVar("legsKielLat"), lon: 5 });
+    expect(legs[1].from).to.eql({ name: "Göteborg", lat: bru.getVar("legsGoteborgLat"), lon: 5 });
+    expect(legs.slice(0, 2).map((leg) => leg.distanceMeters)).to.eql([100000, 50000]);
+  });
+}

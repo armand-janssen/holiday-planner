@@ -102,6 +102,7 @@ export default async function TripPage({ params }: { params: Promise<{ id: strin
           <TripLegs
             trip={trip}
             stays={stays}
+            crossings={crossingsAnswer.data}
             pois={pois}
             tileUrl={tileUrl()}
             locale={locale}
@@ -114,6 +115,7 @@ export default async function TripPage({ params }: { params: Promise<{ id: strin
               timeline: messages.timeline,
               stays: messages.stays,
               days: messages.days,
+              crossings: messages.crossings,
               pois: messages.pois,
               travelTimes: messages.travelTimes,
               places: messages.places,
