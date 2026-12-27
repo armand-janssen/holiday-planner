@@ -1,6 +1,24 @@
-import type { PoiCategory, StayType, TravelMode } from "@holiday-planner/shared";
+import type { PoiIcon, StayType, TravelMode } from "@holiday-planner/shared";
 // By name only, never the whole set or the dynamic loader: only these end up in the app.
 import {
+  Anchor,
+  Building2,
+  Castle,
+  Church,
+  Coffee,
+  Croissant,
+  Cross,
+  Drama,
+  FerrisWheel,
+  Footprints,
+  Fuel,
+  ShoppingCart,
+  ToyBrick,
+  TrainFront,
+  TreePine,
+  Umbrella,
+  WavesLadder,
+  Wine,
   ArrowLeft,
   BedDouble,
   CalendarDays,
@@ -63,15 +81,35 @@ export const actionIcons = {
 
 export const tabIcons: Record<TripTab, LucideIcon> = { timeline: GitCommitVertical, route: Route, stays: BedDouble, pois: MapPin, sharing: Users };
 
-// The kinds of place: the Lucide icon closest to the shape of each one's marker on the map (leaflet-map.tsx).
+// Home and the stay types: the Lucide icon closest to the shape of each one's marker on the map (leaflet-map.tsx).
 export const homeIcon: LucideIcon = House;
 export const stayTypeIcons: Record<StayType, LucideIcon> = { camping: Tent, hotel: Hotel, bnb: BedDouble, other: Star };
-export const poiCategoryIcons: Record<PoiCategory, LucideIcon> = {
+// The icons a POI category can have: also what its marker on the map shows.
+export const poiIcons: Record<PoiIcon, LucideIcon> = {
   museum: Landmark,
-  parking: SquareParking,
-  restaurant: Utensils,
+  castle: Castle,
+  church: Church,
+  town: Building2,
+  theatre: Drama,
+  nature: TreePine,
+  walk: Footprints,
   viewpoint: Mountain,
+  beach: Umbrella,
+  swimming: WavesLadder,
+  activity: FerrisWheel,
+  playground: ToyBrick,
+  restaurant: Utensils,
+  cafe: Coffee,
+  winery: Wine,
+  bakery: Croissant,
+  supermarket: ShoppingCart,
   shop: ShoppingBag,
+  parking: SquareParking,
+  fuel: Fuel,
+  station: TrainFront,
+  harbour: Anchor,
+  campsite: Tent,
+  hospital: Cross,
   other: Circle,
 };
 

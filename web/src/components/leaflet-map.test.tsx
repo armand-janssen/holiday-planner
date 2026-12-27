@@ -1,4 +1,4 @@
-import { POI_CATEGORIES } from "@holiday-planner/shared";
+import { POI_ICONS } from "@holiday-planner/shared";
 import L from "leaflet";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, test, vi } from "vitest";
@@ -60,12 +60,16 @@ test("in the default theme the popup's link to Google Maps is its icon alone, st
   expect(link.getAttribute("href")).toBe("https://www.google.com/maps/search/?api=1&query=52.09070,5.12140");
 });
 
-test("every POI category has a marker icon of its own, unlike those of home, a place and the stay types", () => {
-  const kinds = [...POI_CATEGORIES.map((category) => `poi-${category}` as const), "home", "place", "camping", "hotel", "bnb", "other"] as const;
+test("every icon of a POI category has a marker of its own, unlike those of home, a place and the stay types", () => {
+  const kinds = [...POI_ICONS.map((code) => `poi-${code}` as const), "home", "place", "camping", "hotel", "bnb", "other"] as const;
   const container = show(kinds.map((kind, index) => ({ kind, place: { ...museum, lat: 50 + index } })));
-  const shapes = [...container.querySelectorAll(".leaflet-marker-icon path")].map((path) => path.getAttribute("d"));
-  expect(shapes).toHaveLength(12);
-  expect(new Set(shapes).size).toBe(12);
+  // A POI's marker is a sign that refers to the icon on it, which the map has drawn once.
+  const shapes = [...container.querySelectorAll(".leaflet-marker-icon")].map((marker) => {
+    const sign = marker.querySelector("use")?.getAttribute("href");
+    return sign ? container.querySelector(sign)!.innerHTML : marker.querySelector("path")!.getAttribute("d");
+  });
+  expect(shapes).toHaveLength(POI_ICONS.length + 6);
+  expect(new Set(shapes).size).toBe(shapes.length);
 });
 
 test("a POI's popup shows its name, category, notes and url: all as text, the url as a link that opens in a new tab", async () => {

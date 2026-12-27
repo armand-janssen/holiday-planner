@@ -1,0 +1,19 @@
+meta {
+  name: The reader accepts the link
+  type: http
+  seq: 18
+}
+
+post {
+  url: {{apiUrl}}/invites/{{categoriesToken}}/accept
+  body: json
+  auth: none
+}
+
+body:json {
+  {}
+}
+
+assert {
+  res.status: eq 200
+}

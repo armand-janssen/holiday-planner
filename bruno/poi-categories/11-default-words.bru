@@ -1,0 +1,20 @@
+meta {
+  name: The default search of its example photo has the category's words
+  type: http
+  seq: 11
+}
+
+post {
+  url: {{apiUrl}}/trips/{{categoriesTripId}}/pois/{{categoriesPoiId}}/example-photo/search
+  body: json
+  auth: none
+}
+
+body:json {
+  {}
+}
+
+assert {
+  res.status: eq 200
+  res.body.words: eq winery Amsterdam
+}

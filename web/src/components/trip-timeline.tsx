@@ -5,14 +5,16 @@ import { journey, legEnds, poisOfDay, stayDays, tripTimeline, type Crossing, typ
 import NextLink from "next/link";
 import { useEffect } from "react";
 import { formatDate } from "../format.ts";
-import { actionIcons, homeIcon, poiCategoryIcons, rowIcons, sectionIcons, stayTypeIcons, travelModeIcons } from "../icons.ts";
+import { actionIcons, homeIcon, poiIcons, rowIcons, sectionIcons, stayTypeIcons, travelModeIcons } from "../icons.ts";
 import type { Locale, Messages } from "../messages.ts";
+import { categoryOf } from "../poi-categories.ts";
 import { ActionButton } from "./action-button.tsx";
 import { Button } from "./button.tsx";
 import { CrossingFacts } from "./crossing-facts.tsx";
 import { HeaderImage } from "./header-image.tsx";
 import { Card, cardStrip, Chip, CompactList, Connector, EmptyState, ListRow, RowFacts, SectionCard, SectionHeading, SubHeading, Timeline, TimelineStep } from "./layout.tsx";
 import { LegFacts, legName, LegsTotal } from "./leg-facts.tsx";
+import { usePoiCategories } from "./poi-categories.tsx";
 import { useActionLabels } from "./provider.tsx";
 import type { ShownKind, ShownPlace } from "./trip-selection.tsx";
 
@@ -47,6 +49,7 @@ type Props = {
  */
 export function TripTimeline({ trip, stays, crossings, pois, legs, error, readOnly, locale, messages, onShowOnMap, scrollTo }: Props) {
   const t = messages.timeline;
+  const categories = usePoiCategories();
   // With its text the action is wide: on a phone it goes under the name, so a long name has the card's whole width.
   const actionBelow = useActionLabels() === "icon-text";
   useEffect(() => {
@@ -127,7 +130,7 @@ export function TripTimeline({ trip, stays, crossings, pois, legs, error, readOn
             </SubHeading>
             <CompactList ordered={day !== ""} aria-label={name} textStyle="sm">
               {planned.map((poi) => (
-                <ListRow key={poi.id} icon={poiCategoryIcons[poi.category]}>
+                <ListRow key={poi.id} icon={poiIcons[categoryOf(categories, poi.category).icon]}>
                   <Link asChild overflowWrap="anywhere" minW="0">
                     <NextLink href={`/trips/${trip.id}/pois/${poi.id}`}>{poi.place.name}</NextLink>
                   </Link>

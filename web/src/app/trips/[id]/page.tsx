@@ -1,6 +1,7 @@
-import { tripAccess, type Crossing, type ExamplePhotoState, type Invite, type ListedStay, type Member, type Poi, type TripWithRole } from "@holiday-planner/shared";
+import { tripAccess, type Crossing, type ExamplePhotoState, type Invite, type ListedStay, type Member, type Poi, type PoiCategory, type TripWithRole } from "@holiday-planner/shared";
 import { BackLink } from "../../../components/back-link.tsx";
 import { Chip, PageStack, PageTitle } from "../../../components/layout.tsx";
+import { PoiCategories } from "../../../components/poi-categories.tsx";
 import { Refused, type RefusedError } from "../../../components/refused.tsx";
 import { TripActions } from "../../../components/trip-actions.tsx";
 import { TripCrossings } from "../../../components/trip-crossings.tsx";
@@ -14,6 +15,7 @@ import { TripStays } from "../../../components/trip-stays.tsx";
 import { TripPageStrip } from "../../../components/trip-strip.tsx";
 import { formatDate } from "../../../format.ts";
 import { travelModeIcons } from "../../../icons.ts";
+import { shownCategories } from "../../../poi-categories.ts";
 import { messagesFor } from "../../../messages.ts";
 import { requestFromApi } from "../../../request-api.ts";
 import { chosenTheme } from "../../../chosen-theme.ts";
@@ -26,11 +28,12 @@ export default async function TripPage({ params }: { params: Promise<{ id: strin
   const t = messages.trips;
   // Encoded, so an address like /trips/..%2Fusers cannot ask the API for something else.
   const path = `/trips/${encodeURIComponent((await params).id)}`;
-  const [answer, staysAnswer, crossingsAnswer, poisAnswer, membersAnswer, headerAnswer, user] = await Promise.all([
+  const [answer, staysAnswer, crossingsAnswer, poisAnswer, categoriesAnswer, membersAnswer, headerAnswer, user] = await Promise.all([
     requestFromApi<TripWithRole>(path),
     requestFromApi<ListedStay[]>(`${path}/stays`),
     requestFromApi<Crossing[]>(`${path}/crossings`),
     requestFromApi<Poi[]>(`${path}/pois`),
+    requestFromApi<PoiCategory[]>("/poi-categories"),
     requestFromApi<Member[]>(`${path}/members`),
     // With the page, so it does not move when the photo is there. Without an answer, the theme's photo.
     requestFromApi<ExamplePhotoState>(`${path}/header-photo`),
@@ -42,6 +45,7 @@ export default async function TripPage({ params }: { params: Promise<{ id: strin
   if ("error" in staysAnswer) return refused(staysAnswer.error);
   if ("error" in crossingsAnswer) return refused(crossingsAnswer.error);
   if ("error" in poisAnswer) return refused(poisAnswer.error);
+  if ("error" in categoriesAnswer) return refused(categoriesAnswer.error);
   if ("error" in membersAnswer) return refused(membersAnswer.error);
   const trip = answer.data;
   const canShare = tripAccess(trip.role, "share") === "allowed";
@@ -102,36 +106,38 @@ export default async function TripPage({ params }: { params: Promise<{ id: strin
           </TripHeader>
           {/* The legs are fetched by the browser: a route that is not cached yet can take seconds, and the page does not wait for it.
               The timeline and the route tabs are made with them, the others by the page. */}
-          <TripLegs
-            trip={trip}
-            stays={stays}
-            crossings={crossingsAnswer.data}
-            pois={pois}
-            tileUrl={tileUrl()}
-            locale={locale}
-            readOnly={readOnly}
-            // Only the texts the map and the picker show go to the browser.
-            messages={{
-              home: messages.home,
-              legs: messages.legs,
-              route: messages.route,
-              timeline: messages.timeline,
-              stays: messages.stays,
-              days: messages.days,
-              crossings: messages.crossings,
-              pois: messages.pois,
-              travelTimes: messages.travelTimes,
-              places: messages.places,
-              map: messages.map,
-              errors: messages.errors,
-            }}
-            tabs={[
-              { value: "stays", label: messages.stays.title, content: staysTab },
-              { value: "pois", label: messages.pois.title, content: poisTab },
-              { value: "sharing", label: messages.sharing.title, content: sharingTab },
-            ]}
-            tabsLabel={t.tabs}
-          />
+          <PoiCategories categories={shownCategories(categoriesAnswer.data, locale)}>
+            <TripLegs
+              trip={trip}
+              stays={stays}
+              crossings={crossingsAnswer.data}
+              pois={pois}
+              tileUrl={tileUrl()}
+              locale={locale}
+              readOnly={readOnly}
+              // Only the texts the map and the picker show go to the browser.
+              messages={{
+                home: messages.home,
+                legs: messages.legs,
+                route: messages.route,
+                timeline: messages.timeline,
+                stays: messages.stays,
+                days: messages.days,
+                crossings: messages.crossings,
+                pois: messages.pois,
+                travelTimes: messages.travelTimes,
+                places: messages.places,
+                map: messages.map,
+                errors: messages.errors,
+              }}
+              tabs={[
+                { value: "stays", label: messages.stays.title, content: staysTab },
+                { value: "pois", label: messages.pois.title, content: poisTab },
+                { value: "sharing", label: messages.sharing.title, content: sharingTab },
+              ]}
+              tabsLabel={t.tabs}
+            />
+          </PoiCategories>
         </TripEditing>
       </TripSelection>
     </PageStack>

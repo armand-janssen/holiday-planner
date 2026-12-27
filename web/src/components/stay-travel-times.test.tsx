@@ -3,7 +3,7 @@ import type { Poi, PoiTravelTimes, Stay, TravelTime } from "@holiday-planner/sha
 import { afterEach, expect, test, vi } from "vitest";
 import en from "../../../locales/en.json";
 import nl from "../../../locales/nl.json";
-import { Provider } from "./provider.tsx";
+import { Provider } from "../test/poi-categories.tsx";
 import { StayPois, StayTravelTimes } from "./stay-travel-times.tsx";
 
 afterEach(() => {
@@ -28,7 +28,7 @@ function show(answer: () => Promise<Response>, messages = en, locale: "en" | "nl
   const fetchMock = vi.fn<typeof fetch>(answer);
   vi.stubGlobal("fetch", fetchMock);
   const page = (list: Poi[], at: Stay) => (
-    <Provider>
+    <Provider locale={locale}>
       <StayTravelTimes tripId="7" stay={at} pois={list} messages={messages} locale={locale} />
     </Provider>
   );

@@ -6,7 +6,7 @@ import { placeColumns, toPlace, type PlaceColumns } from "./osm-columns.ts";
 export type PoiRow = PlaceColumns & {
   id: string;
   stay_id: string | null;
-  category: Poi["category"];
+  category: string;
   url: string | null;
   notes: string | null;
   source: Poi["source"];

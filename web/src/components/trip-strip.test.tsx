@@ -5,7 +5,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import en from "../../../locales/en.json";
 import nl from "../../../locales/nl.json";
 import type { PlaceMap } from "./place-map.tsx";
-import { Provider } from "./provider.tsx";
+import { Provider } from "../test/poi-categories.tsx";
 import { TripLegs } from "./trip-legs.tsx";
 import { TripSelection } from "./trip-selection.tsx";
 import { TripListStrip, TripPageStrip } from "./trip-strip.tsx";

@@ -46,12 +46,10 @@ test("the place keeps the OpenStreetMap object it was found as; left out or null
   }
 });
 
-test("the category is one of the six", () => {
-  for (const category of ["museum", "parking", "restaurant", "viewpoint", "shop", "other"]) {
-    expect(poiInput({ ...museum, category })).toMatchObject({ category });
-  }
+test("the category is a text without control characters; whether it exists the database decides", () => {
+  expect(poiInput({ ...museum, category: "winery" })).toMatchObject({ category: "winery" });
   expect(poiInput({ ...museum, category: undefined })).toEqual(refused("category", "required"));
-  for (const category of ["Museum", "winery", "", 1, null]) expect(poiInput({ ...museum, category })).toEqual(refused("category", "invalid"));
+  for (const category of ["a\u0000b", 1, null, ["museum"]]) expect(poiInput({ ...museum, category })).toEqual(refused("category", "invalid"));
 });
 
 test("the source is search, map-click or coordinates", () => {
@@ -113,7 +111,7 @@ test("the stay is the id of a stay, written the one way an id is written", () =>
 });
 
 test("what is wrong is reported in the order category, place, url, notes, stay, source", () => {
-  const allWrong = { category: "winery", place: { lat: 91 }, url: "x", notes: 1, stayId: "x", source: "x" };
+  const allWrong = { category: 1, place: { lat: 91 }, url: "x", notes: 1, stayId: "x", source: "x" };
   expect(poiInput(allWrong)).toEqual(refused("category", "invalid"));
   expect(poiInput({ ...allWrong, category: "shop" })).toEqual({ code: "invalid_coordinates" });
   expect(poiInput({ ...allWrong, category: "shop", place: museum.place })).toEqual(refused("url", "invalid"));

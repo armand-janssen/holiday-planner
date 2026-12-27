@@ -6,9 +6,11 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { formatDate } from "../format.ts";
 import type { Locale, Messages } from "../messages.ts";
-import { poiCategoryIcons, sectionIcons } from "../icons.ts";
+import { categoryOf } from "../poi-categories.ts";
+import { poiIcons, sectionIcons } from "../icons.ts";
 import { Button } from "./button.tsx";
 import { CompactList, EmptyState, ListRow, RowFacts, SectionCard, SubHeading } from "./layout.tsx";
+import { usePoiCategories } from "./poi-categories.tsx";
 import { SelectField } from "./select-field.tsx";
 
 /**
@@ -35,6 +37,7 @@ export function StayDays({
   readOnly?: boolean;
 }) {
   const t = messages.days;
+  const categories = usePoiCategories();
   const router = useRouter();
   const [sending, setSending] = useState(false);
   // Until the page's new data is there, its old order must not be sent.
@@ -80,7 +83,7 @@ export function StayDays({
       return send(`/stays/${stay.id}/days/${day!.day}`, { poiIds: ids });
     };
     return (
-      <ListRow key={poi.id} icon={poiCategoryIcons[poi.category]}>
+      <ListRow key={poi.id} icon={poiIcons[categoryOf(categories, poi.category).icon]}>
         <RowFacts align="center" columnGap="2" rowGap="1">
           <Text fontWeight="bold" overflowWrap="anywhere" minW="0" me="auto">
             {poi.place.name}

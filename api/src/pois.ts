@@ -2,7 +2,6 @@ import {
   MAX_NOTES_LENGTH,
   MAX_POIS_AT_ONCE,
   MAX_URL_LENGTH,
-  POI_CATEGORIES,
   POI_SOURCES,
   isWebUrl,
   type ApiError,
@@ -23,8 +22,9 @@ export type PoiInput = Omit<Poi, "id" | "day" | "dayOrder">;
 export function poiInput(body: Record<string, unknown>): PoiInput | ApiError {
   const invalid = (field: string, reason: string) => ({ code: "validation_failed", field, reason });
   if (body.category === undefined) return invalid("category", "required");
-  const category = POI_CATEGORIES.find((code) => code === body.category);
-  if (!category) return invalid("category", "invalid");
+  const { category } = body;
+  // Whether there is such a category the database decides (`savePoi`); it takes no NUL byte.
+  if (typeof category !== "string" || controlCharacters.test(category)) return invalid("category", "invalid");
   const place = mappedPlaceInput(body.place);
   if ("code" in place) return place;
   // Url and notes are optional: left out, null and empty all mean "none".
@@ -74,10 +74,11 @@ export async function listPois(db: Db, tripId: string): Promise<Poi[]> {
 
 /**
  * Adds a POI to a trip that `accessTrip` allowed, or with `poiId` changes that POI of the trip.
- * Answers the POI; `not_found` when the trip is gone or has no such POI; or `invalid_stay` when
- * the stay it is assigned to is not a stay of this trip, with nothing changed.
+ * Answers the POI; `not_found` when the trip is gone or has no such POI; or, with nothing changed,
+ * `invalid_stay` when the stay it is assigned to is not a stay of this trip and `invalid_category` when
+ * its category does not exist.
  */
-export async function savePoi(db: Db, tripId: string, input: PoiInput, poiId?: string): Promise<Poi | "not_found" | "invalid_stay"> {
+export async function savePoi(db: Db, tripId: string, input: PoiInput, poiId?: string): Promise<Poi | "not_found" | "invalid_stay" | "invalid_category"> {
   const { osm, address, mapsQuery } = input.place;
   const values = [input.stayId, input.place.name, input.place.lat, input.place.lon, input.category, input.url, input.notes, input.source, osm?.type ?? null, osm?.id ?? null, address, mapsQuery, tripId];
   try {
@@ -93,9 +94,10 @@ export async function savePoi(db: Db, tripId: string, input: PoiInput, poiId?: s
     return row ? toPoi(row) : "not_found";
   } catch (error) {
     // The database decides, so no stay removed or trip deleted at the same moment slips through:
-    // the stay must be one of this trip, and the trip must still be there.
+    // the stay must be one of this trip, and the category and the trip must be there.
     const constraint = (error as { constraint?: unknown } | null)?.constraint;
     if (constraint === "pois_stay_of_same_trip") return "invalid_stay";
+    if (constraint === "pois_category_fkey") return "invalid_category";
     if (constraint === "pois_trip_id_fkey") return "not_found";
     throw error;
   }
@@ -158,6 +160,7 @@ export async function poiRoute(
     if (poi === "not_found") return notFound;
     // A stay of another trip and a stay that does not exist are refused alike.
     if (poi === "invalid_stay") return { status: 400, body: { code: "validation_failed", field: "stayId", reason: "invalid" } };
+    if (poi === "invalid_category") return { status: 400, body: { code: "validation_failed", field: "category", reason: "invalid" } };
     return { status: poiId ? 200 : 201, body: poi };
   }
   // One stay, or none, for several POIs at once.

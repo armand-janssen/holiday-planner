@@ -4,7 +4,7 @@ import { afterEach, expect, test, vi } from "vitest";
 import en from "../../../locales/en.json";
 import nl from "../../../locales/nl.json";
 import type { Locale } from "../messages.ts";
-import { Provider } from "./provider.tsx";
+import { Provider } from "../test/poi-categories.tsx";
 import { TripPois } from "./trip-pois.tsx";
 
 const refresh = vi.hoisted(() => vi.fn());
@@ -33,7 +33,7 @@ const berk: Stay = { id: "3", type: "camping", place: place("De Berk", 4.9), arr
 const maas: Stay = { id: "2", type: "hotel", place: place("Maas", 5.1), arrivalDate: "2026-07-10", departureDate: "2026-07-12" };
 type Options = { readOnly?: boolean; stays?: Stay[]; locale?: Locale };
 const tab = (pois: Poi[], { readOnly = false, stays = [berk, maas], locale = "en" }: Options = {}) => (
-  <Provider>
+  <Provider locale={locale}>
     <TripPois tripId="7" pois={pois} stays={stays} readOnly={readOnly} locale={locale} messages={{ en, nl }[locale]} />
   </Provider>
 );

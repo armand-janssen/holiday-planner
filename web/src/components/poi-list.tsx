@@ -1,3 +1,5 @@
+"use client";
+
 import { Flex, Link } from "@chakra-ui/react";
 import { distanceKm, type Poi, type Stay } from "@holiday-planner/shared";
 import NextLink from "next/link";
@@ -5,9 +7,11 @@ import type { ReactNode } from "react";
 import { formatDate, formatNumber } from "../format.ts";
 import type { Locale, Messages } from "../messages.ts";
 import { GoogleMapsLink } from "./google-maps-link.tsx";
-import { poiCategoryIcons } from "../icons.ts";
+import { poiIcons } from "../icons.ts";
+import { categoryOf } from "../poi-categories.ts";
 import { Checkbox } from "./checkbox.tsx";
 import { Chip, CompactList, ListRow, RowFacts, selectedFill } from "./layout.tsx";
+import { usePoiCategories } from "./poi-categories.tsx";
 import { ShowOnMapButton } from "./show-on-map-button.tsx";
 
 /**
@@ -48,12 +52,13 @@ export function PoiList({
   messages: Messages["pois"];
   locale: Locale;
 }) {
+  const categories = usePoiCategories();
   return (
     <CompactList aria-label={label} aria-busy={busy}>
       {pois.map((poi) => (
         <ListRow
           key={poi.id}
-          icon={poiCategoryIcons[poi.category]}
+          icon={poiIcons[categoryOf(categories, poi.category).icon]}
           actions={
             <>
               {showOnMap && <ShowOnMapButton kind="poi" id={poi.id} name={poi.place.name} text={showOnMap} />}
@@ -72,7 +77,7 @@ export function PoiList({
             <Link asChild fontWeight="bold" minW="0" overflowWrap="anywhere">
               <NextLink href={`/trips/${tripId}/pois/${poi.id}`}>{poi.place.name}</NextLink>
             </Link>
-            <Chip>{t.categories[poi.category]}</Chip>
+            <Chip>{categoryOf(categories, poi.category).name}</Chip>
             {showDay && poi.day && <Chip>{formatDate(new Date(poi.day), locale)}</Chip>}
           </RowFacts>
           {details?.(poi)}

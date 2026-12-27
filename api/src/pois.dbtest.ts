@@ -1,6 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
+import { POI_ICONS } from "@holiday-planner/shared";
 import { Pool } from "pg";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { createApp } from "./app.ts";
@@ -96,7 +97,8 @@ test("a refused POI is not saved: body, category, coordinates, name, url, notes,
   const invalid = (field: string, reason: string) => ({ status: 400, body: { code: "validation_failed", field, reason } });
   const refused: [unknown, unknown][] = [
     ["Rijksmuseum", { status: 400, body: { code: "invalid_request" } }],
-    [{ ...museum, category: "winery" }, invalid("category", "invalid")],
+    [{ ...museum, category: "casino" }, invalid("category", "invalid")],
+    [{ ...museum, category: "a\u0000b" }, invalid("category", "invalid")],
     [{ ...museum, place: undefined }, { status: 400, body: { code: "invalid_coordinates" } }],
     [{ ...museum, place: { ...museum.place, lon: 181 } }, { status: 400, body: { code: "invalid_coordinates" } }],
     [{ ...museum, place: { ...museum.place, name: "" } }, invalid("name", "required")],
@@ -120,6 +122,46 @@ test("a refused POI is not saved: body, category, coordinates, name, url, notes,
     expect(await owner("PUT", `${path}/pois/${id}`, body)).toEqual(refusal);
   }
   expect((await owner("GET", `${path}/pois`)).body).toEqual([{ id, ...museum }]);
+});
+
+const categories = [
+  ["museum", "Museum", "Museum"],
+  ["sight", "Bezienswaardigheid", "Sight"],
+  ["town", "Stad of dorp", "Town or village"],
+  ["nature", "Natuur", "Nature"],
+  ["viewpoint", "Uitzichtpunt", "Viewpoint"],
+  ["beach", "Strand", "Beach"],
+  ["activity", "Activiteit", "Activity"],
+  ["restaurant", "Restaurant", "Restaurant"],
+  ["cafe", "Café", "Café"],
+  ["winery", "Wijnhuis", "Winery"],
+  ["supermarket", "Supermarkt", "Supermarket"],
+  ["shop", "Winkel", "Shop"],
+  ["parking", "Parkeerplaats", "Parking"],
+  ["other", "Anders", "Other"],
+] as const;
+
+test("whoever is logged in gets the categories in their order, 'other' last, and nobody else does", async () => {
+  const user = await userWithSession("someone");
+  const { status, body } = await user("GET", "/poi-categories");
+  expect(status).toBe(200);
+  // Without a trip; each with an icon of its own, and nothing the pages do not show.
+  expect(body).toEqual(categories.map(([code, nl, en]) => ({ code, names: { nl, en }, icon: expect.any(String) })));
+  const icons = body.map(({ icon }: { icon: string }) => icon);
+  expect(new Set(icons).size).toBe(14);
+  for (const icon of icons) expect(POI_ICONS).toContain(icon);
+  const anonymous = await fetch(`${url}/poi-categories`);
+  expect([anonymous.status, await anonymous.json()]).toEqual([401, { code: "not_authenticated" }]);
+  expect(await user("POST", "/poi-categories", {})).toEqual(notFound);
+});
+
+test("a POI can get every category, when it is added and when it is changed", async () => {
+  const { owner, path } = await ownerWithTrip();
+  const { id } = (await owner("POST", `${path}/pois`, museum)).body;
+  for (const [category] of categories) {
+    expect(await owner("POST", `${path}/pois`, { ...parking, category })).toMatchObject({ status: 201, body: { category } });
+    expect(await owner("PUT", `${path}/pois/${id}`, { ...museum, category })).toEqual({ status: 200, body: { id, ...museum, category } });
+  }
 });
 
 test("a POI saved before places had an address has none and no text for Google Maps, and gets both when it is changed", async () => {
@@ -323,20 +365,23 @@ test("a POI saved for a trip that is gone (deleted after the access check) is no
   expect((await owner("GET", `${path}/pois`)).body).toHaveLength(1);
 });
 
-test("the database itself refuses a POI at a stay of another trip, one that is not on earth and one without a trip", async () => {
+test("the database itself refuses a POI at a stay of another trip, one that is not on earth, one without a trip and one of a category that does not exist", async () => {
   const { owner, path } = await ownerWithTrip();
   const tripId = path.split("/")[2];
   const otherTripId = (await owner("POST", "/trips", summer)).body.id;
   const stayId = (await owner("POST", `${path}/stays`, berk)).body.id;
-  const insert = (trip: string | null, stay: string | null, lat = 52.36) =>
-    db.query("insert into pois (trip_id, stay_id, name, lat, lon, category, source) values ($1, $2, 'x', $3, 4.9, 'other', 'search')", [trip, stay, lat]);
+  const insert = (trip: string | null, stay: string | null, lat = 52.36, category = "other") =>
+    db.query("insert into pois (trip_id, stay_id, name, lat, lon, category, source) values ($1, $2, 'x', $3, 4.9, $4, 'search')", [trip, stay, lat, category]);
   await expect(insert(otherTripId, stayId)).rejects.toMatchObject({ constraint: "pois_stay_of_same_trip" });
   await expect(insert(tripId, "999999")).rejects.toMatchObject({ constraint: "pois_stay_of_same_trip" });
   await expect(insert(tripId, null, 91)).rejects.toMatchObject({ constraint: "pois_on_earth" });
   await expect(insert(null, null)).rejects.toThrow(/null value/);
   await expect(insert("999999", null)).rejects.toMatchObject({ constraint: "pois_trip_id_fkey" });
+  await expect(insert(tripId, null, 52.36, "casino")).rejects.toMatchObject({ constraint: "pois_category_fkey" });
   await insert(tripId, stayId);
   await insert(tripId, null);
+  // Nor can a category go while a POI has it.
+  await expect(db.query("delete from poi_categories where code = 'other'")).rejects.toMatchObject({ constraint: "pois_category_fkey" });
   // A POI cannot be moved to another trip while it keeps its stay.
   await expect(db.query("update pois set trip_id = $1 where stay_id is not null", [otherTripId])).rejects.toMatchObject({ constraint: "pois_stay_of_same_trip" });
   // Removing the stay empties only the stay: the POI keeps its trip.

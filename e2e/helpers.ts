@@ -123,6 +123,24 @@ export const test = base.extend<{ hydrationCover: boolean; coverPagesOrNot: void
 // The admin that docker-compose.test.yml gives the API. Tests leave it as it is.
 export const admin = { username: "admin", password: "test-admin-password" };
 
+/** The POI categories the database starts with, by code: their English and Dutch names, in their order. */
+export const poiCategories = {
+  museum: { en: "Museum", nl: "Museum" },
+  sight: { en: "Sight", nl: "Bezienswaardigheid" },
+  town: { en: "Town or village", nl: "Stad of dorp" },
+  nature: { en: "Nature", nl: "Natuur" },
+  viewpoint: { en: "Viewpoint", nl: "Uitzichtpunt" },
+  beach: { en: "Beach", nl: "Strand" },
+  activity: { en: "Activity", nl: "Activiteit" },
+  restaurant: { en: "Restaurant", nl: "Restaurant" },
+  cafe: { en: "Café", nl: "Café" },
+  winery: { en: "Winery", nl: "Wijnhuis" },
+  supermarket: { en: "Supermarket", nl: "Supermarkt" },
+  shop: { en: "Shop", nl: "Winkel" },
+  parking: { en: "Parking", nl: "Parkeerplaats" },
+  other: { en: "Other", nl: "Anders" },
+};
+
 /** A username that no other test, browser or earlier run has: users cannot be deleted. */
 export const newUsername = (testInfo: TestInfo, prefix: string) =>
   `${prefix}-${testInfo.project.name}-${Date.now().toString(36)}`;

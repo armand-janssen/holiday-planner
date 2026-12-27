@@ -1,7 +1,8 @@
-import { tripAccess, type ExamplePhotoState, type Poi, type Stay, type TripWithRole } from "@holiday-planner/shared";
+import { tripAccess, type ExamplePhotoState, type Poi, type PoiCategory, type Stay, type TripWithRole } from "@holiday-planner/shared";
 import { BackLink } from "../../../../../components/back-link.tsx";
 import { GoogleMapsLink } from "../../../../../components/google-maps-link.tsx";
 import { Chip, PageStack, PageTitle, RowFacts, SectionCard } from "../../../../../components/layout.tsx";
+import { PoiCategories } from "../../../../../components/poi-categories.tsx";
 import { Refused, type RefusedError } from "../../../../../components/refused.tsx";
 import { PlaceAddress } from "../../../../../components/place-address.tsx";
 import { PlaceDetailsCard } from "../../../../../components/place-details-card.tsx";
@@ -11,6 +12,7 @@ import { StayPois } from "../../../../../components/stay-travel-times.tsx";
 import { Unavailable } from "../../../../../components/unavailable.tsx";
 import { formatDate } from "../../../../../format.ts";
 import { stayTypeIcons } from "../../../../../icons.ts";
+import { shownCategories } from "../../../../../poi-categories.ts";
 import { messagesFor } from "../../../../../messages.ts";
 import { requestFromApi } from "../../../../../request-api.ts";
 import { requestLocale, requestUser } from "../../../../../request-locale.ts";
@@ -25,11 +27,12 @@ export default async function StayPage({ params }: { params: Promise<{ id: strin
   const { id, stayId } = await params;
   // Encoded, so an address cannot ask the API for something else.
   const path = `/trips/${encodeURIComponent(id)}`;
-  const [user, answer, staysAnswer, poisAnswer, photoAnswer] = await Promise.all([
+  const [user, answer, staysAnswer, poisAnswer, categoriesAnswer, photoAnswer] = await Promise.all([
     requestUser(),
     requestFromApi<TripWithRole>(path),
     requestFromApi<Stay[]>(`${path}/stays`),
     requestFromApi<Poi[]>(`${path}/pois`),
+    requestFromApi<PoiCategory[]>("/poi-categories"),
     // With the page, so it does not move when the photo is there. Without an answer, no example photo.
     requestFromApi<ExamplePhotoState>(`${path}/stays/${encodeURIComponent(stayId)}/example-photo`),
   ]);
@@ -39,6 +42,7 @@ export default async function StayPage({ params }: { params: Promise<{ id: strin
   if ("error" in answer) return refused(answer.error);
   if ("error" in staysAnswer) return refused(staysAnswer.error);
   if ("error" in poisAnswer) return refused(poisAnswer.error);
+  if ("error" in categoriesAnswer) return refused(categoriesAnswer.error);
   // The stays of a trip are few: the one asked for is taken from the list. A stay that is not
   // in this trip looks like a trip that does not exist.
   const stay = staysAnswer.data.find((each) => each.id === stayId);
@@ -63,28 +67,30 @@ export default async function StayPage({ params }: { params: Promise<{ id: strin
         </RowFacts>
         <PlaceAddress address={stay.place.address} messages={messages.places} />
       </SectionCard>
-      <StayActions
-        tripId={trip.id}
-        trip={{ startDate: trip.startDate, endDate: trip.endDate }}
-        stay={stay}
-        pois={pois}
-        tileUrl={tileUrl()}
-        locale={locale}
-        isochroneMaxMinutes={user.isochroneMaxMinutes}
-        readOnly={readOnly}
-        // Only the texts the map and the forms show go to the browser.
-        messages={{ stays: messages.stays, pois: messages.pois, travelTimes: messages.travelTimes, reachability: messages.reachability, places: messages.places, map: messages.map, errors: messages.errors }}
-      />
-      {/* The travel times are fetched by the browser: a matrix that is not cached yet can take seconds, and the page does not wait for it. */}
-      <StayPois
-        tripId={trip.id}
-        stay={stay}
-        pois={pois}
-        readOnly={readOnly}
-        locale={locale}
-        messages={{ travelTimes: messages.travelTimes, pois: messages.pois, map: messages.map, errors: messages.errors }}
-      />
-      <StayDays tripId={trip.id} stay={stay} pois={pois} locale={locale} readOnly={readOnly} messages={{ days: messages.days, errors: messages.errors }} />
+      <PoiCategories categories={shownCategories(categoriesAnswer.data, locale)}>
+        <StayActions
+          tripId={trip.id}
+          trip={{ startDate: trip.startDate, endDate: trip.endDate }}
+          stay={stay}
+          pois={pois}
+          tileUrl={tileUrl()}
+          locale={locale}
+          isochroneMaxMinutes={user.isochroneMaxMinutes}
+          readOnly={readOnly}
+          // Only the texts the map and the forms show go to the browser.
+          messages={{ stays: messages.stays, pois: messages.pois, travelTimes: messages.travelTimes, reachability: messages.reachability, places: messages.places, map: messages.map, errors: messages.errors }}
+        />
+        {/* The travel times are fetched by the browser: a matrix that is not cached yet can take seconds, and the page does not wait for it. */}
+        <StayPois
+          tripId={trip.id}
+          stay={stay}
+          pois={pois}
+          readOnly={readOnly}
+          locale={locale}
+          messages={{ travelTimes: messages.travelTimes, pois: messages.pois, map: messages.map, errors: messages.errors }}
+        />
+        <StayDays tripId={trip.id} stay={stay} pois={pois} locale={locale} readOnly={readOnly} messages={{ days: messages.days, errors: messages.errors }} />
+      </PoiCategories>
       {/* Fetched by the browser: the page does not wait for OpenStreetMap and Wikidata. Last, so nothing below it moves when its details arrive. */}
       <PlaceDetailsCard
         tripId={trip.id}

@@ -1,7 +1,7 @@
 import { expect, type Page } from "@playwright/test";
 import en from "../../locales/en.json" with { type: "json" };
 import nl from "../../locales/nl.json" with { type: "json" };
-import { createTrip, createUser, expectNoSidewaysScroll, logIn, openTab, test } from "../helpers.ts";
+import { createTrip, createUser, expectNoSidewaysScroll, logIn, openTab, poiCategories, test } from "../helpers.ts";
 
 test.use({ locale: "en-GB" });
 
@@ -213,7 +213,7 @@ test("the popup of a POI that is assigned to a stay shows its three travel times
 
   await marker(page, "Abdij").click();
   await expect(popup(page).getByRole("listitem")).toHaveText(abdij);
-  await expect(popup(page)).toContainText(en.pois.categories.museum);
+  await expect(popup(page)).toContainText(poiCategories.museum.en);
   expect(asked).toHaveLength(1);
   // Numbers only: the map has no line for them.
   await expect(maps(page).locator("path.leaflet-interactive")).toHaveCount(0);

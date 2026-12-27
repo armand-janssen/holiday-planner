@@ -318,3 +318,31 @@ test("a header photo stays when a stay or POI goes, and goes with its trip, file
   expect(readdirSync(dir)).toEqual([kept]);
   expect((await db.query("select count(*)::int as count from example_photos")).rows[0].count).toBe(1);
 });
+
+test("the default search of a POI has its category's own words, and 'other' none", async () => {
+  const { owner, path, poi } = await tripWithPlaces();
+  const words: Record<string, string> = {};
+  // Without a geocoder no town is known: the category's words alone.
+  for (const { code } of (await (await owner("GET", "/poi-categories")).json()) as { code: string }[]) {
+    await owner("PUT", poi, { ...museum, category: code });
+    words[code] = (await (await owner("POST", `${poi}/example-photo/search`, {})).json()).words;
+  }
+  expect(words).toEqual({
+    museum: "museum",
+    sight: "landmark",
+    town: "old town",
+    nature: "nature",
+    viewpoint: "viewpoint",
+    beach: "beach",
+    activity: "amusement park",
+    restaurant: "restaurant",
+    cafe: "cafe",
+    winery: "winery",
+    supermarket: "supermarket",
+    shop: "shop",
+    parking: "parking",
+    other: "travel",
+  });
+  // A stay's are still its type's.
+  expect((await (await owner("POST", `${path}/stays/${(await (await owner("GET", `${path}/stays`)).json())[0].id}/example-photo/search`, {})).json()).words).toBe("campsite");
+});

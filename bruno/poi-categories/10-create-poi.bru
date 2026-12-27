@@ -1,0 +1,24 @@
+meta {
+  name: A POI gets one of the new categories
+  type: http
+  seq: 10
+}
+
+post {
+  url: {{apiUrl}}/trips/{{categoriesTripId}}/pois
+  body: json
+  auth: none
+}
+
+body:json {
+  {"place": {"name": "Druivenhof", "lat": 52.36, "lon": 4.8852}, "category": "winery", "source": "map-click"}
+}
+
+assert {
+  res.status: eq 201
+  res.body.category: eq winery
+}
+
+script:post-response {
+  bru.setVar("categoriesPoiId", res.getBody().id);
+}

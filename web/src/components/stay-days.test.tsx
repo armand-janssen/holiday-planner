@@ -3,7 +3,7 @@ import type { Poi, Stay } from "@holiday-planner/shared";
 import { afterEach, expect, test, vi } from "vitest";
 import en from "../../../locales/en.json";
 import nl from "../../../locales/nl.json";
-import { Provider } from "./provider.tsx";
+import { Provider } from "../test/poi-categories.tsx";
 import { StayDays } from "./stay-days.tsx";
 
 const refresh = vi.hoisted(() => vi.fn());

@@ -5,7 +5,7 @@ import en from "../../../locales/en.json";
 import nl from "../../../locales/nl.json";
 import type { Locale } from "../messages.ts";
 import type { PlaceMap } from "./place-map.tsx";
-import { Provider } from "./provider.tsx";
+import { Provider } from "../test/poi-categories.tsx";
 import { TripEditing, useTripEditing } from "./trip-editing.tsx";
 import { TripLegs } from "./trip-legs.tsx";
 import { TripPois } from "./trip-pois.tsx";

@@ -983,8 +983,8 @@ function photoTrip() {
   const trip = tripDatabase("7");
   // The Rijksmuseum as POI 1 and a pitch at a campsite as stay 1: their names are never search words.
   const query = async (sql: string) => {
-    if (sql.includes("as kind, lat, lon from pois")) return { rows: [{ name: "Rijksmuseum", kind: "museum", lat: 52.36, lon: 4.8852 }] };
-    if (sql.includes("as kind, lat, lon from stays")) return { rows: [{ name: "Camping De Berk, plek 12", kind: "camping", lat: 52.37, lon: 4.53 }] };
+    if (sql.includes("as words, lat, lon from pois")) return { rows: [{ name: "Rijksmuseum", words: "museum", lat: 52.36, lon: 4.8852 }] };
+    if (sql.includes("type, lat, lon from stays")) return { rows: [{ name: "Camping De Berk, plek 12", type: "camping", lat: 52.37, lon: 4.53 }] };
     return trip.query(sql);
   };
   return { db: { query, connect: async () => ({ query, release: () => {} }) } as unknown as Db };
