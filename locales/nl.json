@@ -271,7 +271,6 @@
     "title": "POI's",
     "empty": "Nog geen POI's.",
     "unassigned": "Niet toegewezen aan een verblijf",
-    "emptyUnassigned": "Elke POI is aan een verblijf toegewezen.",
     "emptyAtStay": "Nog geen POI's bij dit verblijf.",
     "addFirst": "Voeg de eerste POI toe",
     "add": "POI toevoegen",

@@ -2,7 +2,7 @@ import { Flex, Link } from "@chakra-ui/react";
 import { distanceKm, type Poi, type Stay } from "@holiday-planner/shared";
 import NextLink from "next/link";
 import type { ReactNode } from "react";
-import { formatNumber } from "../format.ts";
+import { formatDate, formatNumber } from "../format.ts";
 import type { Locale, Messages } from "../messages.ts";
 import { GoogleMapsLink } from "./google-maps-link.tsx";
 import { poiCategoryIcons } from "../icons.ts";
@@ -11,13 +11,14 @@ import { Chip, CompactList, ListRow, RowFacts } from "./layout.tsx";
 /**
  * A list of POIs of the trip `tripId`: each with its name, as a link to its page, and its
  * category, and the link that opens it in Google Maps. With `stays`, each also shows its straight-line distance to every one of them, in
- * km with one decimal: computed here, without any routing. With `details`, each shows what that
+ * km with one decimal: computed here, without any routing. With `showDay`, each planned on a day also shows that day. With `details`, each shows what that
  * gives for it under its name.
  */
 export function PoiList({
   tripId,
   pois,
   stays = [],
+  showDay,
   label,
   busy,
   details,
@@ -28,6 +29,7 @@ export function PoiList({
   tripId: string;
   pois: Poi[];
   stays?: Stay[];
+  showDay?: boolean;
   /** The name of the list. */
   label: string;
   /** Whether what `details` shows is still on its way. */
@@ -47,6 +49,7 @@ export function PoiList({
               <NextLink href={`/trips/${tripId}/pois/${poi.id}`}>{poi.place.name}</NextLink>
             </Link>
             <Chip>{t.categories[poi.category]}</Chip>
+            {showDay && poi.day && <Chip>{formatDate(new Date(poi.day), locale)}</Chip>}
             <GoogleMapsLink place={poi.place} messages={mapMessages} />
           </RowFacts>
           {details?.(poi)}
