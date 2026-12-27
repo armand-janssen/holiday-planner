@@ -59,7 +59,7 @@ test("home, every stay and every POI have a link that shows that place in Google
   const unassignedId = await add("pois", { ...poi, place: unassigned, stayId: null });
   await add("pois", { ...poi, place: assigned, stayId });
 
-  // The trip's page: home, the list of stays and the list of POIs without a stay.
+  // The trip's page: home, the list of stays and the POIs, per stay and without one.
   await page.goto(tripUrl);
   await expectLocation(main(page).locator("section").filter({ has: page.getByRole("heading", { name: en.home.title, exact: true }) }), home, to.home);
   await openTab(page, en.stays.title);
@@ -68,6 +68,7 @@ test("home, every stay and every POI have a link that shows that place in Google
   await openTab(page, en.pois.title);
   await expect(listed(page, en.pois.unassigned)).toHaveCount(1);
   await expectLocation(listed(page, en.pois.unassigned), unassigned, to.unassigned);
+  await expectLocation(main(page).getByRole("list", { name: new RegExp(`^${stay.name} `) }), assigned, to.assigned);
   await expectNoSidewaysScroll(page);
 
   // The marker details on the trip's map.

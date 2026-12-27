@@ -241,7 +241,6 @@
     "title": "POIs",
     "empty": "No POIs yet.",
     "unassigned": "Not assigned to a stay",
-    "emptyUnassigned": "Every POI is assigned to a stay.",
     "emptyAtStay": "No POIs at this stay yet.",
     "addFirst": "Add the first POI",
     "add": "Add POI",
