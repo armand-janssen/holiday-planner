@@ -20,6 +20,6 @@ assert {
 
 tests {
   test("the answer is the changed stay", function () {
-    expect(res.getBody()).to.eql({ id: bru.getVar("stayId"), type: "other", place: { name: "Bij oma", lat: 53.2194, lon: 6.5665, osm: null }, arrivalDate: "2026-07-08", departureDate: "2026-07-12" });
+    expect(res.getBody()).to.eql({ id: bru.getVar("stayId"), type: "other", place: { name: "Bij oma", lat: 53.2194, lon: 6.5665, osm: null, address: null, mapsQuery: null }, arrivalDate: "2026-07-08", departureDate: "2026-07-12" });
   });
 }

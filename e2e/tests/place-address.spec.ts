@@ -80,7 +80,11 @@ test("a stay chosen from the search opens in Google Maps by its found name and a
   await button(page, en.stays.edit).click();
   await expect(field(page, t.address)).toHaveValue("Hobbemastraat 19, Amsterdam");
   await expect(map(page).locator("img.leaflet-tile-loaded").first()).toBeVisible();
-  await map(page).locator(".leaflet-container").click({ position: { x: 120, y: 100 } });
+  // Beside the marker in the middle, near enough for the fake's address lookup on a wide map too.
+  const canvas = map(page).locator(".leaflet-container");
+  await canvas.scrollIntoViewIfNeeded();
+  const { width, height } = (await canvas.boundingBox())!;
+  await canvas.click({ position: { x: width / 2 - 70, y: height / 2 } });
   await expect(field(page, t.address)).toHaveValue("Museumstraat, 1071 XX Amsterdam, Nederland");
   await save(page);
   await expect(main(page).getByText("Museumstraat, 1071 XX Amsterdam, Nederland", { exact: true })).toBeVisible();
