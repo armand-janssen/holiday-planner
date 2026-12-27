@@ -189,8 +189,9 @@ for (const theme of ["beach", "default"]) {
       // What it does is its tooltip, for the mouse and the keyboard.
       const link = toGoogleMaps(listed(page, en.pois.unassigned), { ...assigned, name: "Brug" });
       const tooltip = page.getByRole("tooltip", { name: en.map.openInGoogleMaps, exact: true });
-      // In view first: a tooltip closes when what is around it scrolls.
+      // In view first, and the scroll event past, which comes on the next frame: a tooltip closes when what is around it scrolls.
       await link.scrollIntoViewIfNeeded();
+      await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
       await link.hover();
       await expect(tooltip).toBeVisible();
       await page.mouse.move(0, 0);
