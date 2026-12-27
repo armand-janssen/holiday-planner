@@ -3,7 +3,8 @@ import type { StayDates } from "./stays.ts";
 
 // The rules of the date fields. Dates are calendar dates (`2026-07-04`) and sort as text.
 
-type TripDates = { startDate: string; endDate: string };
+/** The first and the last day of a trip. */
+export type TripDates = { startDate: string; endDate: string };
 
 const isDate = (date: string) => /^\d{4}-\d{2}-\d{2}$/.test(date);
 

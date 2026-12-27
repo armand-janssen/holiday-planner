@@ -1,0 +1,20 @@
+meta {
+  name: A change cannot move a stay into a night on board
+  type: http
+  seq: 55
+}
+
+put {
+  url: {{apiUrl}}/trips/{{crossingsTripId}}/stays/{{crossingsStayId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {"type": "camping", "place": {"name": "De Berk", "lat": 58, "lon": 12}, "arrivalDate": "2026-07-04", "departureDate": "2026-07-09"}
+}
+
+assert {
+  res.status: eq 409
+  res.body.code: eq stay_overlaps_crossing
+}

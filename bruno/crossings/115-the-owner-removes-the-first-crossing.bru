@@ -1,0 +1,19 @@
+meta {
+  name: The owner removes the first crossing
+  type: http
+  seq: 115
+}
+
+delete {
+  url: {{apiUrl}}/trips/{{crossingsTripId}}/crossings/{{crossingId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {}
+}
+
+assert {
+  res.status: eq 204
+}

@@ -1,0 +1,19 @@
+meta {
+  name: The admin creates the user writer
+  type: http
+  seq: 7
+}
+
+post {
+  url: {{apiUrl}}/users
+  body: json
+  auth: none
+}
+
+body:json {
+  {"username": "crossings-writer-{{runId}}", "name": "Crossings Writer", "password": "writer-password-1"}
+}
+
+assert {
+  res.status: eq 201
+}

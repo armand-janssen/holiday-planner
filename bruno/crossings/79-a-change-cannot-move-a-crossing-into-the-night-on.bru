@@ -1,0 +1,20 @@
+meta {
+  name: A change cannot move a crossing into the night on board of another
+  type: http
+  seq: 79
+}
+
+put {
+  url: {{apiUrl}}/trips/{{crossingsTripId}}/crossings/{{crossingId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {"from": {"name": "Kiel", "lat": 54.3233, "lon": 10.1394}, "to": {"name": "Göteborg", "lat": 57.7089, "lon": 11.9746}, "departureDate": "2026-07-17", "arrivalDate": "2026-07-18", "departureTime": "18:45", "arrivalTime": "09:15"}
+}
+
+assert {
+  res.status: eq 409
+  res.body.code: eq crossing_overlaps
+}
