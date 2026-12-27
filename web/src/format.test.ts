@@ -1,5 +1,5 @@
 import { afterEach, expect, test, vi } from "vitest";
-import { formatDate, formatDistance, formatDuration, formatNumber } from "./format.ts";
+import { formatDate, formatDateRange, formatDistance, formatDuration, formatNumber } from "./format.ts";
 
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -17,6 +17,11 @@ test("a date is the same calendar day whatever the time zone of the machine", ()
   expect(formatDate(new Date("2026-07-04T23:30:00Z"), "en")).toBe("Jul 4, 2026");
   vi.stubEnv("TZ", "America/New_York");
   expect(formatDate(new Date("2026-07-04T00:30:00Z"), "en")).toBe("Jul 4, 2026");
+});
+
+test("a date range is two dates with a dash between them, for Dutch and for English", () => {
+  expect(formatDateRange("2026-07-05", "2026-07-08", "nl")).toBe("5 jul 2026 – 8 jul 2026");
+  expect(formatDateRange("2026-07-05", "2026-07-08", "en")).toBe("Jul 5, 2026 – Jul 8, 2026");
 });
 
 test("formats a number for Dutch and for English", () => {

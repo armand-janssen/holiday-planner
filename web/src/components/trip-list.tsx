@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import type { ListedTrip } from "@holiday-planner/shared";
 import NextLink from "next/link";
 import type { Theme } from "../chosen-theme.ts";
-import { formatDate } from "../format.ts";
+import { formatDateRange } from "../format.ts";
 import type { Locale, Messages } from "../messages.ts";
 import { rowIcons } from "../icons.ts";
 import { headerImage } from "../theme-photos.ts";
@@ -55,9 +55,7 @@ export function TripList({
                   <Link asChild fontWeight="bold" minW="0" overflowWrap="anywhere">
                     <NextLink href={`/trips/${trip.id}`}>{trip.name}</NextLink>
                   </Link>
-                  <Chip>
-                    {formatDate(new Date(trip.startDate), locale)} – {formatDate(new Date(trip.endDate), locale)}
-                  </Chip>
+                  <Chip>{formatDateRange(trip.startDate, trip.endDate, locale)}</Chip>
                   {owner !== undefined && (
                     <Text minW="0" overflowWrap="anywhere">
                       {t.owner.replace("{name}", () => owner)}

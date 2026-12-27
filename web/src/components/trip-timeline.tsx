@@ -4,7 +4,7 @@ import { Flex, Link, Stack, Text, VisuallyHidden } from "@chakra-ui/react";
 import { journey, legEnds, poisOfDay, stayDays, tripTimeline, type Crossing, type ListedStay, type Poi, type Trip, type TripLegs as Legs } from "@holiday-planner/shared";
 import NextLink from "next/link";
 import { useEffect } from "react";
-import { formatDate } from "../format.ts";
+import { formatDate, formatDateRange } from "../format.ts";
 import { actionIcons, homeIcon, poiIcons, rowIcons, sectionIcons, stayTypeIcons, travelModeIcons } from "../icons.ts";
 import type { Locale, Messages } from "../messages.ts";
 import { categoryOf } from "../poi-categories.ts";
@@ -65,7 +65,6 @@ export function TripTimeline({ trip, stays, crossings, pois, legs, error, readOn
     return () => cancelAnimationFrame(frame);
   }, [scrollTo]);
   const date = (day: string) => formatDate(new Date(day), locale);
-  const dates = (from: string, to: string) => `${date(from)} – ${date(to)}`;
   const count = (one: string, many: string, number: number) => (number === 1 ? one : many.replace("{count}", String(number)));
   // In words of its own: the Route tab's total is on the page too, hidden.
   const total = <LegsTotal legs={legs} error={error} locale={locale} messages={{ ...messages.legs, total: t.total, totalAtLeast: t.totalAtLeast }} />;
@@ -120,7 +119,7 @@ export function TripTimeline({ trip, stays, crossings, pois, legs, error, readOn
         {cardTitle(stay.place.name, `stays/${stay.id}`, () => onShowOnMap(stay.id, "stay"))}
         <RowFacts columnGap="2" rowGap="1">
           <Chip>{messages.stays.types[stay.type]}</Chip>
-          <Chip>{dates(stay.arrivalDate, stay.departureDate)}</Chip>
+          <Chip>{formatDateRange(stay.arrivalDate, stay.departureDate, locale)}</Chip>
           <Chip>{count(t.night, t.nights, nights)}</Chip>
         </RowFacts>
         {groups.map(({ day, name, planned }) => (
@@ -173,7 +172,7 @@ export function TripTimeline({ trip, stays, crossings, pois, legs, error, readOn
               <TimelineStep key={index} icon={rowIcons.gap} muted>
                 <RowFacts align="center" columnGap="2" rowGap="1">
                   <Text color="fg.muted">{count(t.gapDay, t.gapDays, step.nights)}</Text>
-                  <Chip>{dates(step.arrivalDate, step.departureDate)}</Chip>
+                  <Chip>{formatDateRange(step.arrivalDate, step.departureDate, locale)}</Chip>
                   {!readOnly &&
                     ([["stays", t.addHere], ["crossings", t.addCrossingHere]] as const).map(([what, text]) => (
                       <Button key={what} asChild variant="outline">
