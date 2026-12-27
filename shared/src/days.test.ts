@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { isDayOrder, poisOfDay, poisOutsideStay, stayDays, stayHasDay } from "./days.ts";
+import { isDayOrder, poisByDay, poisOfDay, poisOutsideStay, stayDays, stayHasDay } from "./days.ts";
 
 const stay = (arrivalDate: string, departureDate: string) => ({ arrivalDate, departureDate });
 
@@ -57,4 +57,10 @@ test("the POIs planned on a day are those of that day, in their order on it, wha
   expect(poisOfDay(pois, "2026-07-07")).toEqual([]);
   // The list it was given is left as it was.
   expect(pois.map(({ id }) => id)).toEqual(["1", "2", "3", "4", "5"]);
+});
+
+test("a stay's POIs are in order by day and by their place on it, then those without a day as they were given", () => {
+  const poi = (name: string, day: string | null, dayOrder: number | null) => ({ name, day, dayOrder });
+  const given = [poi("no day 1", null, null), poi("6 July, last", "2026-07-06", 5), poi("5 July", "2026-07-05", 9), poi("no day 2", null, null), poi("6 July, first", "2026-07-06", 0)];
+  expect(poisByDay(given).map(({ name }) => name)).toEqual(["5 July", "6 July, first", "6 July, last", "no day 1", "no day 2"]);
 });
