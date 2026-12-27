@@ -263,8 +263,8 @@ test.each([
   ]);
   expect(refresh).toHaveBeenCalledTimes(1);
   expect(screen.queryAllByRole("checkbox")).toHaveLength(0);
-  // In sight, also from halfway a long list: the message is beside this button.
-  expect(document.activeElement).toBe(screen.getByRole("button", { name: t.select }));
+  // In sight, also from halfway a long list: the message is beside this button. The focus moves in an effect, which can come after the message.
+  await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: t.select })));
   expect(scrolledTo.mock.calls).toEqual([[document.activeElement]]);
   // The next round starts without a selection and without the old message.
   press(t.select);
