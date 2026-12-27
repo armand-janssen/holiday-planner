@@ -1,12 +1,13 @@
 "use client";
 
 import { Flex, Text } from "@chakra-ui/react";
-import type { ApiError, Place, Poi, Stay, Trip } from "@holiday-planner/shared";
+import type { ApiError, Crossing, Place, Poi, Stay, Trip } from "@holiday-planner/shared";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import type { Locale, Messages } from "../messages.ts";
 import { actionIcons } from "../icons.ts";
 import { ActionButton } from "./action-button.tsx";
+import { crossingMarkers } from "./crossing-markers.ts";
 import { GoogleMapsLink } from "./google-maps-link.tsx";
 import { sectionIcons } from "../icons.ts";
 import { EmptyState, SectionCard } from "./layout.tsx";
@@ -16,7 +17,7 @@ import { usePoiMarkers } from "./poi-markers.ts";
 import { useTripEditing } from "./trip-editing.tsx";
 
 /**
- * The trip's map, with home, the stays and the POIs on it, and its optional home location: set
+ * The trip's map, with home, the stays, the crossings and the POIs on it, and its optional home location: set
  * with the place picker, and in edit mode (`TripEditing`) changed or removed. After a change the
  * page's data is fetched again, without loading the page: what is typed in the trip's form stays.
  * A POI is moved by dragging its marker. `lines` and `route` are drawn on the trip's map.
@@ -25,6 +26,7 @@ import { useTripEditing } from "./trip-editing.tsx";
 export function TripHome({
   trip,
   stays,
+  crossings = [],
   pois,
   tileUrl,
   messages,
@@ -32,10 +34,12 @@ export function TripHome({
   lines,
   route,
   selectedStay,
+  selectedCrossing,
   readOnly = false,
 }: {
   trip: Trip;
   stays: Stay[];
+  crossings?: Crossing[];
   pois: Poi[];
   tileUrl: string;
   messages: Pick<Messages, "home" | "pois" | "travelTimes" | "places" | "map" | "errors">;
@@ -44,6 +48,8 @@ export function TripHome({
   route?: PlaceMapProps["route"];
   /** The stay chosen elsewhere (the timeline's "show on map"), and how often: shown on the map each time. */
   selectedStay?: { id: string; count: number };
+  /** The same for a crossing: one place is chosen at a time, so only one of the two is given. */
+  selectedCrossing?: { id: string; count: number };
   readOnly?: boolean;
 }) {
   const t = messages.home;
@@ -54,8 +60,9 @@ export function TripHome({
   const [refreshing, startRefresh] = useTransition();
   const busy = saving || refreshing;
   const [error, setError] = useState<string | null>(null);
-  // The choices of a stay to show (counted) that the map has had: the map the picker's Cancel brings back must not show them again.
+  // The choices of a place to show (counted) that the map has had: the map the picker's Cancel brings back must not show them again.
   const [chosenBefore, setChosenBefore] = useState(0);
+  const chosen = (selected: typeof selectedStay, id: string) => (selected?.id === id && selected.count > chosenBefore ? selected.count : undefined);
   const { markers, moveFailed } = usePoiMarkers(trip.id, pois, messages, locale, !readOnly);
 
   // Home's line takes the focus once the picker or the Remove button that had it is gone.
@@ -72,7 +79,7 @@ export function TripHome({
     toFocus.current = true;
     setPicking(false);
     setError(null);
-    setChosenBefore(selectedStay?.count ?? 0);
+    setChosenBefore((selectedStay ?? selectedCrossing)?.count ?? 0);
   }
 
   /** Saves `home` as the trip's home, or removes home with null. */
@@ -172,10 +179,12 @@ export function TripHome({
                 kind: stay.type,
                 place: stay.place,
                 href: `/trips/${trip.id}/stays/${stay.id}`,
-                selected: selectedStay?.id === stay.id && selectedStay.count > chosenBefore ? selectedStay.count : undefined,
+                selected: chosen(selectedStay, stay.id),
               })),
+              ...crossings.flatMap((crossing) => crossingMarkers(crossing, locale, `/trips/${trip.id}/crossings/${crossing.id}`, chosen(selectedCrossing, crossing.id))),
               ...markers,
             ]}
+            crossings={crossings.map(({ from, to }) => [from, to])}
             lines={lines}
             route={route}
             wholeTrip

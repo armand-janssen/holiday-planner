@@ -1,0 +1,19 @@
+meta {
+  name: A crossing at the end of the trip, added first
+  type: http
+  seq: 12
+}
+
+post {
+  url: {{apiUrl}}/trips/{{listStaysTripId}}/crossings
+  body: json
+  auth: none
+}
+
+body:json {
+  {"from": {"name": "Kiel", "lat": 54.3233, "lon": 10.1394}, "to": {"name": "Göteborg", "lat": 57.7089, "lon": 11.9746}, "departureDate": "2026-07-17", "arrivalDate": "2026-07-18", "departureTime": "18:45"}
+}
+
+assert {
+  res.status: eq 201
+}

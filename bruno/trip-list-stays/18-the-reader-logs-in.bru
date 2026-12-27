@@ -1,7 +1,7 @@
 meta {
-  name: The user outside the trip logs in
+  name: The reader logs in
   type: http
-  seq: 24
+  seq: 18
 }
 
 post {
@@ -15,7 +15,7 @@ headers {
 }
 
 body:json {
-  {"username": "list-stays-other-{{runId}}", "password": "other-password-1"}
+  {"username": "list-stays-reader-{{runId}}", "password": "reader-password-1"}
 }
 
 assert {

@@ -26,6 +26,26 @@ test("a trip without stays is the empty line", () => {
   expect(tripStrip({ startDate: "2026-07-04", endDate: "2026-07-04" }, [])).toEqual({ nights: 0, planned: 0, segments: [] });
 });
 
+test("a crossing with nights is a segment between the stays, its nights planned; one within a day has none", () => {
+  // The trip of a night boat on day 1, the first stay on day 2, a ferry within one day and a night boat home.
+  const boat = { departureDate: "2026-07-04", arrivalDate: "2026-07-05" };
+  const ferry = { departureDate: "2026-07-09", arrivalDate: "2026-07-09" };
+  const back = { departureDate: "2026-07-12", arrivalDate: "2026-07-14" };
+  const only = stay("a", "2026-07-05", "2026-07-09");
+  expect(tripStrip(trip, [only], [back, ferry, boat])).toEqual({
+    nights: 10,
+    planned: 7,
+    segments: [
+      { crossing: boat, start: 0, width: 0.1 },
+      { stay: only, start: 0.1, width: 0.4 },
+      { crossing: back, start: 0.8, width: 0.2 },
+    ],
+  });
+  // A trip of one day with a ferry: no nights, nothing divided by them.
+  const day = { startDate: "2026-07-09", endDate: "2026-07-09" };
+  expect(tripStrip(day, [], [ferry])).toEqual({ nights: 0, planned: 0, segments: [] });
+});
+
 test("today is on the line at its date while the trip runs, from its first to its last day, and nowhere before or after", () => {
   expect(todayOnStrip(trip, "2026-07-04")).toBe(0);
   expect(todayOnStrip(trip, "2026-07-07")).toBe(0.3);

@@ -1,4 +1,4 @@
-import { expect, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 import en from "../../locales/en.json" with { type: "json" };
 import { createTrip, createUser, expectFormRow, expectNoSidewaysScroll, logIn, openEditMode, openTab, test } from "../helpers.ts";
 
@@ -389,4 +389,70 @@ test("crossing first: the boat from the Stays tab, then a new stay that starts o
   await expect(page).toHaveURL(`${tripUrl}?tab=stays`);
   await openTab(page, en.timeline.title);
   await expectJourney(page);
+});
+
+/** The dashed lines on the map: a crossing's, not the dots of a calculated route. */
+const dashed = (page: Page) => map(page).locator('path[stroke-dasharray]:not([stroke-dasharray="1 10"])');
+const harbourMarker = (page: Page, name: string) => map(page).getByRole("button", { name, exact: true });
+/** Every one of `markers` lies within the map's box. */
+async function expectOnMap(page: Page, markers: Locator[]) {
+  await expect(async () => {
+    const box = (await map(page).boundingBox())!;
+    for (const marker of markers) {
+      const at = (await marker.boundingBox())!;
+      expect(at.x).toBeGreaterThanOrEqual(box.x);
+      expect(at.y).toBeGreaterThanOrEqual(box.y);
+      expect(at.x + at.width).toBeLessThanOrEqual(box.x + box.width);
+      expect(at.y + at.height).toBeLessThanOrEqual(box.y + box.height);
+    }
+  }).toPass();
+}
+
+test("the trip's map shows both harbours with a dashed line that cannot be selected; \"show on map\" fits both in view with the departure's popup, and the whole trip includes them", async ({ page }, testInfo) => {
+  await setHome(page);
+  // There from south to north, back from north to south, between other harbours: the popup is in the way of neither.
+  const trelleborg = { name: "Trelleborg", lat: 55.37, lon: 13.15 };
+  const rostock = { name: "Rostock", lat: 54.15, lon: 12.1 };
+  await addThroughApi(page, "crossings", nightBoat);
+  await addThroughApi(page, "stays", { type: "camping", place: vik, arrivalDate: "2026-07-05", departureDate: "2026-07-17" });
+  await addThroughApi(page, "crossings", { from: trelleborg, to: rostock, departureDate: "2026-07-17", arrivalDate: "2026-07-18" });
+  await page.goto(tripUrl);
+  await expect(map(page).locator("img.leaflet-tile-loaded").first()).toBeVisible();
+  const harbours = [kiel, goteborg, trelleborg, rostock].map(({ name }) => harbourMarker(page, name));
+  await expectOnMap(page, harbours);
+  await expect(dashed(page)).toHaveCount(2);
+  await expect(map(page).locator("path.leaflet-interactive[stroke-dasharray]")).toHaveCount(0);
+
+  const popup = map(page).locator(".leaflet-popup");
+  for (const [name, both, date] of [
+    ["Kiel → Göteborg", [harbours[0]!, harbours[1]!], "Jul 4, 2026 18:45"],
+    ["Trelleborg → Rostock", [harbours[2]!, harbours[3]!], "Jul 17, 2026"],
+  ] as const) {
+    const show = timeline(page).getByRole("button", { name: `${en.timeline.showOnMap}: ${name}` });
+    // At the top of what scrolls: on a phone the map above the timeline is out of sight then.
+    await show.evaluate((element) => element.scrollIntoView({ block: "start" }));
+    if (testInfo.project.name === "phone") await expect(map(page)).not.toBeInViewport();
+    await show.click();
+    const from = name.split(" → ")[0]!;
+    await expect(popup).toHaveCount(1);
+    await expect(popup.getByRole("link", { name: from, exact: true })).toHaveAttribute("href", new RegExp(`^${tripUrl}/crossings/\\d+$`));
+    await expect(popup.getByText(date, { exact: true })).toBeVisible();
+    await expect(popup.getByRole("link", { name: `${en.map.openInGoogleMaps}: ${from}`, exact: true })).toBeVisible();
+    await expect(map(page)).toBeInViewport({ ratio: 0.9 });
+    await expectOnMap(page, [...both, popup]);
+  }
+  await button(page, en.map.wholeTrip).click();
+  await expectOnMap(page, harbours);
+  await expectNoSidewaysScroll(page);
+
+  // From the timeline's popup to the crossing's own page, with the same markers and line.
+  await timeline(page).getByRole("button", { name: `${en.timeline.showOnMap}: ${boatName}` }).click();
+  await popup.getByRole("link", { name: "Kiel", exact: true }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(boatName);
+  await expect(dashed(page)).toHaveCount(1);
+  await harbourMarker(page, "Göteborg").click();
+  await expect(popup.getByText("Jul 5, 2026 09:15", { exact: true })).toBeVisible();
+  // On its own page the name is no link.
+  await expect(popup.getByRole("link", { name: "Göteborg", exact: true })).toHaveCount(0);
+  await expectNoSidewaysScroll(page);
 });

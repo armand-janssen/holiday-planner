@@ -10,12 +10,12 @@ export type PlaceMapProps = {
   /** The tile server's address, with {z}, {x} and {y}. */
   tileUrl: string;
   messages: Messages["map"];
-  /** What the map shows. Each kind has its own icon. With `href`, the marker's popup links to that page. */
+  /** What the map shows. Each kind has its own icon, the two harbours of a crossing (`departure`, `arrival`) the same ship. With `href`, the marker's popup links to that page. */
   markers: {
-    kind: "home" | "place" | StayType | `poi-${PoiCategory}`;
+    kind: "home" | "place" | "departure" | "arrival" | StayType | `poi-${PoiCategory}`;
     place: Place & Partial<MappedPlace>;
     href?: string;
-    /** What a POI's popup shows under its name: its category in the UI's language, its notes and its url. */
+    /** What the popup shows under the name: a POI's category in the UI's language, its notes and its url; a harbour's date and time. */
     details?: { label: string; notes: string | null; url: string | null };
     /** The travel times a POI's popup shows under its details. Only made while the popup is open. */
     travelTimes?: ReactNode;
@@ -26,7 +26,8 @@ export type PlaceMapProps = {
     onMove?: (spot: Coordinates) => Promise<boolean>;
     /**
      * Chosen elsewhere on the page (the timeline's "show on map"): the map zooms to the marker, opens
-     * its popup and is scrolled into view. A new number chooses it again.
+     * its popup and is scrolled into view. A new number chooses it again. Several markers chosen
+     * together (a crossing's harbours) are all brought into view, with the popup of the first.
      */
     selected?: number;
   }[];
@@ -34,6 +35,8 @@ export type PlaceMapProps = {
   lines?: { points: Coordinates[]; selected: boolean; onSelect: () => void }[];
   /** The route calculated on request: a dotted line on top of `lines`, in a colour of its own. It cannot be selected. */
   route?: Coordinates[];
+  /** The trip's crossings: a straight dashed line from harbour to harbour. It cannot be selected. */
+  crossings?: Coordinates[][];
   /** A reachability area: a filled shape under the lines and markers, its outline first, then its holes. The map shows all of it when it comes. */
   area?: Coordinates[][];
   /**

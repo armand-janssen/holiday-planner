@@ -110,17 +110,19 @@ export async function accessTrip(
 
 /**
  * The trips `user` owns or is a member of, the earliest first, each with the user's role,
- * whether it has a header photo (FR-82) and the dates of its stays in date order (FR-83). With
+ * whether it has a header photo (FR-82) and the dates of its stays and of its crossings in date order (FR-83). With
  * `all` every trip, each also with its owner's name; for someone who is not an admin `all` counts for nothing.
  */
 export async function listTrips(db: Db, user: TripUser, asksAll = false): Promise<ListedTrip[]> {
   const all = asksAll && user.isAdmin;
-  const found = await db.query<Row & { permission: string | null; owner_name: string; header_photo: boolean; stays: StayDates[] }>(
+  const found = await db.query<Row & { permission: string | null; owner_name: string; header_photo: boolean; stays: StayDates[]; crossings: CrossingDates[] }>(
     `select ${columns}, m.permission, (select name from users where id = trips.owner_id) as owner_name,
             exists (select 1 from example_photos where trip_id = trips.id) as header_photo,
             -- In the same query, so the list asks nothing per trip; the dates as text, as in columns.
             coalesce((select json_agg(json_build_object('arrivalDate', arrival_date::text, 'departureDate', departure_date::text) order by arrival_date)
-                        from stays where trip_id = trips.id), '[]') as stays from trips
+                        from stays where trip_id = trips.id), '[]') as stays,
+            coalesce((select json_agg(json_build_object('departureDate', departure_date::text, 'arrivalDate', arrival_date::text) order by departure_date, arrival_date)
+                        from crossings where trip_id = trips.id), '[]') as crossings from trips
        left join trip_members m on m.trip_id = trips.id and m.user_id = $1
       where $2 or trips.owner_id = $1 or m.user_id = $1
       order by start_date, id`,
@@ -130,7 +132,7 @@ export async function listTrips(db: Db, user: TripUser, asksAll = false): Promis
   return found.rows.flatMap((row) => {
     const role = tripRole(user, { ownerId: row.owner_id, permission: row.permission });
     if (tripAccess(role, "view") !== "allowed") return [];
-    const trip = { ...toTrip(row), role, headerPhoto: row.header_photo, stays: row.stays };
+    const trip = { ...toTrip(row), role, headerPhoto: row.header_photo, stays: row.stays, crossings: row.crossings };
     return [all ? { ...trip, ownerName: row.owner_name } : trip];
   });
 }

@@ -75,7 +75,7 @@ export default async function TripPage({ params }: { params: Promise<{ id: strin
   return (
     // On a wide screen the page fills the window and does not scroll itself (see AppShell).
     <PageStack data-fill-screen="" flex={{ lg: "1" }} minH={{ lg: "0" }}>
-      {/* A stay chosen on the strip in the header is shown by the timeline and the map. */}
+      {/* A stay or crossing chosen on the strip in the header is shown by the timeline and the map. */}
       <TripSelection>
         {/* The Edit button in the header also shows what can be done with the photo and with home. */}
         <TripEditing>
@@ -87,7 +87,7 @@ export default async function TripPage({ params }: { params: Promise<{ id: strin
             canEdit={!readOnly}
             locale={locale}
             messages={{ headerPhoto: messages.headerPhoto, examplePhoto: messages.examplePhoto, errors: messages.errors }}
-            strip={<TripPageStrip trip={trip} stays={stays} locale={locale} messages={{ timeline: messages.timeline }} />}
+            strip={<TripPageStrip trip={trip} stays={stays} crossings={crossingsAnswer.data} locale={locale} messages={{ timeline: messages.timeline, legs: messages.legs }} />}
           >
             <PageTitle>{trip.name}</PageTitle>
             <Chip>

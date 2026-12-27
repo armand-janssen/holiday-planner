@@ -537,3 +537,78 @@ test("a marker chosen elsewhere on the page (selected) is shown with its popup o
   await waitFor(() => expect(container.querySelector(".leaflet-popup-content")).not.toBeNull());
   expect(scrolled).toHaveBeenCalledTimes(2);
 });
+
+describe("a crossing on the map", () => {
+  const kiel = { name: "Kiel", lat: 54.3233, lon: 10.1394 };
+  const goteborg = { name: "Göteborg", lat: 57.7089, lon: 11.9746 };
+  const harbours = (selected?: number): PlaceMapProps["markers"] => [
+    { kind: "departure", place: kiel, href: "/trips/7/crossings/3", details: { label: "Jul 4, 2026 18:45", notes: null, url: null }, selected },
+    { kind: "arrival", place: goteborg, href: "/trips/7/crossings/3", details: { label: "Jul 5, 2026", notes: null, url: null }, selected },
+  ];
+  const map = (markers: PlaceMapProps["markers"], lines: PlaceMapProps["lines"] = []) => (
+    <Provider theme="beach">
+      <LeafletMap tileUrl="http://tiles.test/{z}/{x}/{y}.png" messages={en.map} markers={markers} lines={lines} crossings={[[kiel, goteborg]]} wholeTrip />
+    </Provider>
+  );
+
+  test("both harbours have the ship, a shape no other marker has; the popup links to the crossing's page and shows the date, the known time and Google Maps", async () => {
+    const { container } = render(map([...harbours(), { kind: "place", place: museum }]));
+    const shapes = [...container.querySelectorAll(".leaflet-marker-icon path")].map((path) => path.getAttribute("d"));
+    expect(shapes[0]).toBe(shapes[1]);
+    expect(shapes[2]).not.toBe(shapes[0]);
+    fireEvent.click(container.querySelector('.leaflet-marker-icon[title="Kiel"]')!);
+    const popup = await waitFor(() => container.querySelector(".leaflet-popup-content") as HTMLElement);
+    expect(popup.textContent).toBe("KielJul 4, 2026 18:45Open in Google MapsZoom to this place");
+    expect(within(popup).getByRole("link", { name: "Kiel" }).getAttribute("href")).toBe("/trips/7/crossings/3");
+  });
+
+  test("the line between them is dashed, unlike a leg and the dots of a route, and cannot be selected", () => {
+    const { container } = render(map(harbours(), [{ points: [museum, kiel], selected: false, onSelect: () => {} }]));
+    const [line, ...others] = [...container.querySelectorAll("path[stroke-dasharray]")];
+    expect(others).toEqual([]);
+    expect(line!.classList.contains("leaflet-interactive")).toBe(false);
+    expect(line!.getAttribute("stroke-dasharray")).not.toBe("1 10");
+    expect(line!.getAttribute("stroke")).toMatch(/^var\(--chakra-colors-[a-z]+-\d+\)$/);
+    expect(container.querySelectorAll("path.leaflet-interactive")).toHaveLength(1);
+  });
+
+  test("the way there and the way back between the same harbours are drawn in the same direction, so the dashes of one do not fill the gaps of the other", () => {
+    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockImplementation(() => 700);
+    vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockImplementation(() => 500);
+    const { container } = render(
+      <Provider>
+        <LeafletMap tileUrl="http://tiles.test/{z}/{x}/{y}.png" messages={en.map} markers={harbours()} crossings={[[kiel, goteborg], [goteborg, kiel]]} />
+      </Provider>,
+    );
+    const [there, back] = [...container.querySelectorAll("path[stroke-dasharray]")].map((path) => path.getAttribute("d"));
+    expect(there).toMatch(/^M\d+ \d+L\d+ \d+$/);
+    expect(back).toBe(there);
+  });
+
+  test("a boat back to the harbour it left has two markers", () => {
+    const complaints = vi.spyOn(console, "error").mockImplementation(() => {});
+    const { container } = render(map(harbours().map((marker) => ({ ...marker, place: kiel }))));
+    expect(container.querySelectorAll(".leaflet-marker-icon")).toHaveLength(2);
+    expect(complaints.mock.calls.map((call) => String(call[0])).filter((text) => text.includes("same key"))).toEqual([]);
+  });
+
+  test.each([["a wide screen's map", 700, 500], ["a phone's map", 356, 320]])("chosen elsewhere on the page, both harbours are in view on %s, with the departure's popup open; again when chosen again", async (_, width, height) => {
+    const scrolled = vi.fn();
+    Element.prototype.scrollIntoView = scrolled;
+    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockImplementation(() => width);
+    vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockImplementation(() => height);
+    const setView = vi.spyOn(L.Map.prototype, "setView");
+    const { container, rerender } = render(map(harbours()));
+    const leaflet = setView.mock.contexts[0] as L.Map;
+    const inView = () => [kiel, goteborg].map(({ lat, lon }) => leaflet.getBounds().contains([lat, lon]));
+    for (const count of [1, 2]) {
+      // Zoomed in on the arrival, the departure out of sight.
+      leaflet.setView([goteborg.lat, goteborg.lon], 13, { animate: false });
+      expect(inView()).toEqual([false, true]);
+      rerender(map(harbours(count)));
+      await waitFor(() => expect(container.querySelector(".leaflet-popup-content")?.textContent).toMatch(/^Kiel/));
+      expect(inView()).toEqual([true, true]);
+      expect(scrolled).toHaveBeenCalledTimes(count);
+    }
+  });
+});

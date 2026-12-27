@@ -195,10 +195,14 @@ points of interest (museum, other city, village, winery etc.), and by assigning 
   temporarily unavailable; the rest of the app keeps working.
 
 ### 4.4 Map
-- FR-30: Show home, stays and POIs as markers with distinct icons per type/category.
-- FR-31: Show routes as lines on the map; the selected route is highlighted.
-- FR-32: Clicking a marker shows details (name, category, notes, travel times).
-- FR-33: The map can zoom to the full trip or to a single stay.
+- FR-30: Show home, stays and POIs as markers with distinct icons per type/category, and both harbours
+  of a crossing (FR-08) as markers with a ship, also on the crossing's own page.
+- FR-31: Show routes as lines on the map; the selected route is highlighted. A crossing is a straight dashed
+  line between its harbours, told from a route by more than its colour; it cannot be selected.
+- FR-32: Clicking a marker shows details (name, category, notes, travel times); of a harbour its name as the link to the
+  crossing's page (no link on that page itself), its date, and its time when known.
+- FR-33: The map can zoom to the full trip, harbours included, or to a single stay. A crossing chosen to be shown on
+  the map has both harbours in view, with the popup of its departure harbour open.
 - FR-34: OpenStreetMap attribution is always visible.
 - FR-35: Every place (home, stay, harbour of a crossing, POI) has an "Open in Google Maps" action that shows
   that place in Google Maps (the app on a phone), without a route to it, via the Google Maps
@@ -373,7 +377,7 @@ points of interest (museum, other city, village, winery etc.), and by assigning 
   crossings does not see that card.
   A crossing's page shows its harbours as the title, the dates, the times when known and the nights on
   board, then each harbour in a card of its own (next to each other on a wide screen) with its name,
-  "Open in Google Maps" (FR-35) and its address to copy (FR-36), and a map with both harbours. Someone who
+  "Open in Google Maps" (FR-35) and its address to copy (FR-36), and a map with both harbours and the line between them (FR-30, FR-31). Someone who
   may edit the trip can change the crossing there, in the form of FR-08, whose Cancel leaves it as it was, and
   remove it after a confirmation that names it; a reader sees no
   button to change anything. It has no POIs, place card, photo or travel times.
@@ -444,7 +448,8 @@ points of interest (museum, other city, village, winery etc.), and by assigning 
   its harbours ("Kiel → Göteborg") as the link to its page, and as chips its dates with the times when
   known and its nights on board. Home again is the last step, with
   the trip's total distance as the summary line. A "show on map" action per stay selects it on
-  the map (zoomed in, its popup open) and on a phone scrolls the map into view. It is beside the stay's name,
+  the map (zoomed in, its popup open) and on a phone scrolls the map into view; one per crossing does the same with
+  both its harbours in view (FR-33). It is beside the name of the stay or the crossing,
   except on a phone in a theme whose row actions show their icon and text (FR-74): there it is under
   the name, so a long name has the card's whole width. A gap is the
   nights between the date one stay or crossing ends and the date the next one starts, and also between
@@ -465,11 +470,13 @@ points of interest (museum, other city, village, winery etc.), and by assigning 
   timeline without any edit action.
   On a wide screen (from 1024 px, FR-80) the timeline is also a strip: one line from the trip's
   start date to its end date, with each stay a segment as long as its nights in date order and
-  the gaps empty; a trip without stays shows the empty line. On the trip page it is under the
-  trip's name, each segment a button named with the stay's name and dates that opens the Timeline
-  tab, scrolls to that stay and selects it on the map. The trip list shows a small strip per trip,
-  not interactive, with a text alternative ("3 stays, 12 of 14 nights planned"); the list's
-  answer carries each trip's stay dates, so no request per trip is needed. While the trip runs a
+  the gaps empty; a trip without stays and crossings shows the empty line. A crossing with nights on board is a
+  segment too, striped, so it is told from a stay without its colour; one within a day has none. On the trip page it is under the
+  trip's name, each segment a button named with the stay's name, or the crossing's harbours, and dates that opens the Timeline
+  tab, scrolls to that stay or crossing and selects it on the map. The trip list shows a small strip per trip,
+  not interactive, with a text alternative ("3 stays, 12 of 14 nights planned"). Both strips' text names the crossings only when
+  there are any ("3 stays, 1 crossing, 13 of 14 nights planned"), and counts their nights as planned. The list's
+  answer carries the dates of each trip's stays and crossings, so no request per trip is needed. While the trip runs a
   marker shows today, from the device's date; it is placed once the page is ready, over the line,
   so nothing moves. A phone shows neither strip.
 
@@ -761,7 +768,8 @@ Fallback (future): self-host OpenRouteService or Valhalla in Docker for unlimite
 - Under /trips/:id, the trip's header photo (FR-82): GET, GET /file, POST /search, PUT and DELETE
   .../header-photo, as the example photo above, with the same roles and refusals; the default
   search words are the trip's name. GET /trips gives each trip `headerPhoto` (true when it has one).
-- GET /trips gives each trip `stays: [{ arrivalDate, departureDate }]`, its stays' dates in date
+- GET /trips gives each trip `stays: [{ arrivalDate, departureDate }]` and
+  `crossings: [{ departureDate, arrivalDate }]`, the dates of its stays and of its crossings in date
   order (the timeline strip of FR-83), also in an admin's list of all trips.
 - GET /trips/:id/members, PUT/DELETE /trips/:id/members/:userId   (change a member's permission, remove a member)
 - GET/POST /trips/:id/invites, DELETE /trips/:id/invites/:inviteId   (list without tokens, create, revoke)

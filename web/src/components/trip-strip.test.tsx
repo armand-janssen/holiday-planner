@@ -1,5 +1,6 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import type { ListedStay, Trip } from "@holiday-planner/shared";
+import type { Crossing, ListedStay, Trip } from "@holiday-planner/shared";
+import type { ComponentProps } from "react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import en from "../../../locales/en.json";
 import nl from "../../../locales/nl.json";
@@ -30,7 +31,7 @@ beforeEach(() => {
   vi.setSystemTime(new Date(2026, 6, 7, 10));
   // Scrolled to only where it can be seen: not in a hidden tab panel.
   Element.prototype.scrollIntoView = function (this: Element) {
-    scrolled(this.getAttribute("data-timeline-stay"), this.closest("[hidden]") ? "hidden" : "shown");
+    scrolled(this.getAttribute("data-timeline-stay") ?? `crossing ${this.getAttribute("data-timeline-crossing")}`, this.closest("[hidden]") ? "hidden" : "shown");
   };
   vi.stubGlobal("fetch", vi.fn(() => new Promise(() => {})));
 });
@@ -50,7 +51,7 @@ const stays: ListedStay[] = [
   { id: "4", type: "hotel", place: { name: "Hotel Maas", lat: 50.85, lon: 5.69, osm: null, address: null, mapsQuery: null }, arrivalDate: "2026-07-08", departureDate: "2026-07-12", picture: null },
 ];
 
-const listStrip = (trip = { ...summer, stays }, messages = en) =>
+const listStrip = (trip: ComponentProps<typeof TripListStrip>["trip"] = { ...summer, stays }, messages = en) =>
   render(
     <Provider>
       <TripListStrip trip={trip} messages={messages} />
@@ -96,12 +97,12 @@ test("a trip of one day without stays is the empty line, named by its nights", (
   expect(screen.getByRole("img", { name: "0 stays, 0 of 0 nights planned" }).querySelectorAll("[data-segment]")).toHaveLength(0);
 });
 
-function page() {
+function page(crossings: Crossing[] = []) {
   render(
     <Provider>
       <TripSelection>
-        <TripPageStrip trip={summer} stays={stays} locale="en" messages={en} />
-        <TripLegs trip={summer} stays={stays} crossings={[]} pois={[]} tileUrl="http://tiles.test/{z}/{x}/{y}.png" messages={en} locale="en" />
+        <TripPageStrip trip={summer} stays={stays} crossings={crossings} locale="en" messages={en} />
+        <TripLegs trip={summer} stays={stays} crossings={crossings} pois={[]} tileUrl="http://tiles.test/{z}/{x}/{y}.png" messages={en} locale="en" />
       </TripSelection>
     </Provider>,
   );
@@ -141,4 +142,36 @@ test("the timeline's own \"show on map\" chooses the stay without moving the tim
   fireEvent.click(screen.getByRole("button", { name: "Show on map: De Berk" }));
   expect(screen.getByLabelText("map").textContent).toBe("De Berk chosen 1, Hotel Maas");
   expect(scrolled).not.toHaveBeenCalled();
+});
+
+const harbour = (name: string, lat: number) => ({ name, lat, lon: 11, osm: null, address: null, mapsQuery: null });
+// In the gap between the two stays: a ferry within one day and a night boat. Its id is also a stay's.
+const boat: Crossing = { id: "4", from: harbour("Kiel", 54), to: harbour("Göteborg", 57), departureDate: "2026-07-07", arrivalDate: "2026-07-08", departureTime: "18:45", arrivalTime: null };
+const ferry: Crossing = { ...boat, id: "5", from: harbour("Puttgarden", 54.5), to: harbour("Rødby", 54.6), departureDate: "2026-07-06", arrivalDate: "2026-07-06" };
+const striped = (strip: Element) => [...strip.querySelectorAll("[data-segment]")].map((segment) => segment.querySelector("[data-striped]") !== null);
+
+test("in the list a crossing with nights is a striped segment, one within a day has none; the strip's text names the crossings and counts their nights", () => {
+  const dates = ({ departureDate, arrivalDate }: Crossing) => ({ departureDate, arrivalDate });
+  listStrip({ ...summer, stays, crossings: [dates(ferry), dates(boat)] });
+  expect(striped(screen.getByRole("img", { name: "2 stays, 2 crossings, 7 of 10 nights planned" }))).toEqual([false, true, false]);
+  cleanup();
+  listStrip({ ...summer, stays: [], crossings: [dates(boat)] }, nl);
+  expect(striped(screen.getByRole("img", { name: "0 verblijven, 1 overtocht, 1 van 10 nachten gepland" }))).toEqual([true]);
+});
+
+test("on the trip page a crossing's segment is a striped button named with its harbours and dates; it opens the timeline at the crossing and chooses both harbours on the map", async () => {
+  page([ferry, boat]);
+  const strip = screen.getByRole("group", { name: "2 stays, 2 crossings, 7 of 10 nights planned" });
+  expect(striped(strip)).toEqual([false, true, false]);
+  const name = "Kiel → Göteborg, Jul 7, 2026 – Jul 8, 2026";
+  expect([...strip.querySelectorAll("button")].map((button) => button.getAttribute("aria-label"))).toEqual(["De Berk, Jul 4, 2026 – Jul 6, 2026", name, "Hotel Maas, Jul 8, 2026 – Jul 12, 2026"]);
+  fireEvent.click(screen.getByRole("button", { name }));
+  expect(screen.getByRole("tab", { name: "Timeline" }).getAttribute("aria-selected")).toBe("true");
+  expect(window.location.pathname + window.location.search).toBe("/trips/7");
+  await waitFor(() => expect(scrolled).toHaveBeenCalledWith("crossing 4", "shown"));
+  // Not the stay with the same id.
+  expect(screen.getByLabelText("map").textContent).toBe("De Berk, Hotel Maas, Puttgarden, Rødby, Kiel chosen 1, Göteborg chosen 1");
+  // One at a time: a stay chosen next takes its place.
+  fireEvent.click(screen.getByRole("button", { name: "Show on map: De Berk" }));
+  expect(screen.getByLabelText("map").textContent).toBe("De Berk chosen 2, Hotel Maas, Puttgarden, Rødby, Kiel, Göteborg");
 });
