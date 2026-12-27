@@ -1,7 +1,7 @@
 "use client";
 
 import { Flex, Text } from "@chakra-ui/react";
-import type { ApiError, Coordinates, Me, Poi, Stay, Trip } from "@holiday-planner/shared";
+import type { ApiError, Coordinates, Me, Poi, Stay, TripDates } from "@holiday-planner/shared";
 import { useState } from "react";
 import type { Locale, Messages } from "../messages.ts";
 import { loadPage } from "../navigate.ts";
@@ -34,7 +34,7 @@ export function StayActions({
 }: {
   tripId: string;
   /** The trip's dates, which the form's date fields offer. */
-  trip?: Pick<Trip, "startDate" | "endDate">;
+  trip?: TripDates;
   stay: Stay;
   /** The POIs assigned to the stay. */
   pois: Poi[];

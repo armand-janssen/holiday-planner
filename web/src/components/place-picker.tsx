@@ -117,7 +117,11 @@ export function PlacePicker({
   const [found, setFound] = useState<FoundPlace[] | string | null>(null);
   // The address lookup of the last click, so an answer for an earlier spot is never used.
   const lookup = useRef<AbortController | null>(null);
-  const spot = parseCoordinates(text);
+  // The field shows 5 decimals. On the spot the place was saved at, its location is the saved one, exactly.
+  const saved = initial && parseCoordinates(coordinatesName(initial));
+  const atSaved = (location: Coordinates | null) => !!saved && location?.lat === saved.lat && location.lon === saved.lon;
+  const located = parseCoordinates(text);
+  const spot = initial && atSaved(located) ? { lat: initial.lat, lon: initial.lon } : located;
   const name = typedName ?? suggestedName ?? (spot ? coordinatesName(spot) : "");
   const address = typedAddress ?? suggestedAddress ?? "";
 
@@ -161,11 +165,9 @@ export function PlacePicker({
     setSource(chosenBy);
     setTyping(chosenBy === "coordinates");
     // Back on the spot the place was saved at (an edit that was undone), its saved name is back too.
-    const moved = parseCoordinates(value);
-    const saved = initial && parseCoordinates(coordinatesName(initial));
-    const back = moved && saved && moved.lat === saved.lat && moved.lon === saved.lon;
-    setSuggestedName(back ? initial.name : undefined);
-    setSuggestedAddress(back ? initial.address : undefined);
+    const back = atSaved(parseCoordinates(value));
+    setSuggestedName(back ? initial?.name : undefined);
+    setSuggestedAddress(back ? initial?.address : undefined);
     // An address the user emptied is no address to keep.
     if (!typedAddress?.trim()) setTypedAddress(undefined);
     setObject(back ? foundObject(initial) : null);

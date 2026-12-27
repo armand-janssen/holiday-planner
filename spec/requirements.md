@@ -90,6 +90,10 @@ points of interest (museum, other city, village, winery etc.), and by assigning 
   choosing a departure sets an empty or earlier arrival to the day after, or the same day when
   that is beyond the trip's end. A new crossing departs on the day the journey's last stay or
   crossing ends, else on the trip's start date, and its arrival follows in the same way.
+  A crossing has a page of its own (FR-80), where whoever may edit the trip can change everything of
+  it and remove it. Changing it opens the same form with everything filled in; only what the user
+  changed changes, so a harbour left alone keeps its location, address, OpenStreetMap reference and Google
+  Maps text. The date rule applies as for a new one, and a crossing does not conflict with itself.
 - FR-06: Each trip has a travel mode for the legs between home and stays: car, caravan or camper.
   Caravan and camper use the car route; the travel time is multiplied by a fixed factor
   (configurable, defaults: caravan 1.3, camper 1.15). The distance is unchanged.
@@ -342,14 +346,15 @@ points of interest (museum, other city, village, winery etc.), and by assigning 
   A crossing's page shows its harbours as the title, the dates, the times when known and the nights on
   board, then each harbour in a card of its own (next to each other on a wide screen) with its name,
   "Open in Google Maps" (FR-35) and its address to copy (FR-36), and a map with both harbours. Someone who
-  may edit the trip can remove the crossing there after a confirmation that names it; a reader sees no
+  may edit the trip can change the crossing there, in the form of FR-08, whose Cancel leaves it as it was, and
+  remove it after a confirmation that names it; a reader sees no
   button to change anything. It has no POIs, place card, photo or travel times.
   Where the trip opens after a change: saving the trip or its home fetches the page's data again
   and keeps the tab that was open. A new stay, a removed stay, a cancelled new stay and the trip link on
   a stay's page open the Stays tab, and so do a new crossing, a cancelled new one, a removed one and the
   trip link on a crossing's page. A new POI without a stay, a deleted POI, a cancelled new
   POI and the trip link on a POI's page open the POIs tab; a new POI with a stay opens that
-  stay's page. A changed stay or POI opens its own page again. A new stay opened from a gap of
+  stay's page. A changed stay, crossing or POI opens its own page again. A new stay opened from a gap of
   the timeline (its address has `arrival` and `departure`, FR-83) opens the Timeline tab after
   saving and after Cancel.
 - FR-81: The screens are compact: the sizes of headings, the gaps between parts, the size
@@ -679,8 +684,8 @@ Fallback (future): self-host OpenRouteService or Valhalla in Docker for unlimite
 - GET/POST/PUT/DELETE /trips/:id/stays   (GET gives each stay `picture`: "place" when its
   place's own picture is stored, else "example" when it has an example photo, else null; read
   from what is stored, nothing is fetched for it)
-- GET/POST /trips/:id/crossings, DELETE /trips/:id/crossings/:crossingId   (list, in the order of the
-  journey, for viewers; add and remove for whoever may edit)
+- GET/POST /trips/:id/crossings, PUT/DELETE /trips/:id/crossings/:crossingId   (list, in the order of the
+  journey, for viewers; add, change and remove for whoever may edit; a change sends the whole crossing)
   - `{ id, from, to, departureDate, arrivalDate, departureTime, arrivalTime }`: `from` and `to` as a
     stay's `place`, the times `HH:MM` or null; in a request a time left out, null and empty all mean none
   - Refusals, in this order: 400 `validation_failed` or `invalid_coordinates` for `from`, then `to`
