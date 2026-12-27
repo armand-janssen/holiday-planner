@@ -1,4 +1,6 @@
+import type { CrossingDates } from "./crossings.ts";
 import type { MappedPlace } from "./place-details.ts";
+import { conflicts, crossingStep, insideTrip, stayStep } from "./steps.ts";
 
 /** The codes of the kinds of stay. */
 export const STAY_TYPES = ["camping", "hotel", "bnb", "other"] as const;
@@ -22,24 +24,24 @@ export type ListedStay = Stay & { picture: "place" | "example" | null };
 /** Whether a stay is at least one night: it departs after the day it arrives. */
 export const stayHasNight = (stay: StayDates) => stay.departureDate > stay.arrivalDate;
 
-const insideTrip = (stay: StayDates, trip: { startDate: string; endDate: string }) =>
-  stay.arrivalDate >= trip.startDate && stay.departureDate <= trip.endDate;
-
 /**
  * Why a stay of at least one night cannot have these dates in `trip`, next to the trip's other
- * stays: it falls outside the trip dates, or it shares a night with another stay. Arriving on
- * the day another stay departs is allowed. Null when the dates are fine.
+ * stays and its crossings: it falls outside the trip dates, it shares a night with another stay, or
+ * it is in a night on board or around a crossing. Arriving on the day another stay departs or a boat
+ * arrives is allowed. Null when the dates are fine.
  */
 export function stayDatesProblem(
   stay: StayDates,
   trip: { startDate: string; endDate: string },
   others: StayDates[],
-): "stay_outside_trip" | "stay_overlaps" | null {
-  if (!insideTrip(stay, trip)) return "stay_outside_trip";
-  const overlaps = others.some((other) => stay.arrivalDate < other.departureDate && other.arrivalDate < stay.departureDate);
-  return overlaps ? "stay_overlaps" : null;
+  crossings: CrossingDates[] = [],
+): "stay_outside_trip" | "stay_overlaps" | "stay_overlaps_crossing" | null {
+  const step = stayStep(stay);
+  if (!insideTrip(step, trip)) return "stay_outside_trip";
+  if (conflicts(step, others.map(stayStep))) return "stay_overlaps";
+  return conflicts(step, crossings.map(crossingStep)) ? "stay_overlaps_crossing" : null;
 }
 
 /** Whether a trip with these dates holds all of `stays`: none falls outside. */
 export const tripHoldsStays = (trip: { startDate: string; endDate: string }, stays: StayDates[]) =>
-  stays.every((stay) => insideTrip(stay, trip));
+  stays.every((stay) => insideTrip(stayStep(stay), trip));

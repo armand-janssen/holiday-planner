@@ -55,6 +55,7 @@ import type { PictureStore } from "./pictures.ts";
 import { listPois, poiRoute } from "./pois.ts";
 import { isochroneMaxMinutes, type Router } from "./routing.ts";
 import { acceptInvite, changeMember, createInvite, inviteInfo, listInvites, listMembers, removeMember, revokeInvite, signUp } from "./sharing.ts";
+import { crossingRoute } from "./crossings.ts";
 import { listStays, stayRoute } from "./stays.ts";
 import { accessTrip, createTrip, deleteTrip, listTrips, setHome, tripInput, updateTrip } from "./trips.ts";
 import { createUser, listUsers, updateUser, type UserChanges } from "./users.ts";
@@ -568,7 +569,7 @@ export function createApp(
           const input = await readTrip();
           if (!input) return;
           const trip = await updateTrip(db, tripId, input);
-          if (trip === "stays_outside_trip") return sendError(response, 409, { code: trip });
+          if (typeof trip === "string") return sendError(response, 409, { code: trip });
           return trip ? sendJson(response, 200, trip) : notFound();
         }
         if (method === "DELETE") {
@@ -717,8 +718,8 @@ export function createApp(
         // A refresh stores a new file under a new name.
         return sendPicture(request, response, picture.file, picture.type, () => picture.bytes());
       }
-      // The trip's stays and POIs.
-      for (const [prefix, route] of [["/stays", stayRoute], ["/pois", poiRoute]] as const) {
+      // The trip's stays, crossings and POIs.
+      for (const [prefix, route] of [["/stays", stayRoute], ["/crossings", crossingRoute], ["/pois", poiRoute]] as const) {
         if (inTrip !== prefix && !inTrip.startsWith(`${prefix}/`)) continue;
         const answer = await route(db, tripId, method, inTrip.slice(prefix.length), tripFor, readObject);
         if (!answer) return;

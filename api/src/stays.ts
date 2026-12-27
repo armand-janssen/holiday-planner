@@ -6,14 +6,13 @@ import {
   type ApiError,
   type ListedStay,
   type Stay,
-  type StayDates,
   type Trip,
   type TripAction,
 } from "@holiday-planner/shared";
 import { idInPath, idRule, notFound, type Answer } from "./answers.ts";
 import { inTransaction, type Db } from "./auth.ts";
 import { dayRefusal, orderDay, poiIdsInput } from "./days.ts";
-import { isCalendarDate } from "./trips.ts";
+import { datesInput, isCalendarDate, lockTripSteps } from "./trips.ts";
 import { placeColumns, toPlace, type PlaceColumns } from "./osm-columns.ts";
 import { mappedPlaceInput } from "./validation.ts";
 
@@ -28,13 +27,8 @@ export function stayInput(body: Record<string, unknown>): StayInput | ApiError {
   if (!type) return invalid("type", "invalid");
   const place = mappedPlaceInput(body.place);
   if ("code" in place) return place;
-  const dates: string[] = [];
-  for (const field of ["arrivalDate", "departureDate"]) {
-    const value = body[field];
-    if (value === undefined || value === "") return invalid(field, "required");
-    if (typeof value !== "string" || !isCalendarDate(value)) return invalid(field, "invalid");
-    dates.push(value);
-  }
+  const dates = datesInput(body, "arrivalDate", "departureDate");
+  if ("reason" in dates) return { code: "validation_failed", ...dates };
   const [arrivalDate, departureDate] = dates;
   if (!stayHasNight({ arrivalDate, departureDate })) return invalid("departureDate", "not_after_arrival");
   return { type, place, arrivalDate, departureDate };
@@ -80,24 +74,14 @@ export function saveStay(
   tripId: string,
   input: StayInput,
   stayId?: string,
-): Promise<Stay | "stay_outside_trip" | "stay_overlaps" | "not_found"> {
+): Promise<Stay | "stay_outside_trip" | "stay_overlaps" | "stay_overlaps_crossing" | "not_found"> {
   return inTransaction(db, async (transaction) => {
-    // The lock: whatever else saves a stay of this trip or changes its dates waits until this is
-    // done, so the dates read here are the ones the stay is saved next to.
-    const trips = await transaction.query<{ startDate: string; endDate: string }>(
-      `select start_date::text as "startDate", end_date::text as "endDate" from trips where id = $1 for update`,
-      [tripId],
-    );
-    const trip = trips.rows.at(0);
-    if (!trip) return "not_found";
-    const stays = await transaction.query<StayDates & { id: string }>(
-      `select id, arrival_date::text as "arrivalDate", departure_date::text as "departureDate" from stays where trip_id = $1`,
-      [tripId],
-    );
+    const steps = await lockTripSteps(transaction, tripId);
+    if (!steps) return "not_found";
     // A stay the trip does not have is not found, whatever its new dates would be.
-    if (stayId !== undefined && !stays.rows.some((stay) => stay.id === stayId)) return "not_found";
+    if (stayId !== undefined && !steps.stays.some((stay) => stay.id === stayId)) return "not_found";
     // The other stays: a stay that is changed does not overlap itself.
-    const problem = stayDatesProblem(input, trip, stays.rows.filter((stay) => stay.id !== stayId));
+    const problem = stayDatesProblem(input, steps.trip, steps.stays.filter((stay) => stay.id !== stayId), steps.crossings);
     if (problem) return problem;
     const values = [input.type, input.place.name, input.place.lat, input.place.lon, input.arrivalDate, input.departureDate, input.place.osm?.type ?? null, input.place.osm?.id ?? null, input.place.address, input.place.mapsQuery];
     const saved = await transaction.query<Row>(
