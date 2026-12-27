@@ -1,5 +1,6 @@
 import type { Place } from "./coordinates.ts";
 import type { TravelProfile } from "./travel-times.ts";
+import type { CrossingDates } from "./crossings.ts";
 import type { StayDates } from "./stays.ts";
 
 export * from "./coordinates.ts";
@@ -87,9 +88,9 @@ export type TripWithRole = Trip & { role: TripRole };
 
 /**
  * A trip in the trip list: with whether it has a header photo of its own (FR-82), the dates of its
- * stays in date order for its timeline strip (FR-83), and its owner's name in an admin's list of all trips.
+ * stays and of its crossings in date order for its timeline strip (FR-83), and its owner's name in an admin's list of all trips.
  */
-export type ListedTrip = TripWithRole & { headerPhoto: boolean; stays: StayDates[]; ownerName?: string };
+export type ListedTrip = TripWithRole & { headerPhoto: boolean; stays: StayDates[]; crossings: CrossingDates[]; ownerName?: string };
 
 /**
  * What can be done with a trip and everything in it. `share`: see, create and revoke its

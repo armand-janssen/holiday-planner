@@ -232,15 +232,15 @@ test("an admin's list holds own and member trips; all trips, with the owner's na
   await other("POST", `/invites/${token}/accept`, {});
   const ownersTrip = (await owner("GET", `/trips/${tripId}`)).body;
   expect((await admin("GET", "/trips")).body).toEqual([
-    { ...ownersTrip, role: "admin", headerPhoto: false, stays: [] },
-    { ...own, role: "owner", headerPhoto: false, stays: [] },
+    { ...ownersTrip, role: "admin", headerPhoto: false, stays: [], crossings: [] },
+    { ...own, role: "owner", headerPhoto: false, stays: [], crossings: [] },
   ]);
   expect(await admin("GET", "/trips?all=true")).toEqual({
     status: 200,
     body: [
-      { ...others, role: "admin", headerPhoto: false, stays: [], ownerName: "Name of other" },
-      { ...ownersTrip, role: "admin", headerPhoto: false, stays: [], ownerName: "Name of owner" },
-      { ...own, role: "owner", headerPhoto: false, stays: [], ownerName: "Name of admin" },
+      { ...others, role: "admin", headerPhoto: false, stays: [], crossings: [], ownerName: "Name of other" },
+      { ...ownersTrip, role: "admin", headerPhoto: false, stays: [], crossings: [], ownerName: "Name of owner" },
+      { ...own, role: "owner", headerPhoto: false, stays: [], crossings: [], ownerName: "Name of admin" },
     ],
   });
   // Asking for all trips counts for nothing for someone who is not an admin, also without the endpoint's check.

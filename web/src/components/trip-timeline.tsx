@@ -14,6 +14,7 @@ import { HeaderImage } from "./header-image.tsx";
 import { Card, cardStrip, Chip, CompactList, Connector, EmptyState, ListRow, RowFacts, SectionCard, SectionHeading, SubHeading, Timeline, TimelineStep } from "./layout.tsx";
 import { LegFacts, legName, LegsTotal } from "./leg-facts.tsx";
 import { useActionLabels } from "./provider.tsx";
+import type { ShownKind, ShownPlace } from "./trip-selection.tsx";
 
 type Props = {
   trip: Trip;
@@ -29,10 +30,10 @@ type Props = {
   readOnly: boolean;
   locale: Locale;
   messages: Pick<Messages, "timeline" | "legs" | "stays" | "days" | "crossings">;
-  /** Chooses the stay with this id on the map. */
-  onShowOnMap: (stayId: string) => void;
-  /** A stay to scroll to, counted, so choosing it again scrolls to it again (the strip, FR-83). */
-  scrollTo?: { id: string; count: number };
+  /** Chooses the stay, or the crossing, with this id on the map. */
+  onShowOnMap: (id: string, kind?: ShownKind) => void;
+  /** A stay or crossing to scroll to, counted, so choosing it again scrolls to it again (the strip, FR-83). */
+  scrollTo?: Pick<ShownPlace, "kind" | "id" | "count">;
 };
 
 /**
@@ -53,7 +54,7 @@ export function TripTimeline({ trip, stays, crossings, pois, legs, error, readOn
     let frame = 0;
     // The tab's panel shows a moment after its tab is chosen: until then nothing in it can be scrolled to.
     const scroll = (tries: number) => {
-      const step = document.querySelector(`[data-timeline-stay="${CSS.escape(scrollTo.id)}"]`);
+      const step = document.querySelector(`[data-timeline-${scrollTo.kind}="${CSS.escape(scrollTo.id)}"]`);
       if (!step?.closest("[hidden]") || tries === 0) step?.scrollIntoView({ block: "nearest" });
       else frame = requestAnimationFrame(() => scroll(tries - 1));
     };
@@ -84,6 +85,18 @@ export function TripTimeline({ trip, stays, crossings, pois, legs, error, readOn
 
   // Until the legs are there, a leg by its ends alone, so nothing moves when the numbers come.
   const ends = legEnds(trip.home, journey(stays, crossings));
+  const cardTitle = (name: string, page: string, showOnMap: () => void) => (
+    <Flex direction={actionBelow ? { base: "column", sm: "row" } : "row"} align={actionBelow ? { base: "start", sm: "center" } : "center"} gap="2">
+      <SectionHeading inCard flex="1" minW="0" overflowWrap="anywhere">
+        <Link asChild>
+          <NextLink href={`/trips/${trip.id}/${page}`}>{name}</NextLink>
+        </Link>
+      </SectionHeading>
+      <ActionButton row icon={actionIcons.showOnMap} variant="outline" aria-label={`${t.showOnMap}: ${name}`} onClick={showOnMap}>
+        {t.showOnMap}
+      </ActionButton>
+    </Flex>
+  );
   const stayCard = (stay: ListedStay, nights: number) => {
     const own = pois.filter((poi) => poi.stayId === stay.id);
     const days = stayDays(stay)
@@ -101,16 +114,7 @@ export function TripTimeline({ trip, stays, crossings, pois, legs, error, readOn
             {...cardStrip}
           />
         )}
-        <Flex direction={actionBelow ? { base: "column", sm: "row" } : "row"} align={actionBelow ? { base: "start", sm: "center" } : "center"} gap="2">
-          <SectionHeading inCard flex="1" minW="0" overflowWrap="anywhere">
-            <Link asChild>
-              <NextLink href={`/trips/${trip.id}/stays/${stay.id}`}>{stay.place.name}</NextLink>
-            </Link>
-          </SectionHeading>
-          <ActionButton row icon={actionIcons.showOnMap} variant="outline" aria-label={`${t.showOnMap}: ${stay.place.name}`} onClick={() => onShowOnMap(stay.id)}>
-            {t.showOnMap}
-          </ActionButton>
-        </Flex>
+        {cardTitle(stay.place.name, `stays/${stay.id}`, () => onShowOnMap(stay.id))}
         <RowFacts columnGap="2" rowGap="1">
           <Chip>{messages.stays.types[stay.type]}</Chip>
           <Chip>{dates(stay.arrivalDate, stay.departureDate)}</Chip>
@@ -181,13 +185,9 @@ export function TripTimeline({ trip, stays, crossings, pois, legs, error, readOn
             );
           if (step.kind === "crossing")
             return (
-              <TimelineStep key={index} icon={rowIcons.crossing}>
+              <TimelineStep key={index} icon={rowIcons.crossing} data-timeline-crossing={step.crossing.id}>
                 <Card gap="2">
-                  <SectionHeading inCard overflowWrap="anywhere">
-                    <Link asChild>
-                      <NextLink href={`/trips/${trip.id}/crossings/${step.crossing.id}`}>{legName(step.crossing, messages.legs)}</NextLink>
-                    </Link>
-                  </SectionHeading>
+                  {cardTitle(legName(step.crossing, messages.legs), `crossings/${step.crossing.id}`, () => onShowOnMap(step.crossing.id, "crossing"))}
                   <RowFacts columnGap="2" rowGap="1">
                     {/* What the icon says: without it a screen reader hears one more drive. */}
                     <VisuallyHidden>{messages.crossings.crossing}</VisuallyHidden>

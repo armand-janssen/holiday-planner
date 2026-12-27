@@ -1,7 +1,7 @@
 meta {
-  name: The owner's list gives each trip the dates of its stays
+  name: The owner's list gives each trip the dates of its stays and crossings
   type: http
-  seq: 12
+  seq: 14
 }
 
 get {
@@ -21,6 +21,17 @@ tests {
       { arrivalDate: "2026-07-04", departureDate: "2026-07-07" },
       { arrivalDate: "2026-07-09", departureDate: "2026-07-12" },
     ]);
+  });
+  test("the trip with its crossings' dates in date order, and nothing else of them", function () {
+    const trip = res.getBody().find((listed) => listed.id === bru.getVar("listStaysTripId"));
+    expect(trip.crossings).to.eql([
+      { departureDate: "2026-07-07", arrivalDate: "2026-07-08" },
+      { departureDate: "2026-07-17", arrivalDate: "2026-07-18" },
+    ]);
+  });
+  test("a trip without crossings has an empty list", function () {
+    const trip = res.getBody().find((listed) => listed.id === bru.getVar("listEmptyTripId"));
+    expect(trip.crossings).to.eql([]);
   });
   test("a trip without stays has an empty list", function () {
     const trip = res.getBody().find((listed) => listed.id === bru.getVar("listEmptyTripId"));

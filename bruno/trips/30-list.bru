@@ -18,7 +18,7 @@ tests {
   test("the list holds the owner's two trips, the earliest first", function () {
     expect(res.getBody().map((trip) => trip.id)).to.eql([bru.getVar("dayTripId"), bru.getVar("tripId")]);
   });
-  test("a trip in the list is its id, name, dates, travel mode, home, the user's role, whether it has a header photo and its stays' dates", function () {
+  test("a trip in the list is its id, name, dates, travel mode, home, the user's role, whether it has a header photo and its stays' and crossings' dates", function () {
     expect(res.getBody()[1]).to.eql({
       id: bru.getVar("tripId"),
       name: '<b>Zomer & "zo"</b> 🚐',
@@ -30,8 +30,9 @@ tests {
       role: "owner",
       // Whether the trip has a header photo of its own (FR-82).
       headerPhoto: false,
-      // The dates of its stays, for its timeline strip (FR-83): it has none.
+      // The dates of its stays and crossings, for its timeline strip (FR-83): it has none.
       stays: [],
+      crossings: [],
     });
   });
 }

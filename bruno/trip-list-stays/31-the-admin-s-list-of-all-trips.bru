@@ -1,7 +1,7 @@
 meta {
   name: The admin's list of all trips gives each trip the dates of its stays
   type: http
-  seq: 29
+  seq: 31
 }
 
 get {
@@ -23,7 +23,15 @@ tests {
     ]);
     expect(stays(bru.getVar("listEmptyTripId"))).to.eql([]);
   });
-  test("every trip has the dates of its stays", function () {
-    expect(res.getBody().every((trip) => Array.isArray(trip.stays))).to.equal(true);
+  test("and with their crossings' dates in date order", function () {
+    const crossings = (id) => res.getBody().find((trip) => trip.id === id).crossings;
+    expect(crossings(bru.getVar("listStaysTripId"))).to.eql([
+      { departureDate: "2026-07-07", arrivalDate: "2026-07-08" },
+      { departureDate: "2026-07-17", arrivalDate: "2026-07-18" },
+    ]);
+    expect(crossings(bru.getVar("listEmptyTripId"))).to.eql([]);
+  });
+  test("every trip has the dates of its stays and crossings", function () {
+    expect(res.getBody().every((trip) => Array.isArray(trip.stays) && Array.isArray(trip.crossings))).to.equal(true);
   });
 }

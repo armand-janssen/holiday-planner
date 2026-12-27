@@ -25,7 +25,7 @@ test("the trip list asks the API once, for the list, and nothing per trip: each 
   const minutes = { "driving-car": 60, "cycling-regular": 60, "foot-walking": 60 };
   vi.mocked(requestUser).mockResolvedValue({ name: "Robin", isAdmin: false, language: "en", colorMode: null, theme: "default", isochroneMaxMinutes: minutes });
   const trip = (id: string, name: string, stays: { arrivalDate: string; departureDate: string }[]) =>
-    ({ id, name, startDate: "2026-07-04", endDate: "2026-07-18", travelMode: "car", home: null, role: "owner", headerPhoto: false, stays });
+    ({ id, name, startDate: "2026-07-04", endDate: "2026-07-18", travelMode: "car", home: null, role: "owner", headerPhoto: false, stays, crossings: [] });
   vi.mocked(requestFromApi).mockResolvedValue({
     data: [
       trip("1", "Zomer", [{ arrivalDate: "2026-07-05", departureDate: "2026-07-08" }]),

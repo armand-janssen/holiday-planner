@@ -10,7 +10,7 @@ import { LegFacts, legName, LegsTotal } from "./leg-facts.tsx";
 import { CompactList, EmptyState, RowButton, SectionCard, selectedFill } from "./layout.tsx";
 import { TripHome } from "./trip-home.tsx";
 import { TripRoute } from "./trip-route.tsx";
-import { useShownStay } from "./trip-selection.tsx";
+import { useShownPlace } from "./trip-selection.tsx";
 import { TripTimeline } from "./trip-timeline.tsx";
 import { TripWorkspace } from "./trip-workspace.tsx";
 
@@ -33,9 +33,9 @@ type TripHomeProps = ComponentProps<typeof TripHome>;
  * in the page: gone after a reload, and gone when a place of the trip is somewhere else.
  *
  * The map is beside or above the tabs of the trip (`TripWorkspace`): first the timeline
- * (`TripTimeline`), from the same legs, whose "show on map" chooses a stay on the map; then the
- * route tool and the legs; then `tabs`. A stay chosen on the strip in the page's header
- * (`TripSelection`) opens the timeline at that stay and is chosen on the map.
+ * (`TripTimeline`), from the same legs, whose "show on map" chooses a stay or a crossing on the map; then the
+ * route tool and the legs; then `tabs`. A stay or crossing chosen on the strip in the page's header
+ * (`TripSelection`) opens the timeline there and is chosen on the map.
  */
 export function TripLegs({
   messages,
@@ -43,7 +43,7 @@ export function TripLegs({
   tabs = [],
   tabsLabel = "",
   ...props
-}: Omit<TripHomeProps, "messages" | "lines" | "route" | "stays" | "selectedStay"> & {
+}: Omit<TripHomeProps, "messages" | "lines" | "route" | "stays" | "crossings" | "selectedStay" | "selectedCrossing"> & {
   stays: ListedStay[];
   /** The trip's crossings, in the order the API gives them. */
   crossings: Crossing[];
@@ -66,9 +66,9 @@ export function TripLegs({
   const places = [...(trip.home ? [trip.home] : []), ...stops.flat(), ...pois.map((poi) => poi.place)];
   const placesKey = JSON.stringify(places);
   const [route, setRoute] = useState<{ key: string; line: Coordinates[] } | null>(null);
-  // The stay chosen with "show on map" or on the strip.
-  const { shown: shownStay, show } = useShownStay();
-  const opened = shownStay?.open ? shownStay : undefined;
+  // The stay or crossing chosen with "show on map" or on the strip.
+  const { shown, show } = useShownPlace();
+  const opened = shown?.open ? shown : undefined;
 
   const ends = legEnds(trip.home, steps);
   // The API's own refusal or failure, in words.
@@ -89,13 +89,15 @@ export function TripLegs({
   const map = (
     <TripHome
       {...props}
+      crossings={crossings}
       messages={messages}
       // A leg without a route has no line.
       lines={legs?.legs.flatMap((leg, index) =>
         "geometry" in leg ? [{ points: leg.geometry, selected: isSelected(index), onSelect: () => select(index) }] : [],
       )}
       route={route?.key === placesKey ? route.line : undefined}
-      selectedStay={shownStay ?? undefined}
+      selectedStay={shown?.kind === "stay" ? shown : undefined}
+      selectedCrossing={shown?.kind === "crossing" ? shown : undefined}
     />
   );
   const timelineTab = (
@@ -110,7 +112,7 @@ export function TripLegs({
       locale={locale}
       messages={messages}
       scrollTo={opened}
-      onShowOnMap={(id) => show(id, false)}
+      onShowOnMap={(id, kind = "stay") => show(kind, id, false)}
     />
   );
   const routeTab = (

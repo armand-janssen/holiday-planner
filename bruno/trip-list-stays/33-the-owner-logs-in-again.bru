@@ -1,7 +1,7 @@
 meta {
-  name: The reader logs in
+  name: The owner logs in again
   type: http
-  seq: 16
+  seq: 33
 }
 
 post {
@@ -15,7 +15,7 @@ headers {
 }
 
 body:json {
-  {"username": "list-stays-reader-{{runId}}", "password": "reader-password-1"}
+  {"username": "list-stays-owner-{{runId}}", "password": "owner-password-1"}
 }
 
 assert {
