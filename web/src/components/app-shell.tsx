@@ -4,6 +4,7 @@ import NextLink from "next/link";
 import type { ReactNode } from "react";
 import type { Messages } from "../messages.ts";
 import { LogoutButton } from "./logout-button.tsx";
+import { TripsLink } from "./trips-link.tsx";
 
 /** The frame of every page: header with the app name, navigation, and the page's content. */
 export function AppShell({
@@ -32,18 +33,22 @@ export function AppShell({
         align="center"
         justify="space-between"
         wrap="wrap"
-        gap="4"
+        // On a phone smaller and closer together, so the name and the menu stay on one line, and an admin's menu on a second.
+        // Its links are as high as a button, to tap.
+        columnGap={{ base: "2", md: "4" }}
+        rowGap="1"
         px="4"
         py="2"
         bg="bg.subtle"
         borderBottomWidth="1px"
       >
-        <Link asChild fontWeight="bold" fontSize="lg">
+        <Link asChild fontWeight="bold" fontSize={{ base: "md", md: "lg" }}>
           <NextLink href="/">{messages.app.name}</NextLink>
         </Link>
         {/* A visitor who is not logged in has nowhere to go but the page he is on. */}
         {user && (
-          <Flex as="nav" aria-label={messages.shell.navigation} align="center" wrap="wrap" gap="4">
+          <Flex as="nav" aria-label={messages.shell.navigation} align="center" wrap="wrap" columnGap={{ base: "2", md: "4" }} rowGap="1" css={{ "& a": { minH: "9", textStyle: { base: "sm", md: "md" } } }}>
+            <TripsLink label={messages.trips.title} />
             <Link asChild>
               <NextLink href="/profile">{messages.profile.title}</NextLink>
             </Link>

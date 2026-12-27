@@ -1,6 +1,5 @@
-import { Link } from "@chakra-ui/react";
 import { gapDates, tripAccess, type Crossing, type Stay, type TripWithRole } from "@holiday-planner/shared";
-import NextLink from "next/link";
+import { BackLink } from "../../../../../components/back-link.tsx";
 import { Refused, type RefusedError } from "../../../../../components/refused.tsx";
 import { PageStack, PageTitle } from "../../../../../components/layout.tsx";
 import { StayForm } from "../../../../../components/stay-form.tsx";
@@ -39,9 +38,7 @@ export default async function NewStayPage({
   const gap = gapDates(arrival, departure, trip);
   return (
     <PageStack>
-      <Link asChild alignSelf="start" overflowWrap="anywhere">
-        <NextLink href={tabAddress(trip.id, "stays")}>{trip.name}</NextLink>
-      </Link>
+      <BackLink href={tabAddress(trip.id, "stays")}>{trip.name}</BackLink>
       <PageTitle>{messages.stays.newStay}</PageTitle>
       <StayForm
         tripId={trip.id}

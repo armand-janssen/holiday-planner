@@ -1,6 +1,7 @@
 import type { PoiCategory, StayType, TravelMode } from "@holiday-planner/shared";
 // By name only, never the whole set or the dynamic loader: only these end up in the app.
 import {
+  ArrowLeft,
   BedDouble,
   CalendarDays,
   Car,
@@ -55,6 +56,7 @@ export const actionIcons = {
   openInGoogleMaps: Navigation,
   wholeTrip: Maximize,
   showOnMap: LocateFixed,
+  back: ArrowLeft,
 } satisfies Record<string, LucideIcon>;
 
 export const tabIcons: Record<TripTab, LucideIcon> = { timeline: GitCommitVertical, route: Route, stays: BedDouble, pois: MapPin, sharing: Users };

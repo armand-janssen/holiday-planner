@@ -15,7 +15,7 @@ test("every stay type, POI category, travel mode and tab, and home, has an icon"
 });
 
 test("every listed action has an icon", () => {
-  for (const action of ["edit", "delete", "remove", "add", "refresh", "close", "search", "openInGoogleMaps", "wholeTrip", "showOnMap"] as const)
+  for (const action of ["edit", "delete", "remove", "add", "refresh", "close", "search", "openInGoogleMaps", "wholeTrip", "showOnMap", "back"] as const)
     expect(isIcon(actionIcons[action]), action).toBe(true);
 });
 

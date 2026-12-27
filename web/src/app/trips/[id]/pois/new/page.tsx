@@ -1,6 +1,5 @@
-import { Link } from "@chakra-ui/react";
 import { tripAccess, type Stay, type TripWithRole } from "@holiday-planner/shared";
-import NextLink from "next/link";
+import { BackLink } from "../../../../../components/back-link.tsx";
 import { Refused, type RefusedError } from "../../../../../components/refused.tsx";
 import { PageStack, PageTitle } from "../../../../../components/layout.tsx";
 import { PoiForm } from "../../../../../components/poi-form.tsx";
@@ -33,9 +32,7 @@ export default async function NewPoiPage({
   const { stay } = await searchParams;
   return (
     <PageStack>
-      <Link asChild alignSelf="start" overflowWrap="anywhere">
-        <NextLink href={tabAddress(trip.id, "pois")}>{trip.name}</NextLink>
-      </Link>
+      <BackLink href={tabAddress(trip.id, "pois")}>{trip.name}</BackLink>
       <PageTitle>{messages.pois.newPoi}</PageTitle>
       <PoiForm
         tripId={trip.id}
