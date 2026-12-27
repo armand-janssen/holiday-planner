@@ -61,15 +61,15 @@ export async function listPois(db: Db, tripId: string): Promise<Poi[]> {
  * the stay it is assigned to is not a stay of this trip, with nothing changed.
  */
 export async function savePoi(db: Db, tripId: string, input: PoiInput, poiId?: string): Promise<Poi | "not_found" | "invalid_stay"> {
-  const { osm } = input.place;
-  const values = [input.stayId, input.place.name, input.place.lat, input.place.lon, input.category, input.url, input.notes, input.source, osm?.type ?? null, osm?.id ?? null, tripId];
+  const { osm, address, mapsQuery } = input.place;
+  const values = [input.stayId, input.place.name, input.place.lat, input.place.lon, input.category, input.url, input.notes, input.source, osm?.type ?? null, osm?.id ?? null, address, mapsQuery, tripId];
   try {
     const saved = await db.query<PoiRow>(
       poiId === undefined
-        ? `insert into pois (stay_id, name, lat, lon, category, url, notes, source, osm_type, osm_id, trip_id)
-           values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) returning ${poiColumns}`
-        : `update pois set stay_id = $1, name = $2, lat = $3, lon = $4, category = $5, url = $6, notes = $7, source = $8, osm_type = $9, osm_id = $10
-           where trip_id = $11 and id = $12 returning ${poiColumns}`,
+        ? `insert into pois (stay_id, name, lat, lon, category, url, notes, source, osm_type, osm_id, address, maps_query, trip_id)
+           values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13) returning ${poiColumns}`
+        : `update pois set stay_id = $1, name = $2, lat = $3, lon = $4, category = $5, url = $6, notes = $7, source = $8, osm_type = $9, osm_id = $10, address = $11, maps_query = $12
+           where trip_id = $13 and id = $14 returning ${poiColumns}`,
       poiId === undefined ? values : [...values, poiId],
     );
     const row = saved.rows.at(0);

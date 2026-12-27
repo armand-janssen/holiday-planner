@@ -16,12 +16,12 @@ const maas = { name: "Hotel Maas", lat: 50.8514, lon: 5.691 };
 const summer: Trip = { id: "7", name: "Zomer", startDate: "2026-07-04", endDate: "2026-07-18", travelMode: "caravan", home };
 // Listed as the API does: by arrival. A gap of two nights between them, one before and four after.
 const stays: ListedStay[] = [
-  { id: "3", type: "camping", place: { ...berk, osm: null }, arrivalDate: "2026-07-05", departureDate: "2026-07-08", picture: "example" },
-  { id: "4", type: "hotel", place: { ...maas, osm: null }, arrivalDate: "2026-07-10", departureDate: "2026-07-14", picture: null },
+  { id: "3", type: "camping", place: { ...berk, osm: null, address: null, mapsQuery: null }, arrivalDate: "2026-07-05", departureDate: "2026-07-08", picture: "example" },
+  { id: "4", type: "hotel", place: { ...maas, osm: null, address: null, mapsQuery: null }, arrivalDate: "2026-07-10", departureDate: "2026-07-14", picture: null },
 ];
 const poi = (id: string, name: string, stayId: string | null, day: string | null, dayOrder: number | null): Poi => ({
   id,
-  place: { name, lat: 52, lon: 5, osm: null },
+  place: { name, lat: 52, lon: 5, osm: null, address: null, mapsQuery: null },
   category: "museum",
   url: null,
   notes: null,

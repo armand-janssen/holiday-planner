@@ -89,9 +89,9 @@ async function userWithSession(username: string) {
 
 // A caravan trip: its legs take 1.3 times as long, its travel times do not.
 const summer = { name: "Zomer", startDate: "2026-07-04", endDate: "2026-07-18", travelMode: "caravan" };
-const berk = { type: "camping", place: { name: "De Berk", lat: 52.36, lon: 4.8852, osm: null }, arrivalDate: "2026-07-05", departureDate: "2026-07-08" };
-const maas = { type: "hotel", place: { name: "Hotel Maas", lat: 50.8514, lon: 5.691, osm: null }, arrivalDate: "2026-07-10", departureDate: "2026-07-14" };
-const poi = (name: string, lat: number, stayId: string | null) => ({ place: { name, lat, lon: 4.9, osm: null }, category: "museum", source: "search", stayId });
+const berk = { type: "camping", place: { name: "De Berk", lat: 52.36, lon: 4.8852, osm: null, address: null, mapsQuery: null }, arrivalDate: "2026-07-05", departureDate: "2026-07-08" };
+const maas = { type: "hotel", place: { name: "Hotel Maas", lat: 50.8514, lon: 5.691, osm: null, address: null, mapsQuery: null }, arrivalDate: "2026-07-10", departureDate: "2026-07-14" };
+const poi = (name: string, lat: number, stayId: string | null) => ({ place: { name, lat, lon: 4.9, osm: null, address: null, mapsQuery: null }, category: "museum", source: "search", stayId });
 const car = { distanceMeters: 2000, durationSeconds: 100 };
 const bike = { distanceMeters: 2000, durationSeconds: 400 };
 const foot = { distanceMeters: 2000, durationSeconds: 1600 };

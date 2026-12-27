@@ -18,4 +18,7 @@ tests {
   test("the POI as created, without a day", function () {
     expect(res.getBody().map((poi) => [poi.place.name, poi.day])).to.eql([["Rijksmuseum", null]]);
   });
+  test("with its address and its text for Google Maps", function () {
+    expect(res.getBody().map(({ place }) => [place.address, place.mapsQuery])).to.eql([["Museumstraat 1, 1071 XX Amsterdam", "Rijksmuseum, Museumstraat 1, 1071 XX Amsterdam"]]);
+  });
 }

@@ -8,7 +8,7 @@ import {
   poisOutsideStay,
   stayDateLimits,
   type ApiError,
-  type OsmRef,
+  type MappedPlace,
   type Place,
   type Poi,
   type Stay,
@@ -93,7 +93,7 @@ export function StayForm({
   // Without both dates the API refuses the stay anyway: nothing to ask.
   const losingDay = values.arrivalDate && values.departureDate ? poisOutsideStay(pois, values).length : 0;
 
-  async function save(place: Place & { osm?: OsmRef }) {
+  async function save(place: Place & Partial<MappedPlace>) {
     if (losingDay > 0 && !asking) return setAsking(true);
     setBusy(true);
     setError(null);
@@ -121,11 +121,13 @@ export function StayForm({
         ]
       : undefined;
   const fieldMessage = (field: string) => (error?.field === field ? refusedMessage : undefined);
-  // Anything else is said at the save button. What is left of a refused value is the place's name.
+  // Anything else is said at the save button. What is left of a refused value is the place's address or name.
   const generalMessage =
     error && !refusedMessage
       ? error.code === "validation_failed"
-        ? messages.places.invalidName
+        ? error.field === "address"
+          ? messages.places.invalidAddress
+          : messages.places.invalidName
         : ((messages.errors as Record<string, string>)[error.code] ?? messages.errors.unknown)
       : null;
 
@@ -143,6 +145,7 @@ export function StayForm({
       messages={messages}
       locale={locale}
       initial={stay?.place}
+      withAddress
       busy={busy}
       error={generalMessage}
       onPick={(place) => save(place)}

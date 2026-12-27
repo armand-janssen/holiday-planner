@@ -4,6 +4,7 @@ import NextLink from "next/link";
 import { GoogleMapsLink } from "../../../../../components/google-maps-link.tsx";
 import { Chip, PageStack, PageTitle, RowFacts, SectionCard } from "../../../../../components/layout.tsx";
 import { Refused, type RefusedError } from "../../../../../components/refused.tsx";
+import { PlaceAddress } from "../../../../../components/place-address.tsx";
 import { PlaceDetailsCard } from "../../../../../components/place-details-card.tsx";
 import { PoiActions } from "../../../../../components/poi-actions.tsx";
 import { poiCategoryIcons } from "../../../../../icons.ts";
@@ -62,6 +63,7 @@ export default async function PoiPage({ params }: { params: Promise<{ id: string
           )}
           <GoogleMapsLink place={poi.place} messages={messages.map} />
         </RowFacts>
+        <PlaceAddress address={poi.place.address} messages={messages.places} />
         {/* Text, with its line breaks: never HTML. */}
         {poi.notes && (
           <Text whiteSpace="pre-wrap" overflowWrap="anywhere">

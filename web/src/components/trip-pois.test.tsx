@@ -9,7 +9,7 @@ afterEach(cleanup);
 
 const poi = (id: string, name: string, stayId: string | null): Poi => ({
   id,
-  place: { name, lat: 52.36, lon: 4.8852, osm: null },
+  place: { name, lat: 52.36, lon: 4.8852, osm: null, address: null, mapsQuery: null },
   category: "museum",
   url: null,
   notes: null,
@@ -18,7 +18,7 @@ const poi = (id: string, name: string, stayId: string | null): Poi => ({
   day: null,
   dayOrder: null,
 });
-const berk: Stay = { id: "3", type: "camping", place: { name: "De Berk", lat: 52.36, lon: 4.9, osm: null }, arrivalDate: "2026-07-05", departureDate: "2026-07-08" };
+const berk: Stay = { id: "3", type: "camping", place: { name: "De Berk", lat: 52.36, lon: 4.9, osm: null, address: null, mapsQuery: null }, arrivalDate: "2026-07-05", departureDate: "2026-07-08" };
 const show = (pois: Poi[], readOnly = false) =>
   render(
     <Provider>

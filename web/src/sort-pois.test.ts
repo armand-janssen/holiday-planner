@@ -2,7 +2,7 @@ import type { Poi, PoiTravelTimes, TravelTime } from "@holiday-planner/shared";
 import { expect, test } from "vitest";
 import { sortPois } from "./sort-pois.ts";
 
-const poi = (id: string, name: string): Poi => ({ id, place: { name, lat: 52, lon: 4, osm: null }, category: "museum", url: null, notes: null, source: "search", stayId: "1", day: null, dayOrder: null });
+const poi = (id: string, name: string): Poi => ({ id, place: { name, lat: 52, lon: 4, osm: null, address: null, mapsQuery: null }, category: "museum", url: null, notes: null, source: "search", stayId: "1", day: null, dayOrder: null });
 const travel = (distanceMeters: number, durationSeconds: number): TravelTime => ({ distanceMeters, durationSeconds });
 const times = (poiId: string, car: TravelTime, bike: TravelTime = car, foot: TravelTime = bike): PoiTravelTimes => ({
   poiId,

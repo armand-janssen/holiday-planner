@@ -24,6 +24,6 @@ script:post-response {
 
 tests {
   test("the answer is the POI, unassigned", function () {
-    expect(res.getBody()).to.eql({ id: bru.getVar("poiId"), ...{"place": {"name": "Rijksmuseum", "lat": 52.36, "lon": 4.8852, "osm": null}, "category": "museum", "url": "https://www.rijksmuseum.nl/nl", "notes": "Nachtwacht.\nOp maandag rustig.", "source": "search", "stayId": null}, day: null, dayOrder: null });
+    expect(res.getBody()).to.eql({ id: bru.getVar("poiId"), ...{"place": {"name": "Rijksmuseum", "lat": 52.36, "lon": 4.8852, "osm": null, "address": null, "mapsQuery": null}, "category": "museum", "url": "https://www.rijksmuseum.nl/nl", "notes": "Nachtwacht.\nOp maandag rustig.", "source": "search", "stayId": null}, day: null, dayOrder: null });
   });
 }

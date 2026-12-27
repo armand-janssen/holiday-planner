@@ -2,7 +2,7 @@ import { expect, test } from "vitest";
 import { poiInput } from "./pois.ts";
 
 const museum = {
-  place: { name: "Rijksmuseum", lat: 52.36, lon: 4.8852, osm: { type: "W", id: 29989787 } },
+  place: { name: "Rijksmuseum", lat: 52.36, lon: 4.8852, osm: { type: "W", id: 29989787 }, address: "Museumstraat 1, 1071 XX Amsterdam", mapsQuery: "Rijksmuseum, Museumstraat 1, 1071 XX Amsterdam" },
   category: "museum",
   url: "https://www.rijksmuseum.nl/nl",
   notes: "Nachtwacht.\nOp maandag rustig.",
@@ -37,8 +37,9 @@ test("the place is an object with coordinates on earth and a name of 1 to 100 ch
 
 test("the place keeps the OpenStreetMap object it was found as; left out or null, it has none", () => {
   const clicked = { name: museum.place.name, lat: museum.place.lat, lon: museum.place.lon };
-  expect(poiInput({ ...museum, place: clicked })).toEqual({ ...museum, place: { ...clicked, osm: null } });
-  expect(poiInput({ ...museum, place: { ...clicked, osm: null } })).toEqual({ ...museum, place: { ...clicked, osm: null } });
+  const notFound = { ...clicked, osm: null, address: null, mapsQuery: null };
+  expect(poiInput({ ...museum, place: clicked })).toEqual({ ...museum, place: notFound });
+  expect(poiInput({ ...museum, place: { ...clicked, osm: null } })).toEqual({ ...museum, place: notFound });
   for (const osm of [{ id: 29989787 }, { type: "Q", id: 1 }, { type: "N", id: 0 }, "W29989787"]) {
     expect(poiInput({ ...museum, place: { ...museum.place, osm } })).toEqual(refused("osm", "invalid"));
   }

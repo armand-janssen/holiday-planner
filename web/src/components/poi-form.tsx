@@ -6,7 +6,7 @@ import {
   MAX_URL_LENGTH,
   POI_CATEGORIES,
   type ApiError,
-  type OsmRef,
+  type MappedPlace,
   type Place,
   type Poi,
   type PoiSource,
@@ -62,7 +62,7 @@ export function PoiForm({
   const set = (field: keyof typeof values) => (event: { target: { value: string } }) =>
     setValues({ ...values, [field]: event.target.value });
 
-  async function save(place: Place & { osm?: OsmRef }, pickedBy?: PoiSource) {
+  async function save(place: Place & Partial<MappedPlace>, pickedBy?: PoiSource) {
     setBusy(true);
     setError(null);
     let failure: ApiError = { code: "unknown" };
@@ -87,11 +87,13 @@ export function PoiForm({
   // The message for the field the API refused, when it is one of the fields here.
   const refusedMessage = error?.code === "validation_failed" ? (t.invalid as Record<string, string | undefined>)[error.field ?? ""] : undefined;
   const fieldMessage = (field: string) => (error?.field === field ? refusedMessage : undefined);
-  // Anything else is said at the save button. What is left of a refused value is the place's name.
+  // Anything else is said at the save button. What is left of a refused value is the place's address or name.
   const generalMessage =
     error && !refusedMessage
       ? error.code === "validation_failed"
-        ? messages.places.invalidName
+        ? error.field === "address"
+          ? messages.places.invalidAddress
+          : messages.places.invalidName
         : ((messages.errors as Record<string, string>)[error.code] ?? messages.errors.unknown)
       : null;
 
@@ -101,6 +103,7 @@ export function PoiForm({
       messages={messages}
       locale={locale}
       initial={poi?.place}
+      withAddress
       busy={busy}
       error={generalMessage}
       onPick={save}

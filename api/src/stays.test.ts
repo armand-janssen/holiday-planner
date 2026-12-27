@@ -2,7 +2,7 @@ import { expect, test, vi } from "vitest";
 import type { Db } from "./auth.ts";
 import { saveStay, stayInput } from "./stays.ts";
 
-const berk = { type: "camping", place: { name: "De Berk", lat: 52.36, lon: 4.8852, osm: null }, arrivalDate: "2026-07-08", departureDate: "2026-07-12" };
+const berk = { type: "camping", place: { name: "De Berk", lat: 52.36, lon: 4.8852, osm: null, address: null, mapsQuery: null }, arrivalDate: "2026-07-08", departureDate: "2026-07-12" };
 const refused = (field: string, reason: string) => ({ code: "validation_failed", field, reason });
 const noCoordinates = { code: "invalid_coordinates" };
 

@@ -11,11 +11,13 @@ put {
 }
 
 body:json {
-  {"place": {"name": "Rijksmuseum", "lat": 52.36, "lon": 4.8852, "osm": {"type": "W", "id": 29989787}}, "category": "museum", "source": "search"}
+  {"place": {"name": "Rijksmuseum", "lat": 52.36, "lon": 4.8852, "osm": {"type": "W", "id": 29989787}, "address": "Museumstraat 1, 1071 XX Amsterdam", "mapsQuery": "Rijksmuseum, Museumstraat 1, 1071 XX Amsterdam"}, "category": "museum", "source": "search"}
 }
 
 assert {
   res.status: eq 200
   res.body.place.osm.type: eq W
   res.body.place.osm.id: eq 29989787
+  res.body.place.address: eq Museumstraat 1, 1071 XX Amsterdam
+  res.body.place.mapsQuery: eq Rijksmuseum, Museumstraat 1, 1071 XX Amsterdam
 }

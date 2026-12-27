@@ -14,7 +14,7 @@ import { idInPath, idRule, notFound, type Answer } from "./answers.ts";
 import { inTransaction, type Db } from "./auth.ts";
 import { dayRefusal, orderDay, poiIdsInput } from "./days.ts";
 import { isCalendarDate } from "./trips.ts";
-import { osmColumns, toOsm, type OsmColumns } from "./osm-columns.ts";
+import { placeColumns, toPlace, type PlaceColumns } from "./osm-columns.ts";
 import { mappedPlaceInput } from "./validation.ts";
 
 /** What a user fills in for a stay. */
@@ -40,15 +40,15 @@ export function stayInput(body: Record<string, unknown>): StayInput | ApiError {
   return { type, place, arrivalDate, departureDate };
 }
 
-type Row = OsmColumns & { id: string; type: Stay["type"]; name: string; lat: number; lon: number; arrival_date: string; departure_date: string };
+type Row = PlaceColumns & { id: string; type: Stay["type"]; arrival_date: string; departure_date: string };
 
 // The dates as text, as for trips: a calendar date must not become a moment in the API's time zone.
-const columns = `id, type, name, lat, lon, arrival_date::text, departure_date::text, ${osmColumns}`;
+const columns = `id, type, arrival_date::text, departure_date::text, ${placeColumns}`;
 
 const toStay = (row: Row): Stay => ({
   id: row.id,
   type: row.type,
-  place: { name: row.name, lat: row.lat, lon: row.lon, osm: toOsm(row) },
+  place: toPlace(row),
   arrivalDate: row.arrival_date,
   departureDate: row.departure_date,
 });
@@ -99,13 +99,13 @@ export function saveStay(
     // The other stays: a stay that is changed does not overlap itself.
     const problem = stayDatesProblem(input, trip, stays.rows.filter((stay) => stay.id !== stayId));
     if (problem) return problem;
-    const values = [input.type, input.place.name, input.place.lat, input.place.lon, input.arrivalDate, input.departureDate, input.place.osm?.type ?? null, input.place.osm?.id ?? null];
+    const values = [input.type, input.place.name, input.place.lat, input.place.lon, input.arrivalDate, input.departureDate, input.place.osm?.type ?? null, input.place.osm?.id ?? null, input.place.address, input.place.mapsQuery];
     const saved = await transaction.query<Row>(
       stayId === undefined
-        ? `insert into stays (type, name, lat, lon, arrival_date, departure_date, osm_type, osm_id, trip_id)
-           values ($1, $2, $3, $4, $5, $6, $7, $8, $9) returning ${columns}`
-        : `update stays set type = $1, name = $2, lat = $3, lon = $4, arrival_date = $5, departure_date = $6, osm_type = $7, osm_id = $8
-           where trip_id = $9 and id = $10 returning ${columns}`,
+        ? `insert into stays (type, name, lat, lon, arrival_date, departure_date, osm_type, osm_id, address, maps_query, trip_id)
+           values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) returning ${columns}`
+        : `update stays set type = $1, name = $2, lat = $3, lon = $4, arrival_date = $5, departure_date = $6, osm_type = $7, osm_id = $8, address = $9, maps_query = $10
+           where trip_id = $11 and id = $12 returning ${columns}`,
       stayId === undefined ? [...values, tripId] : [...values, tripId, stayId],
     );
     const row = saved.rows.at(0);

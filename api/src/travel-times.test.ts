@@ -3,8 +3,8 @@ import { describe, expect, test } from "vitest";
 import type { Router } from "./routing.ts";
 import { stayTravelTimes, travelLimits } from "./travel-times.ts";
 
-const berk = { place: { name: "De Berk", lat: 52.36, lon: 4.8852, osm: null } };
-const poiAt = (id: string, name: string, lat: number): Poi => ({ id, place: { name, lat, lon: 4.9, osm: null }, category: "museum", url: null, notes: null, source: "search", stayId: "1", day: null, dayOrder: null });
+const berk = { place: { name: "De Berk", lat: 52.36, lon: 4.8852, osm: null, address: null, mapsQuery: null } };
+const poiAt = (id: string, name: string, lat: number): Poi => ({ id, place: { name, lat, lon: 4.9, osm: null, address: null, mapsQuery: null }, category: "museum", url: null, notes: null, source: "search", stayId: "1", day: null, dayOrder: null });
 const museum = poiAt("11", "Museum", 52.37);
 const beach = poiAt("12", "Strand", 52.46);
 const island = poiAt("13", "Eiland", 53.4);

@@ -12,7 +12,7 @@ vi.mock("../../../../../request-locale.ts", () => ({ requestLocale: async () => 
 vi.mock("../../../../../request-api.ts", () => ({
   requestFromApi: async (path: string) => ({
     data: path.endsWith("/stays")
-      ? [{ id: "3", tripId: "7", type: "camping", place: { name: "Camping Zon", lat: 1, lon: 2 }, arrivalDate: "2026-07-04", departureDate: "2026-07-08" }]
+      ? [{ id: "3", tripId: "7", type: "camping", place: { name: "Camping Zon", lat: 1, lon: 2, osm: null, address: "Dorpsstraat 1, Amsterdam", mapsQuery: null }, arrivalDate: "2026-07-04", departureDate: "2026-07-08" }]
       : path.endsWith("/pois")
         ? []
         : { id: "7", name: "Zomer", role: "owner", startDate: "2026-07-04", endDate: "2026-07-18" },
@@ -65,6 +65,8 @@ test("the stay's facts are a section card without rows: the way back to the trip
   expect(within(card).getByRole("link", { name: "Zomer" }).getAttribute("href")).toBe("/trips/7?tab=stays");
   expect([block(within(card).getByText(en.stays.types.camping)), block(within(card).getByText("Jul 4, 2026 – Jul 8, 2026"))]).toEqual(["chip", "chip"]);
   expect(within(card).getByRole("link", { name: "Open in Google Maps: Camping Zon" })).toBeTruthy();
+  expect(within(card).getByText("Dorpsstraat 1, Amsterdam")).toBeTruthy();
+  expect(within(card).getByRole("button", { name: en.places.copyAddress })).toBeTruthy();
   // One title: every section of the page is titled one step under it.
   expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
 });

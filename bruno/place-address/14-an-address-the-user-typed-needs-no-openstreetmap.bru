@@ -1,0 +1,25 @@
+meta {
+  name: An address the user typed needs no OpenStreetMap object
+  type: http
+  seq: 14
+}
+
+put {
+  url: {{apiUrl}}/trips/{{addressTripId}}/pois/{{addressPoiId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {"place": {"name": "Our museum", "lat": 52.36, "lon": 4.8852, "osm": null, "address": " Dorpsstraat 1 ", "mapsQuery": null}, "category": "museum", "source": "search"}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("the place", function () {
+    expect(res.getBody().place).to.eql({"name": "Our museum", "lat": 52.36, "lon": 4.8852, "osm": null, "address": "Dorpsstraat 1", "mapsQuery": null});
+  });
+}

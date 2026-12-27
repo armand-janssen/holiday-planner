@@ -32,9 +32,9 @@ afterEach(() => {
 
 // `$&` would be replaced by a careless text substitution.
 const name = `<b>De Berk & "zo"</b> $& ⛺`;
-const berk: Stay = { id: "3", type: "camping", place: { name, lat: 52.36, lon: 4.8852, osm: null }, arrivalDate: "2026-07-08", departureDate: "2026-07-12" };
+const berk: Stay = { id: "3", type: "camping", place: { name, lat: 52.36, lon: 4.8852, osm: null, address: null, mapsQuery: null }, arrivalDate: "2026-07-08", departureDate: "2026-07-12" };
 
-const poi = (id: string, name: string): Poi => ({ id, place: { name, lat: 52.3, lon: 4.9, osm: null }, category: "shop", url: null, notes: null, source: "search", stayId: "3", day: null, dayOrder: null });
+const poi = (id: string, name: string): Poi => ({ id, place: { name, lat: 52.3, lon: 4.9, osm: null, address: null, mapsQuery: null }, category: "shop", url: null, notes: null, source: "search", stayId: "3", day: null, dayOrder: null });
 
 function open(answer: () => Promise<Response> = async () => new Response(null, { status: 204 }), messages = en, pois: Poi[] = []) {
   const fetchMock = vi.fn<typeof fetch>(answer);

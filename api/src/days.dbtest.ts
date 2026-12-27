@@ -56,8 +56,8 @@ async function userWithSession(username: string) {
 }
 
 const summer = { name: "Zomer", startDate: "2026-07-04", endDate: "2026-07-18", travelMode: "camper" };
-const berk = { type: "camping", place: { name: "De Berk", lat: 52.36, lon: 4.8852, osm: null }, arrivalDate: "2026-07-05", departureDate: "2026-07-08" };
-const museum = { place: { name: "Rijksmuseum", lat: 52.36, lon: 4.8852, osm: null }, category: "museum", url: "https://www.rijksmuseum.nl/nl", notes: "Nachtwacht.\nOp maandag rustig.", source: "search", stayId: null };
+const berk = { type: "camping", place: { name: "De Berk", lat: 52.36, lon: 4.8852, osm: null, address: null, mapsQuery: null }, arrivalDate: "2026-07-05", departureDate: "2026-07-08" };
+const museum = { place: { name: "Rijksmuseum", lat: 52.36, lon: 4.8852, osm: null, address: null, mapsQuery: null }, category: "museum", url: "https://www.rijksmuseum.nl/nl", notes: "Nachtwacht.\nOp maandag rustig.", source: "search", stayId: null };
 const notFound = { status: 404, body: { code: "not_found" } };
 
 /** The owner's session and the address of a new trip of theirs. */

@@ -109,10 +109,10 @@ test("home is shown by name, exactly as entered, with its own marker on the map"
 
 test("the trip's stays are on the map next to home, each with the marker of its type and the address of its page", () => {
   const stays: Stay[] = [
-    { id: "3", type: "hotel", place: { name: "Hotel", lat: 51.9, lon: 4.5, osm: null }, arrivalDate: "2026-07-04", departureDate: "2026-07-08" },
-    { id: "4", type: "camping", place: { name: "De Berk", lat: 50.9, lon: 5.7, osm: null }, arrivalDate: "2026-07-08", departureDate: "2026-07-12" },
-    { id: "5", type: "bnb", place: { name: "B&B", lat: 50.8, lon: 5.6, osm: null }, arrivalDate: "2026-07-12", departureDate: "2026-07-14" },
-    { id: "6", type: "other", place: { name: "Oma", lat: 53.2, lon: 6.6, osm: null }, arrivalDate: "2026-07-14", departureDate: "2026-07-16" },
+    { id: "3", type: "hotel", place: { name: "Hotel", lat: 51.9, lon: 4.5, osm: null, address: null, mapsQuery: null }, arrivalDate: "2026-07-04", departureDate: "2026-07-08" },
+    { id: "4", type: "camping", place: { name: "De Berk", lat: 50.9, lon: 5.7, osm: null, address: null, mapsQuery: null }, arrivalDate: "2026-07-08", departureDate: "2026-07-12" },
+    { id: "5", type: "bnb", place: { name: "B&B", lat: 50.8, lon: 5.6, osm: null, address: null, mapsQuery: null }, arrivalDate: "2026-07-12", departureDate: "2026-07-14" },
+    { id: "6", type: "other", place: { name: "Oma", lat: 53.2, lon: 6.6, osm: null, address: null, mapsQuery: null }, arrivalDate: "2026-07-14", departureDate: "2026-07-16" },
   ];
   open({ ...summer, home }, undefined, en, stays);
   expect(markers()).toEqual([
@@ -130,7 +130,7 @@ test("the trip's stays are on the map next to home, each with the marker of its 
 });
 
 test("the same place twice in a trip, on the way out and on the way back, is two markers, each to its own stay", () => {
-  const berk = { type: "camping" as const, place: { name: "De Berk", lat: 50.9, lon: 5.7, osm: null } };
+  const berk = { type: "camping" as const, place: { name: "De Berk", lat: 50.9, lon: 5.7, osm: null, address: null, mapsQuery: null } };
   open(summer, undefined, en, [
     { ...berk, id: "3", arrivalDate: "2026-07-04", departureDate: "2026-07-06" },
     { ...berk, id: "4", arrivalDate: "2026-07-16", departureDate: "2026-07-18" },
@@ -249,7 +249,7 @@ test("the message of a removal that failed is gone when the picker opens", async
 
 const museum: Poi = {
   id: "9",
-  place: { name: `<b>Rijks & "zo"</b>`, lat: 52.36, lon: 4.8852, osm: { type: "W", id: 29989787 } },
+  place: { name: `<b>Rijks & "zo"</b>`, lat: 52.36, lon: 4.8852, osm: { type: "W", id: 29989787 }, address: "Museumstraat 1, Amsterdam", mapsQuery: "Rijksmuseum, Museumstraat 1, Amsterdam" },
   category: "museum",
   url: "https://www.rijksmuseum.nl/nl",
   notes: "Nachtwacht.",
@@ -258,8 +258,8 @@ const museum: Poi = {
   day: null,
   dayOrder: null,
 };
-const parking: Poi = { id: "10", place: { name: "P+R", lat: 52.3, lon: 4.9, osm: null }, category: "parking", url: null, notes: null, source: "coordinates", stayId: null, day: null, dayOrder: null };
-const berk: Stay = { id: "3", type: "camping", place: { name: "De Berk", lat: 52.4, lon: 4.9, osm: null }, arrivalDate: "2026-07-08", departureDate: "2026-07-12" };
+const parking: Poi = { id: "10", place: { name: "P+R", lat: 52.3, lon: 4.9, osm: null, address: null, mapsQuery: null }, category: "parking", url: null, notes: null, source: "coordinates", stayId: null, day: null, dayOrder: null };
+const berk: Stay = { id: "3", type: "camping", place: { name: "De Berk", lat: 52.4, lon: 4.9, osm: null, address: null, mapsQuery: null }, arrivalDate: "2026-07-08", departureDate: "2026-07-12" };
 
 test("the trip's POIs are on the map, assigned or not, each with the marker of its category, its page and its details with the category in the UI's language", () => {
   open({ ...summer, home }, undefined, nl, [berk], [museum, parking]);
@@ -286,7 +286,7 @@ test("a dragged POI is saved at the spot it was dropped at, with everything else
   expect(new Headers(init?.headers).get("content-type")).toBe("application/json");
   // The location was now chosen on the map, and is no longer the OpenStreetMap object it was found as.
   expect(JSON.parse(String(init?.body))).toEqual({
-    place: { name: museum.place.name, lat: 48.85837, lon: 2.29448, osm: null },
+    place: { name: museum.place.name, lat: 48.85837, lon: 2.29448, osm: null, address: null, mapsQuery: null },
     category: "museum",
     url: museum.url,
     notes: museum.notes,
@@ -365,7 +365,7 @@ test("home's icon is on its title only, once: not again before the name of home 
 });
 
 test("a stay chosen to show on the map is chosen on it; after the picker is cancelled the map comes back without choosing it again", () => {
-  const berk: Stay = { id: "3", type: "camping", place: { name: "De Berk", lat: 52.36, lon: 4.8852, osm: null }, arrivalDate: "2026-07-05", departureDate: "2026-07-08" };
+  const berk: Stay = { id: "3", type: "camping", place: { name: "De Berk", lat: 52.36, lon: 4.8852, osm: null, address: null, mapsQuery: null }, arrivalDate: "2026-07-05", departureDate: "2026-07-08" };
   const page = (count: number) => (
     <Provider>
       <TripEditing>

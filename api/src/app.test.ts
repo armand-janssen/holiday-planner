@@ -677,8 +677,9 @@ test("a query string does not change which route an address matches", async () =
 });
 
 // Geocoding: the app on top of a gateway that answers what the test tells it to.
-const museumstraat = { name: "Museumstraat", description: "1071 XX Amsterdam, Nederland", lat: 52.36, lon: 4.8852, osm: { type: "W" as const, id: 219327099 } };
-function geocoding(found: FoundPlace[] | "unavailable" = [museumstraat], suggested: string | null = "Museumstraat, Amsterdam") {
+const museumstraat = { name: "Museumstraat", description: "1071 XX Amsterdam, Nederland", lat: 52.36, lon: 4.8852, osm: { type: "W" as const, id: 219327099 }, address: "Museumstraat, 1071 XX Amsterdam, Nederland", mapsQuery: "Museumstraat, 1071 XX Amsterdam, Nederland" };
+const nearMuseumstraat = { name: "Museumstraat, Amsterdam", address: "Museumstraat, 1071 XX Amsterdam, Nederland" };
+function geocoding(found: FoundPlace[] | "unavailable" = [museumstraat], suggested: typeof nearMuseumstraat | null = nearMuseumstraat) {
   const geocoder = { search: vi.fn(async () => found), reverse: vi.fn(async () => suggested), town: vi.fn(async () => null) } satisfies Geocoder;
   const ask = async (path: string, headers: Record<string, string> = { cookie: "session=a-session-token" }, method = "GET") => {
     server?.close();
@@ -729,14 +730,14 @@ test("a search without a query, or with one longer than 200 characters, is refus
   expect((await ask(`/geocode/search?q=${"a".repeat(200)}`)).status).toBe(200);
 });
 
-test("a reverse lookup answers the suggested name for the spot, or null when there is none", async () => {
+test("a reverse lookup answers the suggested name and the address for the spot, or null when there is none", async () => {
   const { geocoder, ask } = geocoding();
   expect(await ask("/geocode/reverse?lat=52.36&lon=-4.8852&lang=en")).toEqual({
     status: 200,
-    body: { name: "Museumstraat, Amsterdam" },
+    body: nearMuseumstraat,
   });
   expect(geocoder.reverse).toHaveBeenCalledExactlyOnceWith({ lat: 52.36, lon: -4.8852 }, "en");
-  expect(await geocoding([], null).ask("/geocode/reverse?lat=0&lon=0")).toEqual({ status: 200, body: { name: null } });
+  expect(await geocoding([], null).ask("/geocode/reverse?lat=0&lon=0")).toEqual({ status: 200, body: { name: null, address: null } });
 });
 
 test.each([

@@ -1,0 +1,22 @@
+meta {
+  name: A POI with too long a text for Google Maps is refused
+  type: http
+  seq: 8
+}
+
+post {
+  url: {{apiUrl}}/trips/{{addressTripId}}/pois
+  body: json
+  auth: none
+}
+
+body:json {
+  {"place": {"name": "Our museum", "lat": 52.36, "lon": 4.8852, "osm": {"type": "W", "id": 29989787}, "address": "Museumstraat 1, 1071 XX Amsterdam", "mapsQuery": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"}, "category": "museum", "source": "search"}
+}
+
+assert {
+  res.status: eq 400
+  res.body.code: eq validation_failed
+  res.body.field: eq mapsQuery
+  res.body.reason: eq too_long
+}

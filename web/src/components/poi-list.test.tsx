@@ -10,7 +10,7 @@ afterEach(cleanup);
 
 const poi = (id: string, name: string, lat: number, lon: number, category: Poi["category"] = "museum"): Poi => ({
   id,
-  place: { name, lat, lon, osm: null },
+  place: { name, lat, lon, osm: null, address: null, mapsQuery: null },
   category,
   url: null,
   notes: null,
@@ -22,7 +22,7 @@ const poi = (id: string, name: string, lat: number, lon: number, category: Poi["
 const stay = (id: string, name: string, lat: number, lon: number): Stay => ({
   id,
   type: "camping",
-  place: { name, lat, lon, osm: null },
+  place: { name, lat, lon, osm: null, address: null, mapsQuery: null },
   arrivalDate: "2026-07-05",
   departureDate: "2026-07-08",
 });

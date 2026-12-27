@@ -57,9 +57,9 @@ async function userWithSession(username: string) {
 }
 
 const summer = { name: "Zomer", startDate: "2026-07-04", endDate: "2026-07-18", travelMode: "camper" };
-const berk = { type: "camping", place: { name: "De Berk", lat: 52.36, lon: 4.8852, osm: null }, arrivalDate: "2026-07-05", departureDate: "2026-07-08" };
-const museum = { place: { name: "Rijksmuseum", lat: 52.36, lon: 4.8852, osm: { type: "W", id: 29989787 } }, category: "museum", url: "https://www.rijksmuseum.nl/nl", notes: "Nachtwacht.\nOp maandag rustig.", source: "search", stayId: null, day: null, dayOrder: null };
-const parking = { place: { name: "P+R", lat: 52.3, lon: 4.9, osm: null }, category: "parking", url: null, notes: null, source: "map-click", stayId: null, day: null, dayOrder: null };
+const berk = { type: "camping", place: { name: "De Berk", lat: 52.36, lon: 4.8852, osm: null, address: null, mapsQuery: null }, arrivalDate: "2026-07-05", departureDate: "2026-07-08" };
+const museum = { place: { name: "Rijksmuseum", lat: 52.36, lon: 4.8852, osm: { type: "W", id: 29989787 }, address: "Museumstraat 1, 1071 XX Amsterdam", mapsQuery: `Rijks & "zo" #1, Museumstraat 1, 1071 XX Amsterdam` }, category: "museum", url: "https://www.rijksmuseum.nl/nl", notes: "Nachtwacht.\nOp maandag rustig.", source: "search", stayId: null, day: null, dayOrder: null };
+const parking = { place: { name: "P+R", lat: 52.3, lon: 4.9, osm: null, address: null, mapsQuery: null }, category: "parking", url: null, notes: null, source: "map-click", stayId: null, day: null, dayOrder: null };
 const notFound = { status: 404, body: { code: "not_found" } };
 
 /** The owner's session and the address of a new trip of theirs. */
@@ -80,7 +80,7 @@ test("a trip starts without POIs; POIs are added, listed in the order they were 
   expect((await owner("GET", `${path}/pois`)).body).toEqual([first.body, second.body]);
 
   // A change replaces everything, also the location (a dragged marker) and what is left out.
-  const moved = { ...parking, place: { name: "Uitzicht", lat: 46.5, lon: 8.1, osm: null }, category: "viewpoint", notes: "<b>mooi</b>", source: "coordinates" };
+  const moved = { ...parking, place: { name: "Uitzicht", lat: 46.5, lon: 8.1, osm: null, address: null, mapsQuery: null }, category: "viewpoint", notes: "<b>mooi</b>", source: "coordinates" };
   expect(await owner("PUT", `${path}/pois/${first.body.id}`, moved)).toEqual({ status: 200, body: { id: first.body.id, ...moved } });
   expect((await owner("GET", `${path}/pois`)).body).toEqual([{ id: first.body.id, ...moved }, second.body]);
 
@@ -100,6 +100,10 @@ test("a refused POI is not saved: body, category, coordinates, name, url, notes,
     [{ ...museum, place: undefined }, { status: 400, body: { code: "invalid_coordinates" } }],
     [{ ...museum, place: { ...museum.place, lon: 181 } }, { status: 400, body: { code: "invalid_coordinates" } }],
     [{ ...museum, place: { ...museum.place, name: "" } }, invalid("name", "required")],
+    [{ ...museum, place: { ...museum.place, address: "x".repeat(201) } }, invalid("address", "too_long")],
+    [{ ...museum, place: { ...museum.place, address: "a\u0000b" } }, invalid("address", "invalid_characters")],
+    [{ ...museum, place: { ...museum.place, mapsQuery: "x".repeat(201) } }, invalid("mapsQuery", "too_long")],
+    [{ ...museum, place: { ...museum.place, osm: null } }, invalid("mapsQuery", "invalid")],
     [{ ...museum, url: "javascript:alert(1)" }, invalid("url", "invalid")],
     [{ ...museum, url: "data:text/html,x" }, invalid("url", "invalid")],
     [{ ...museum, url: "//example.com" }, invalid("url", "invalid")],
@@ -116,6 +120,21 @@ test("a refused POI is not saved: body, category, coordinates, name, url, notes,
     expect(await owner("PUT", `${path}/pois/${id}`, body)).toEqual(refusal);
   }
   expect((await owner("GET", `${path}/pois`)).body).toEqual([{ id, ...museum }]);
+});
+
+test("a POI saved before places had an address has none and no text for Google Maps, and gets both when it is changed", async () => {
+  const { owner, path } = await ownerWithTrip();
+  // As the version before wrote it.
+  const { rows } = await db.query(
+    "insert into pois (trip_id, name, lat, lon, category, source, osm_type, osm_id) values ($1, 'Rijksmuseum', 52.36, 4.8852, 'museum', 'search', 'W', 29989787) returning id::text",
+    [path.split("/")[2]],
+  );
+  const old = { ...museum.place, name: "Rijksmuseum", address: null, mapsQuery: null };
+  expect((await owner("GET", `${path}/pois`)).body).toMatchObject([{ id: rows[0].id, place: old }]);
+  expect((await owner("PUT", `${path}/pois/${rows[0].id}`, { ...museum, place: old })).body.place).toEqual(old);
+  expect((await owner("PUT", `${path}/pois/${rows[0].id}`, museum)).body.place).toEqual(museum.place);
+  // The database itself keeps the text with the object it was found as.
+  await expect(db.query("update pois set osm_type = null, osm_id = null")).rejects.toMatchObject({ constraint: "pois_maps_query_found" });
 });
 
 test("a POI is assigned to a stay of its own trip or to none, and that can be changed; a stay of another trip is refused", async () => {

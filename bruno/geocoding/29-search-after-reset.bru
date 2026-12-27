@@ -16,6 +16,6 @@ assert {
 
 tests {
   test("the one place that matches", function () {
-    expect(res.getBody()).to.eql([{ name: "Museumstraat", description: "1071 XX Amsterdam, Noord-Holland, Nederland", lat: 52.3599957, lon: 4.8852392, osm: { type: "W", id: 219327099 } }]);
+    expect(res.getBody()).to.eql([{ name: "Museumstraat", description: "1071 XX Amsterdam, Noord-Holland, Nederland", lat: 52.3599957, lon: 4.8852392, osm: { type: "W", id: 219327099 }, address: "Museumstraat, 1071 XX Amsterdam, Nederland", mapsQuery: "Museumstraat, 1071 XX Amsterdam, Nederland" }]);
   });
 }

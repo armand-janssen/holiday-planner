@@ -17,4 +17,6 @@ body:json {
 assert {
   res.status: eq 200
   res.body.place.osm: isNull
+  res.body.place.address: isNull
+  res.body.place.mapsQuery: isNull
 }

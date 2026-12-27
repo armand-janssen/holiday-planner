@@ -8,8 +8,18 @@ export type OsmType = (typeof OSM_TYPES)[number];
 /** The OpenStreetMap object a place was found as in the place search. */
 export type OsmRef = { type: OsmType; id: number };
 
-/** A place of a stay or POI: with its OpenStreetMap object when it was chosen from the search, else null. */
-export type MappedPlace = Place & { osm: OsmRef | null };
+/**
+ * The longest address of a place, and the longest text it is looked up by in Google Maps: encoded, a
+ * text of this length stays within the 2048 characters Google allows a link.
+ */
+export const MAX_ADDRESS_LENGTH = 200;
+
+/**
+ * A place of a stay or POI. `osm` is its OpenStreetMap object when it was chosen from the search, else
+ * null. `mapsQuery` is the text Google Maps looks it up by, its name and address as found; only with an
+ * `osm`, and null when the search knew no city. `address` is the user's to change, or null.
+ */
+export type MappedPlace = Place & { osm: OsmRef | null; address: string | null; mapsQuery: string | null };
 
 /**
  * The credit of a place's picture from Wikimedia Commons, as plain text: who made it, its licence's

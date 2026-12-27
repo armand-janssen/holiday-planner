@@ -16,11 +16,11 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-const berk: Stay = { id: "3", type: "camping", place: { name: "De Berk", lat: 52.36, lon: 4.8852, osm: null }, arrivalDate: "2026-07-05", departureDate: "2026-07-07" };
+const berk: Stay = { id: "3", type: "camping", place: { name: "De Berk", lat: 52.36, lon: 4.8852, osm: null, address: null, mapsQuery: null }, arrivalDate: "2026-07-05", departureDate: "2026-07-07" };
 // `$&` would be replaced by a careless text substitution.
 const poi = (id: string, name: string, day: string | null = null, dayOrder: number | null = null): Poi => ({
   id,
-  place: { name, lat: 52.3, lon: 4.9, osm: null },
+  place: { name, lat: 52.3, lon: 4.9, osm: null, address: null, mapsQuery: null },
   category: "museum",
   url: null,
   notes: null,

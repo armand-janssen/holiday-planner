@@ -30,7 +30,7 @@ afterEach(() => {
 
 // `$&` would be replaced by a careless text substitution.
 const name = `<b>Rijks & "zo"</b> $& 🖼`;
-const museum: Poi = { id: "9", place: { name, lat: 52.36, lon: 4.8852, osm: null }, category: "museum", url: null, notes: null, source: "search", stayId: null, day: null, dayOrder: null };
+const museum: Poi = { id: "9", place: { name, lat: 52.36, lon: 4.8852, osm: null, address: null, mapsQuery: null }, category: "museum", url: null, notes: null, source: "search", stayId: null, day: null, dayOrder: null };
 
 function open(answer: () => Promise<Response> = async () => new Response(null, { status: 204 }), messages = en) {
   const fetchMock = vi.fn<typeof fetch>(answer);

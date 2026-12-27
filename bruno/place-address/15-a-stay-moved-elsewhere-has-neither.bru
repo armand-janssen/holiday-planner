@@ -1,0 +1,25 @@
+meta {
+  name: A stay moved elsewhere has neither
+  type: http
+  seq: 15
+}
+
+put {
+  url: {{apiUrl}}/trips/{{addressTripId}}/stays/{{addressStayId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {"type": "hotel", "place": {"name": "Our museum", "lat": 52.36, "lon": 4.8852}, "arrivalDate": "2026-07-05", "departureDate": "2026-07-08"}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("the place", function () {
+    expect(res.getBody().place).to.eql({"name": "Our museum", "lat": 52.36, "lon": 4.8852, "osm": null, "address": null, "mapsQuery": null});
+  });
+}

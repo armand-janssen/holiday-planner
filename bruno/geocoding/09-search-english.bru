@@ -16,6 +16,6 @@ assert {
 
 tests {
   test("the one place that matches", function () {
-    expect(res.getBody()).to.eql([{ name: "Museumsinsel", description: "10178 Berlin, Deutschland", lat: 52.5169, lon: 13.4019, osm: { type: "R", id: 2198573 } }]);
+    expect(res.getBody()).to.eql([{ name: "Museumsinsel", description: "10178 Berlin, Deutschland", lat: 52.5169, lon: 13.4019, osm: { type: "R", id: 2198573 }, address: "10178 Berlin, Deutschland", mapsQuery: "Museumsinsel, 10178 Berlin, Deutschland" }]);
   });
 }

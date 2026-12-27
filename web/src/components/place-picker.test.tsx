@@ -1,5 +1,5 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import type { OsmRef, Place } from "@holiday-planner/shared";
+import type { MappedPlace, Place } from "@holiday-planner/shared";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import en from "../../../locales/en.json";
 import nl from "../../../locales/nl.json";
@@ -38,14 +38,14 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-function open(initial?: Place & { osm?: OsmRef | null }, messages = en, locale: "en" | "nl" = "en") {
-  const onPick = vi.fn<(place: Place & { osm?: OsmRef }) => void>();
+function open(initial?: Place & Partial<MappedPlace>, messages = en, locale: "en" | "nl" = "en", withAddress = false) {
+  const onPick = vi.fn<(place: Place & Partial<MappedPlace>) => void>();
   // How the location was chosen comes with the place.
   const onSource = vi.fn<(source: string | undefined) => void>();
   const onCancel = vi.fn();
   render(
     <Provider>
-      <PlacePicker tileUrl="http://tiles.test/{z}/{x}/{y}.png" messages={messages} locale={locale} initial={initial}
+      <PlacePicker tileUrl="http://tiles.test/{z}/{x}/{y}.png" messages={messages} locale={locale} initial={initial} withAddress={withAddress}
         onPick={(place, source) => {
           onPick(place);
           onSource(source);
@@ -609,4 +609,142 @@ test("an existing place whose location is left alone has no new source; moved, i
   fill("Coordinates", "50.85, 5.69");
   click("Save");
   expect(moved.onSource).toHaveBeenCalledExactlyOnceWith("coordinates");
+});
+
+// The address of a stay's or POI's place (FR-36), and the text it is looked up by in Google Maps (FR-35).
+
+const rijksmuseum = {
+  name: "Rijksmuseum",
+  description: "Museumstraat 1, 1071 XX Amsterdam, Nederland",
+  lat: 52.36,
+  lon: 4.8852,
+  osm: { type: "W" as const, id: 29989787 },
+  address: "Museumstraat 1, 1071 XX Amsterdam, Nederland",
+  mapsQuery: "Rijksmuseum, Museumstraat 1, 1071 XX Amsterdam, Nederland",
+};
+const eiffel = { name: "Tour Eiffel, Paris", address: "Avenue Gustave Eiffel 5, 75007 Paris, France" };
+const saved = { name: "Our museum", lat: 52.36, lon: 4.8852, osm: rijksmuseum.osm, address: "The old street 1", mapsQuery: rijksmuseum.mapsQuery };
+const openWithAddress = (initial?: Place & Partial<MappedPlace>) => open(initial, en, "en", true);
+/** Searches, with fake timers, and chooses the Rijksmuseum. */
+async function chooseRijksmuseum() {
+  fill("Search by name or address", "rijks");
+  await wait(300);
+  fireEvent.click(screen.getByRole("button", { name: /^Rijksmuseum/ }));
+}
+const answerBoth = () => fetchMock.mockImplementation(async (url) => Response.json(url.startsWith("/api/geocode/search") ? [rijksmuseum] : eiffel));
+
+test("without an address asked for (home) there is no field for it, and none is given", async () => {
+  vi.useFakeTimers();
+  answerBoth();
+  const { onPick } = open();
+  await chooseRijksmuseum();
+  expect(screen.queryByLabelText("Address")).toBeNull();
+  click("Save");
+  expect(onPick.mock.lastCall![0]).not.toHaveProperty("address");
+});
+
+test("choosing a search result fills in its address; renaming it or changing the address leaves the text for Google Maps as found", async () => {
+  vi.useFakeTimers();
+  answerBoth();
+  const { onPick } = openWithAddress();
+  expect(field("Address").value).toBe("");
+  await chooseRijksmuseum();
+  expect(field("Address").value).toBe(rijksmuseum.address);
+  fill("Name", "Our museum");
+  fill("Address", "  Hobbemastraat 19 ");
+  click("Save");
+  expect(onPick).toHaveBeenLastCalledWith({ name: "Our museum", lat: 52.36, lon: 4.8852, osm: rijksmuseum.osm, address: "Hobbemastraat 19", mapsQuery: rijksmuseum.mapsQuery });
+});
+
+test("a click on the map fills in the address found there, also with a name the user typed, and gives no text for Google Maps", async () => {
+  answerBoth();
+  const { onPick } = openWithAddress(saved);
+  fill("Name", "Mine");
+  click("a spot on the map");
+  // The old place's address is gone at once.
+  expect(field("Address").value).toBe("");
+  await act(async () => {});
+  expect(field("Address").value).toBe(eiffel.address);
+  expect(field("Name").value).toBe("Mine");
+  click("Save");
+  expect(onPick).toHaveBeenCalledExactlyOnceWith({ name: "Mine", lat: 48.85837, lon: 2.29448, address: eiffel.address });
+});
+
+test.each([
+  ["finds nothing", async () => Response.json({ name: null, address: null })],
+  ["fails", async () => Promise.reject(new TypeError("Failed to fetch"))],
+  ["answers something unexpected", async () => Response.json({ name: "x", address: { street: "x" } })],
+])("a move by a click empties the address when the lookup %s", async (_what, answer) => {
+  fetchMock.mockImplementationOnce(answer);
+  const { onPick } = openWithAddress(saved);
+  click("a spot on the map");
+  await act(async () => {});
+  expect(field("Address").value).toBe("");
+  click("Save");
+  expect(onPick.mock.lastCall![0]).toMatchObject({ lat: 48.85837, address: null });
+});
+
+test("pasted coordinates empty the address, and back on its own spot the place has its saved address and text again", () => {
+  const { onPick } = openWithAddress(saved);
+  expect(field("Address").value).toBe("The old street 1");
+  fill("Coordinates", "52.5169, 13.4019");
+  expect(field("Address").value).toBe("");
+  click("Save");
+  expect(onPick).toHaveBeenLastCalledWith({ name: "52.51690, 13.40190", lat: 52.5169, lon: 13.4019, address: null });
+  fill("Coordinates", "52.36000, 4.88520");
+  click("Save");
+  expect(onPick).toHaveBeenLastCalledWith(saved);
+});
+
+test("an address the user typed in this form stays when the place is moved, until a search result brings its own", async () => {
+  vi.useFakeTimers();
+  answerBoth();
+  openWithAddress(saved);
+  fill("Address", "Typed 1");
+  fill("Coordinates", "52.5169, 13.4019");
+  expect(field("Address").value).toBe("Typed 1");
+  click("a spot on the map");
+  await wait(0);
+  expect(field("Address").value).toBe("Typed 1");
+  await chooseRijksmuseum();
+  expect(field("Address").value).toBe(rijksmuseum.address);
+});
+
+test("a search result without an address leaves no typed one of another place", async () => {
+  vi.useFakeTimers();
+  fetchMock.mockImplementation(async () => Response.json([{ ...rijksmuseum, address: null }]));
+  openWithAddress();
+  fill("Address", "Typed 1");
+  await chooseRijksmuseum();
+  expect(field("Address").value).toBe("");
+});
+
+test("with a name and an address the user typed, a click on the map looks up nothing", () => {
+  openWithAddress(saved);
+  fill("Name", "Mine");
+  fill("Address", "Typed 1");
+  click("a spot on the map");
+  expect(fetchMock).not.toHaveBeenCalled();
+});
+
+test("an address that arrives after the user typed one is not used", async () => {
+  const lookup = pending();
+  fetchMock.mockImplementationOnce(() => lookup.response);
+  openWithAddress();
+  click("a spot on the map");
+  fill("Address", "Typed 1");
+  await lookup.answer(eiffel);
+  expect(field("Address").value).toBe("Typed 1");
+});
+
+test("an address can be emptied, and a move afterwards fills it in again", async () => {
+  answerBoth();
+  const { onPick } = openWithAddress(saved);
+  fill("Address", " ");
+  click("Save");
+  expect(onPick).toHaveBeenLastCalledWith({ ...saved, address: null });
+  click("a spot on the map");
+  await act(async () => {});
+  expect(field("Address").value).toBe(eiffel.address);
+  expect(field("Address").maxLength).toBe(200);
 });

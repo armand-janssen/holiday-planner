@@ -4,6 +4,7 @@ import NextLink from "next/link";
 import { GoogleMapsLink } from "../../../../../components/google-maps-link.tsx";
 import { Chip, PageStack, PageTitle, RowFacts, SectionCard } from "../../../../../components/layout.tsx";
 import { Refused, type RefusedError } from "../../../../../components/refused.tsx";
+import { PlaceAddress } from "../../../../../components/place-address.tsx";
 import { PlaceDetailsCard } from "../../../../../components/place-details-card.tsx";
 import { StayActions } from "../../../../../components/stay-actions.tsx";
 import { StayDays } from "../../../../../components/stay-days.tsx";
@@ -63,6 +64,7 @@ export default async function StayPage({ params }: { params: Promise<{ id: strin
           </Chip>
           <GoogleMapsLink place={stay.place} messages={messages.map} />
         </RowFacts>
+        <PlaceAddress address={stay.place.address} messages={messages.places} />
       </SectionCard>
       <StayActions
         tripId={trip.id}

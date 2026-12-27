@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { newUserInput, osmInput, placeInput } from "./validation.ts";
+import { mappedPlaceInput, newUserInput, osmInput, placeInput } from "./validation.ts";
 
 const home = { name: "Thuis", lat: 52.36, lon: 4.8852 };
 const invalidCoordinates = { code: "invalid_coordinates" };
@@ -59,6 +59,28 @@ test("a place's OpenStreetMap object is a node, way or relation with a positive 
   ]) {
     expect(osmInput(value), JSON.stringify(value)).toEqual(refused);
   }
+});
+
+const found = { ...home, osm: { type: "W", id: 29989787 }, address: "Museumstraat 1, 1071 XX Amsterdam", mapsQuery: "Rijksmuseum, Museumstraat 1, 1071 XX Amsterdam" };
+
+test("a stay's or POI's place may have an address and, with its OpenStreetMap object, a text for Google Maps; both trimmed, and none when left out, null or empty", () => {
+  expect(mappedPlaceInput({ ...found, address: ` ${found.address}\n`, mapsQuery: ` ${found.mapsQuery} ` })).toEqual(found);
+  expect(mappedPlaceInput(home)).toEqual({ ...home, osm: null, address: null, mapsQuery: null });
+  for (const none of [null, "", "  "]) expect(mappedPlaceInput({ ...found, address: none, mapsQuery: none })).toEqual({ ...found, address: null, mapsQuery: null });
+  // The user's own address needs no object.
+  expect(mappedPlaceInput({ ...home, address: "Dorpsstraat 1" })).toMatchObject({ osm: null, address: "Dorpsstraat 1" });
+});
+
+test.each(["address", "mapsQuery"])("a place's %s is text of at most 200 characters without control characters", (field) => {
+  const refused = (reason: string) => ({ code: "validation_failed", field, reason });
+  expect(mappedPlaceInput({ ...found, [field]: "x".repeat(200) })).toMatchObject({ [field]: "x".repeat(200) });
+  expect(mappedPlaceInput({ ...found, [field]: "x".repeat(201) })).toEqual(refused("too_long"));
+  for (const text of ["a\u0000b", "a\nb", "a\tb", "a\u007fb"]) expect(mappedPlaceInput({ ...found, [field]: text })).toEqual(refused("invalid_characters"));
+  for (const value of [1, true, {}, ["x"]]) expect(mappedPlaceInput({ ...found, [field]: value })).toEqual(refused("invalid"));
+});
+
+test("a text for Google Maps without an OpenStreetMap object is refused: a moved place has neither", () => {
+  expect(mappedPlaceInput({ ...found, osm: null })).toEqual({ code: "validation_failed", field: "mapsQuery", reason: "invalid" });
 });
 
 // For an admin's new user and for a sign-up through an invitation link alike.

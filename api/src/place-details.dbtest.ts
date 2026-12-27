@@ -59,8 +59,8 @@ async function userWithSession(username: string) {
 }
 
 const rijksmuseum = { type: "W", id: 29989787 };
-const museum = { place: { name: "Rijksmuseum", lat: 52.36, lon: 4.8852, osm: rijksmuseum }, category: "museum", source: "search" };
-const berk = { type: "camping", place: { name: "De Berk", lat: 52.36, lon: 4.8852, osm: { type: "N", id: 42 } }, arrivalDate: "2026-07-05", departureDate: "2026-07-08" };
+const museum = { place: { name: "Rijksmuseum", lat: 52.36, lon: 4.8852, osm: rijksmuseum, address: null, mapsQuery: null }, category: "museum", source: "search" };
+const berk = { type: "camping", place: { name: "De Berk", lat: 52.36, lon: 4.8852, osm: { type: "N", id: 42 }, address: null, mapsQuery: null }, arrivalDate: "2026-07-05", departureDate: "2026-07-08" };
 const noDetails = { description: null, website: null, openingHours: null, picture: null };
 
 async function tripWithPlaces() {
@@ -76,7 +76,7 @@ test("a stay and a POI found by search keep their OpenStreetMap object; a place 
   expect(poi.place.osm).toEqual(rijksmuseum);
   expect(stay.place.osm).toEqual({ type: "N", id: 42 });
   const clicked = await owner("PUT", `${path}/pois/${poi.id}`, { ...museum, place: { name: "Rijksmuseum", lat: 52.3601, lon: 4.8852 }, source: "map-click" });
-  expect(clicked.body.place).toEqual({ name: "Rijksmuseum", lat: 52.3601, lon: 4.8852, osm: null });
+  expect(clicked.body.place).toEqual({ name: "Rijksmuseum", lat: 52.3601, lon: 4.8852, osm: null, address: null, mapsQuery: null });
   expect((await owner("GET", `${path}/stays`)).body[0].place.osm).toEqual({ type: "N", id: 42 });
 });
 

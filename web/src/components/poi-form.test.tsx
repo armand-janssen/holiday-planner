@@ -26,12 +26,12 @@ afterEach(() => {
 });
 
 const stays: Stay[] = [
-  { id: "3", type: "camping", place: { name: "De Berk", lat: 52.36, lon: 4.8852, osm: null }, arrivalDate: "2026-07-05", departureDate: "2026-07-08" },
-  { id: "4", type: "hotel", place: { name: "Hotel Maas", lat: 50.85, lon: 5.69, osm: null }, arrivalDate: "2026-07-10", departureDate: "2026-07-14" },
+  { id: "3", type: "camping", place: { name: "De Berk", lat: 52.36, lon: 4.8852, osm: null, address: null, mapsQuery: null }, arrivalDate: "2026-07-05", departureDate: "2026-07-08" },
+  { id: "4", type: "hotel", place: { name: "Hotel Maas", lat: 50.85, lon: 5.69, osm: null, address: null, mapsQuery: null }, arrivalDate: "2026-07-10", departureDate: "2026-07-14" },
 ];
 const museum: Poi = {
   id: "9",
-  place: { name: `<b>Rijks & "zo"</b>`, lat: 52.36, lon: 4.8852, osm: null },
+  place: { name: `<b>Rijks & "zo"</b>`, lat: 52.36, lon: 4.8852, osm: { type: "W", id: 29989787 }, address: "Museumstraat 1, Amsterdam", mapsQuery: "Rijksmuseum, Museumstraat 1, Amsterdam" },
   category: "museum",
   url: "https://www.rijksmuseum.nl/nl",
   notes: "Nachtwacht.\nOp maandag rustig.",
@@ -75,6 +75,7 @@ test("a new POI is sent with its place, category, url, notes, stay and how its l
   expect(field("Stay").value).toBe("");
   fill("Coordinates", "52.3600, 4.8852");
   fill("Name", "Rijksmuseum");
+  fill("Address", "Museumstraat 1");
   fill("Category", "viewpoint");
   fill("Website", " https://example.com/a ");
   fill("Notes", "Mooi.\nDruk.");
@@ -84,7 +85,7 @@ test("a new POI is sent with its place, category, url, notes, stay and how its l
     url: "/api/trips/7/pois",
     method: "POST",
     type: "application/json",
-    body: { place: { name: "Rijksmuseum", lat: 52.36, lon: 4.8852, osm: null }, category: "viewpoint", url: " https://example.com/a ", notes: "Mooi.\nDruk.", stayId: null, source: "coordinates" },
+    body: { place: { name: "Rijksmuseum", lat: 52.36, lon: 4.8852, osm: null, address: "Museumstraat 1" }, category: "viewpoint", url: " https://example.com/a ", notes: "Mooi.\nDruk.", stayId: null, source: "coordinates" },
   });
 });
 
@@ -147,6 +148,7 @@ test.each([
 });
 
 test.each([
+  ["a refused address", async () => Response.json({ code: "validation_failed", field: "address", reason: "invalid_characters" }, { status: 400 }), en.places.invalidAddress],
   ["a refused name", async () => Response.json({ code: "validation_failed", field: "name", reason: "too_long" }, { status: 400 }), en.places.invalidName],
   ["refused coordinates", async () => Response.json({ code: "invalid_coordinates" }, { status: 400 }), en.errors.invalid_coordinates],
   ["an ended session", async () => Response.json({ code: "not_authenticated" }, { status: 401 }), en.errors.not_authenticated],

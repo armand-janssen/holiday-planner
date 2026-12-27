@@ -58,7 +58,7 @@ async function userWithSession(username: string) {
 const summer = { name: "Zomer", startDate: "2026-07-04", endDate: "2026-07-18", travelMode: "camper" };
 const stay = (arrivalDate: string, departureDate: string, name = "De Berk") => ({
   type: "camping",
-  place: { name, lat: 52.36, lon: 4.8852, osm: null },
+  place: { name, lat: 52.36, lon: 4.8852, osm: null, address: null, mapsQuery: null },
   arrivalDate,
   departureDate,
 });
@@ -92,9 +92,22 @@ test("a trip starts without stays; stays are added, and listed by arrival date w
   expect(await owner("DELETE", `${path}/stays/${later.body.id}`)).toEqual({ status: 404, body: { code: "not_found" } });
 });
 
+test("a stay keeps its address and its text for Google Maps through a save, and loses them when changed without them", async () => {
+  const { owner, path } = await ownerWithTrip();
+  const plain = stay("2026-07-05", "2026-07-08");
+  const found = { ...plain, place: { ...plain.place, osm: { type: "N", id: 1000000001 }, address: `Dorpsstraat 1, 't Zand`, mapsQuery: `Camping "De Berk" & zo, Dorpsstraat 1, 't Zand` } };
+  const added = await owner("POST", `${path}/stays`, found);
+  expect(added).toEqual({ status: 201, body: { id: added.body.id, ...found } });
+  expect((await owner("GET", `${path}/stays`)).body).toEqual(listed({ id: added.body.id, ...found }));
+  const address = `${path}/stays/${added.body.id}`;
+  expect(await owner("PUT", address, { ...found, place: { ...found.place, osm: null } })).toEqual({ status: 400, body: { code: "validation_failed", field: "mapsQuery", reason: "invalid" } });
+  expect(await owner("PUT", address, plain)).toEqual({ status: 200, body: { id: added.body.id, ...plain } });
+  await expect(db.query("update stays set maps_query = 'x'")).rejects.toMatchObject({ constraint: "stays_maps_query_found" });
+});
+
 test("a listed stay says which picture is stored for it: its place's own, else an example photo, else none", async () => {
   const { owner, path } = await ownerWithTrip();
-  const atPlace = (name: string, id: number) => ({ ...stay("2026-07-04", "2026-07-05", name), place: { name, lat: 52.36, lon: 4.8852, osm: { type: "W", id } } });
+  const atPlace = (name: string, id: number) => ({ ...stay("2026-07-04", "2026-07-05", name), place: { name, lat: 52.36, lon: 4.8852, osm: { type: "W", id }, address: null, mapsQuery: null } });
   const both = await owner("POST", `${path}/stays`, atPlace("Both", 1));
   const example = await owner("POST", `${path}/stays`, { ...atPlace("Example", 2), arrivalDate: "2026-07-05", departureDate: "2026-07-06" });
   const detailsOnly = await owner("POST", `${path}/stays`, { ...atPlace("Details only", 3), arrivalDate: "2026-07-06", departureDate: "2026-07-07" });

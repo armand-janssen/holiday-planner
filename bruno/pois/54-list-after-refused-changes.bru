@@ -16,6 +16,6 @@ assert {
 
 tests {
   test("the POI is as the last accepted change left it", function () {
-    expect(res.getBody()[0]).to.eql({ id: bru.getVar("poiId"), ...{"place": {"name": "Uitzicht", "lat": 46.5, "lon": 8.1, "osm": null}, "category": "viewpoint", "url": null, "notes": "<b>mooi</b>", "source": "coordinates", "stayId": null}, stayId: bru.getVar("poisStayId"), day: null, dayOrder: null });
+    expect(res.getBody()[0]).to.eql({ id: bru.getVar("poiId"), ...{"place": {"name": "Uitzicht", "lat": 46.5, "lon": 8.1, "osm": null, "address": null, "mapsQuery": null}, "category": "viewpoint", "url": null, "notes": "<b>mooi</b>", "source": "coordinates", "stayId": null}, stayId: bru.getVar("poisStayId"), day: null, dayOrder: null });
   });
 }

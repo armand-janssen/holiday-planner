@@ -1,7 +1,7 @@
 "use client";
 
 import { Box } from "@chakra-ui/react";
-import type { Coordinates, Place, PoiCategory, StayType } from "@holiday-planner/shared";
+import type { Coordinates, MappedPlace, Place, PoiCategory, StayType } from "@holiday-planner/shared";
 import dynamic from "next/dynamic";
 import type { ReactNode } from "react";
 import type { Messages } from "../messages.ts";
@@ -13,7 +13,7 @@ export type PlaceMapProps = {
   /** What the map shows. Each kind has its own icon. With `href`, the marker's popup links to that page. */
   markers: {
     kind: "home" | "place" | StayType | `poi-${PoiCategory}`;
-    place: Place;
+    place: Place & Partial<MappedPlace>;
     href?: string;
     /** What a POI's popup shows under its name: its category in the UI's language, its notes and its url. */
     details?: { label: string; notes: string | null; url: string | null };

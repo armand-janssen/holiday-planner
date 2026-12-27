@@ -194,7 +194,7 @@ test("with the feature switched off an existing photo is still shown and can be 
 });
 
 // On the place card: a real picture comes first.
-const rijksmuseum = { name: "Rijksmuseum", lat: 52.36, lon: 4.8852, osm: { type: "W" as const, id: 29989787 } };
+const rijksmuseum = { name: "Rijksmuseum", lat: 52.36, lon: 4.8852, osm: { type: "W" as const, id: 29989787 }, address: null, mapsQuery: null };
 function card(details: PlaceDetails, place = rijksmuseum as typeof rijksmuseum | (Omit<typeof rijksmuseum, "osm"> & { osm: null })) {
   const fetchMock = api({ state: { available: true, photo: anna } });
   const examples = fetchMock.getMockImplementation()!;

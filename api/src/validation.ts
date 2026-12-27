@@ -1,4 +1,4 @@
-import { OSM_TYPES, validCoordinates, type ApiError, type MappedPlace, type OsmRef, type Place } from "@holiday-planner/shared";
+import { MAX_ADDRESS_LENGTH, OSM_TYPES, validCoordinates, type ApiError, type MappedPlace, type OsmRef, type Place } from "@holiday-planner/shared";
 import { normalizeUsername } from "./auth.ts";
 
 // PostgreSQL refuses a NUL byte, and no username or name has control characters.
@@ -37,7 +37,17 @@ export function osmInput(value: unknown): OsmRef | null | ApiError {
   return { type: known, id: id as number };
 }
 
-/** The place of a stay or POI in a request body, with its OpenStreetMap object, or the error to answer with. */
+/** An optional text of a stay's or POI's place in a request body: trimmed, and null when left out, null or empty; or the error to answer with. */
+function placeTextInput(body: Record<string, unknown>, field: "address" | "mapsQuery"): string | null | ApiError {
+  const value = body[field] ?? "";
+  const refused = (reason: string) => ({ code: "validation_failed", field, reason });
+  if (typeof value !== "string") return refused("invalid");
+  const text = value.trim();
+  if (text.length > MAX_ADDRESS_LENGTH) return refused("too_long");
+  return controlCharacters.test(text) ? refused("invalid_characters") : text || null;
+}
+
+/** The place of a stay or POI in a request body, with its OpenStreetMap object, its address and its text for Google Maps, or the error to answer with. */
 export function mappedPlaceInput(sent: unknown): MappedPlace | ApiError {
   const body = typeof sent === "object" && sent !== null ? (sent as Record<string, unknown>) : {};
   // Without a place there are no coordinates either.
@@ -45,7 +55,13 @@ export function mappedPlaceInput(sent: unknown): MappedPlace | ApiError {
   if ("code" in place) return place;
   const osm = osmInput(body.osm);
   if (osm && "code" in osm) return osm;
-  return { ...place, osm };
+  const address = placeTextInput(body, "address");
+  if (address && typeof address === "object") return address;
+  const mapsQuery = placeTextInput(body, "mapsQuery");
+  if (mapsQuery && typeof mapsQuery === "object") return mapsQuery;
+  // The text belongs to the found object: a place that was moved has neither.
+  if (mapsQuery && !osm) return { code: "validation_failed", field: "mapsQuery", reason: "invalid" };
+  return { ...place, osm, address, mapsQuery };
 }
 
 /** Why a new password is refused, or null when it is fine. */

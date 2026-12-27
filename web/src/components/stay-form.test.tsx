@@ -23,7 +23,7 @@ afterEach(() => {
 const berk: Stay = {
   id: "3",
   type: "hotel",
-  place: { name: `<b>De Berk & "zo"</b>`, lat: 52.36, lon: 4.8852, osm: null },
+  place: { name: `<b>De Berk & "zo"</b>`, lat: 52.36, lon: 4.8852, osm: { type: "N", id: 1000000001 }, address: "Dorpsstraat 1, Amsterdam", mapsQuery: "De Berk, Dorpsstraat 1, Amsterdam" },
   arrivalDate: "2026-07-08",
   departureDate: "2026-07-12",
 };
@@ -53,6 +53,7 @@ test("a new stay is sent with its type, place and dates, and the trip is loaded 
   expect(screen.getAllByRole("option").map((option) => option.textContent)).toEqual(["Camping", "Hotel", "B&B", "Other"]);
   fill("Coordinates", "52.3600, 4.8852");
   fill("Name", "De Berk");
+  fill("Address", " Dorpsstraat 1 ");
   fill("Type", "bnb");
   fill("Arrival date", "2026-07-08");
   fill("Departure date", "2026-07-12");
@@ -64,7 +65,7 @@ test("a new stay is sent with its type, place and dates, and the trip is loaded 
   expect(new Headers(init?.headers).get("content-type")).toBe("application/json");
   expect(JSON.parse(String(init?.body))).toEqual({
     type: "bnb",
-    place: { name: "De Berk", lat: 52.36, lon: 4.8852, osm: null },
+    place: { name: "De Berk", lat: 52.36, lon: 4.8852, osm: null, address: "Dorpsstraat 1" },
     arrivalDate: "2026-07-08",
     departureDate: "2026-07-12",
   });
@@ -115,10 +116,14 @@ test.each([
   expect(loadPage).not.toHaveBeenCalled();
 });
 
-test("a refused place name, and an answer that never comes, show a message at the save button", async () => {
+test("a refused place name or address, and an answer that never comes, show a message at the save button", async () => {
   open(berk, async () => Response.json({ code: "validation_failed", field: "name", reason: "invalid_characters" }, { status: 400 }));
   click("Save");
   expect((await screen.findByRole("alert")).textContent).toBe(en.places.invalidName);
+  cleanup();
+  open(berk, async () => Response.json({ code: "validation_failed", field: "address", reason: "invalid_characters" }, { status: 400 }));
+  click("Save");
+  expect((await screen.findByRole("alert")).textContent).toBe(en.places.invalidAddress);
   cleanup();
   open(berk, async () => {
     throw new TypeError("network down");
@@ -170,7 +175,7 @@ test("cancelling a new stay goes back to the trip; cancelling a change is up to 
 
 const planned = (id: string, day: string | null): Poi => ({
   id,
-  place: { name: `POI ${id}`, lat: 52.3, lon: 4.9, osm: null },
+  place: { name: `POI ${id}`, lat: 52.3, lon: 4.9, osm: null, address: null, mapsQuery: null },
   category: "museum",
   url: null,
   notes: null,

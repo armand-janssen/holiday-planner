@@ -53,8 +53,8 @@ afterEach(async () => {
 const jpeg = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0, 0x10, 0x4a, 0x46, 0x49, 0x46, 0, 1]);
 const credit = { author: "Marco Almbauer", licence: "CC BY-SA 3.0", licenceUrl: null, page: null };
 const rijksmuseum = { type: "W", id: 29989787 } as const;
-const museum = { place: { name: "Rijksmuseum", lat: 52.36, lon: 4.8852, osm: rijksmuseum }, category: "museum", source: "search" };
-const berk = { type: "camping", place: { name: "De Berk", lat: 52.36, lon: 4.8852, osm: { type: "N", id: 42 } }, arrivalDate: "2026-07-05", departureDate: "2026-07-08" };
+const museum = { place: { name: "Rijksmuseum", lat: 52.36, lon: 4.8852, osm: rijksmuseum, address: null, mapsQuery: null }, category: "museum", source: "search" };
+const berk = { type: "camping", place: { name: "De Berk", lat: 52.36, lon: 4.8852, osm: { type: "N", id: 42 }, address: null, mapsQuery: null }, arrivalDate: "2026-07-05", departureDate: "2026-07-08" };
 
 /** A picture for `osm` as a lookup leaves it: the file stored, the cache's entry with it. */
 async function pictureOf(osm: { type: "N" | "W" | "R"; id: number }): Promise<StoredPicture> {
