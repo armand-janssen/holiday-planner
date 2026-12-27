@@ -16,7 +16,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-const rijksmuseum = { name: "Rijksmuseum", lat: 52.36, lon: 4.8852, osm: { type: "W" as const, id: 29989787 } };
+const rijksmuseum = { name: "Rijksmuseum", lat: 52.36, lon: 4.8852, osm: { type: "W" as const, id: 29989787 }, address: null, mapsQuery: null };
 const museum: Poi = { id: "9", place: rijksmuseum, category: "museum", url: null, notes: "Nachtwacht", source: "search", stayId: "3", day: "2026-07-06", dayOrder: 1 };
 const full: PlaceDetails = { description: "national museum in Amsterdam", website: "https://www.rijksmuseum.nl/nl", openingHours: "Mo-Su 09:00-17:00", picture: null };
 const none: PlaceDetails = { description: null, website: null, openingHours: null, picture: null };

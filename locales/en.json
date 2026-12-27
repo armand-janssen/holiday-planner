@@ -296,7 +296,13 @@
     "name": "Name",
     "save": "Save",
     "cancel": "Cancel",
-    "invalidName": "Enter a name of 1 to 100 characters, without line breaks or other control characters."
+    "invalidName": "Enter a name of 1 to 100 characters, without line breaks or other control characters.",
+    "address": "Address",
+    "addressHint": "Optional. Filled in from the place you choose, and yours to change.",
+    "invalidAddress": "Enter an address of at most 200 characters, without line breaks or other control characters.",
+    "copyAddress": "Copy address",
+    "addressCopied": "Address copied",
+    "addressNotCopied": "The address could not be copied. Select it to copy it yourself."
   },
   "placeDetails": {
     "title": "About this place",

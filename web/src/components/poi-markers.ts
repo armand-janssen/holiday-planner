@@ -32,8 +32,8 @@ export function usePoiMarkers(
         method: "PUT",
         headers: { "content-type": "application/json" },
         // The source says how the location was last chosen: dropped on the map is chosen on the map, as a click there is.
-        // Moved, the place is no longer the OpenStreetMap object it was found as.
-        body: JSON.stringify({ ...poi, place: { ...poi.place, ...spot, osm: null }, source: "map-click" }),
+        // Moved, the place is no longer the OpenStreetMap object it was found as, nor at its old address.
+        body: JSON.stringify({ ...poi, place: { ...poi.place, ...spot, osm: null, address: null, mapsQuery: null }, source: "map-click" }),
       });
       if (response.ok) {
         router.refresh();

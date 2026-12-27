@@ -11,8 +11,8 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const berk: Stay = { id: "3", type: "camping", place: { name: "De Berk", lat: 52.36, lon: 4.8852, osm: null }, arrivalDate: "2026-07-05", departureDate: "2026-07-08" };
-const poi = (id: string, name: string, lat: number): Poi => ({ id, place: { name, lat, lon: 4.9, osm: null }, category: "museum", url: null, notes: null, source: "search", stayId: "3", day: null, dayOrder: null });
+const berk: Stay = { id: "3", type: "camping", place: { name: "De Berk", lat: 52.36, lon: 4.8852, osm: null, address: null, mapsQuery: null }, arrivalDate: "2026-07-05", departureDate: "2026-07-08" };
+const poi = (id: string, name: string, lat: number): Poi => ({ id, place: { name, lat, lon: 4.9, osm: null, address: null, mapsQuery: null }, category: "museum", url: null, notes: null, source: "search", stayId: "3", day: null, dayOrder: null });
 // In the order they were added, which is not that of their names.
 const pois = [poi("11", "Museum", 52.37), poi("12", "Strand", 52.46), poi("13", "Bakker", 52.35)];
 const travel = (distanceMeters: number, durationSeconds: number): TravelTime => ({ distanceMeters, durationSeconds });

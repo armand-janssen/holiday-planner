@@ -1,6 +1,7 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import type { FoundPlace } from "@holiday-planner/shared";
 import { createGeocoder } from "./geocoding.ts";
 
 // A Photon of the test's own: it answers what the test tells it to and keeps what it was asked.
@@ -47,10 +48,44 @@ const collection = (...features: unknown[]) => ({ type: "FeatureCollection", fea
 test("search gives places in the app's own shape, with latitude and longitude the right way round", async () => {
   answerJson(collection(museumstraat, house));
   expect(await createGeocoder(base).search("museum")).toEqual([
-    { name: "Museumstraat", description: "1071 XX Amsterdam, Noord-Holland, Nederland", lat: 52.3599957, lon: 4.8852392, osm: { type: "W", id: 219327099 } },
+    { name: "Museumstraat", description: "1071 XX Amsterdam, Noord-Holland, Nederland", lat: 52.3599957, lon: 4.8852392, osm: { type: "W", id: 219327099 }, address: "Museumstraat, 1071 XX Amsterdam, Nederland", mapsQuery: "Museumstraat, 1071 XX Amsterdam, Nederland" },
     // Without a name of its own, a place is named by its address. Without an OpenStreetMap object it has none.
-    { name: "Olympischer Platz 3", description: "14053 Berlin, Germany", lat: 52.5146, lon: 13.2395, osm: null },
+    { name: "Olympischer Platz 3", description: "14053 Berlin, Germany", lat: 52.5146, lon: 13.2395, osm: null, address: "Olympischer Platz 3, 14053 Berlin, Germany", mapsQuery: null },
   ]);
+});
+
+/** The address and the text for Google Maps of the one place found with these properties. */
+async function textsOf(properties: Record<string, unknown>) {
+  answerJson(collection({ ...museumstraat, properties: { osm_type: "W", osm_id: 1, ...properties } }));
+  const [place] = (await createGeocoder(base).search("x")) as FoundPlace[];
+  return [place!.address, place!.mapsQuery];
+}
+const inAmsterdam = { postcode: "1071 XX", city: "Amsterdam", country: "Netherlands" };
+
+test("a place found has its address, and the text to look it up by: its name and that address, saying nothing twice", async () => {
+  expect(await textsOf({ name: "Rijksmuseum", street: "Museumstraat", housenumber: "1", ...inAmsterdam })).toEqual([
+    "Museumstraat 1, 1071 XX Amsterdam, Netherlands",
+    "Rijksmuseum, Museumstraat 1, 1071 XX Amsterdam, Netherlands",
+  ]);
+  // An address found by itself is its own name.
+  expect(await textsOf({ street: "Museumstraat", housenumber: "1", ...inAmsterdam })).toEqual([
+    "Museumstraat 1, 1071 XX Amsterdam, Netherlands",
+    "Museumstraat 1, 1071 XX Amsterdam, Netherlands",
+  ]);
+  expect(await textsOf({ name: `Café "Zon" & 'Zee' #1`, city: "Köln" })).toEqual(["Köln", `Café "Zon" & 'Zee' #1, Köln`]);
+});
+
+test("without a known city there is an address as far as known, and no text to look the place up by", async () => {
+  expect(await textsOf({ name: "Strandhuis", street: "Duinweg", country: "Netherlands" })).toEqual(["Duinweg, Netherlands", null]);
+  expect(await textsOf({ name: "Strandhuis" })).toEqual([null, null]);
+  // A village found as such is the town of its own address.
+  expect(await textsOf({ name: "Bergen", type: "village", country: "Netherlands" })).toEqual(["Bergen, Netherlands", null]);
+});
+
+test("the address and the text to look a place up by are cut to 200 characters, without control characters", async () => {
+  const [address, mapsQuery] = await textsOf({ name: "Mu\nseum", street: `A\u0000${"x".repeat(300)}`, ...inAmsterdam });
+  expect(address).toBe(`A ${"x".repeat(198)}`);
+  expect(mapsQuery).toBe(`Mu seum, A ${"x".repeat(189)}`);
 });
 
 test("a place found keeps its OpenStreetMap object only when Photon gives a node, way or relation with a positive whole id", async () => {
@@ -136,7 +171,7 @@ test("Photon is given 5 seconds unless told otherwise", async () => {
 
 test("a reverse lookup gives the address at the spot: the nearest place's name and its city", async () => {
   answerJson(collection(museumstraat, house));
-  expect(await createGeocoder(base).reverse({ lat: 52.36, lon: 4.8852 })).toBe("Museumstraat, Amsterdam");
+  expect(await createGeocoder(base).reverse({ lat: 52.36, lon: 4.8852 })).toEqual({ name: "Museumstraat, Amsterdam", address: "Museumstraat, 1071 XX Amsterdam, Nederland" });
   const url = new URL(asked[0]!, "http://photon");
   expect(url.pathname).toBe("/photon/reverse");
   expect(Object.fromEntries(url.searchParams)).toEqual({ lat: "52.36", lon: "4.8852", limit: "1" });
@@ -144,12 +179,12 @@ test("a reverse lookup gives the address at the spot: the nearest place's name a
 
 test("a suggested name is cut to the 100 characters a place's name may have", async () => {
   answerJson(collection({ ...museumstraat, properties: { name: "x".repeat(95), city: "Amsterdam" } }));
-  expect(await createGeocoder(base).reverse({ lat: 52.36, lon: 4.8852 })).toBe(`${"x".repeat(95)}, Ams`);
+  expect(await createGeocoder(base).reverse({ lat: 52.36, lon: 4.8852 })).toEqual({ name: `${"x".repeat(95)}, Ams`, address: "Amsterdam" });
 });
 
 test("a reverse lookup of a city itself does not name the city twice, and finds nothing where nothing is", async () => {
   answerJson(collection({ ...museumstraat, properties: { name: "Amsterdam", city: "Amsterdam" } }));
-  expect(await createGeocoder(base).reverse({ lat: 52.37, lon: 4.89 })).toBe("Amsterdam");
+  expect(await createGeocoder(base).reverse({ lat: 52.37, lon: 4.89 })).toEqual({ name: "Amsterdam", address: "Amsterdam" });
   answerJson(collection());
   expect(await createGeocoder(base).reverse({ lat: 0, lon: 0 })).toBeNull();
 });

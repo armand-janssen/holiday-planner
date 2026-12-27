@@ -2,12 +2,13 @@
 
 import { Field, Flex, Input, Text } from "@chakra-ui/react";
 import {
+  MAX_ADDRESS_LENGTH,
   coordinatesName,
   parseCoordinates,
   type ApiError,
   type Coordinates,
   type FoundPlace,
-  type OsmRef,
+  type MappedPlace,
   type Place,
   type PoiSource,
 } from "@holiday-planner/shared";
@@ -22,20 +23,25 @@ import { CompactList, FormRow, FormStack, ListRow, PageStack } from "./layout.ts
 const SEARCH_DELAY_MS = 300;
 const MIN_SEARCH_LENGTH = 2;
 
+/** The OpenStreetMap object of a place with the text Google Maps looks it up by: the one never without the other. */
+const foundObject = (place?: Partial<MappedPlace>) => (place?.osm ? { osm: place.osm, mapsQuery: place.mapsQuery } : null);
+
 /**
  * Picks a place: a search result, a click on the map or typed coordinates give the location.
  * The place is named by the search result or, after a click, by the address there; without
  * either by its coordinates, and always by the name the user types here. A name it was saved
- * with belongs to the saved location and goes when the location changes. `onPick` gets the name,
- * latitude and longitude, the OpenStreetMap object of a search result (gone when
- * the location moves elsewhere), and how the location was chosen; saving them is up to whoever asked
- * for the place.
+ * with belongs to the saved location and goes when the location changes. So does its address, a
+ * field of its own `withAddress`: the search result's or the one at the clicked spot, unless the
+ * user types one here. `onPick` gets the name, latitude and longitude, the address when asked for,
+ * the OpenStreetMap object of a search result with its text for Google Maps (gone when the location
+ * moves elsewhere), and how the location was chosen; saving them is up to whoever asked for the place.
  */
 export function PlacePicker({
   tileUrl,
   messages,
   locale,
   initial,
+  withAddress,
   busy,
   error,
   onPick,
@@ -47,13 +53,15 @@ export function PlacePicker({
   /** The language of the UI, in which search results are asked for. */
   locale: Locale;
   /** The place to start from, when one is being changed. */
-  initial?: Place & { osm?: OsmRef | null };
+  initial?: Place & Partial<MappedPlace>;
+  /** The place has an address: that of a stay or a POI, not of home. */
+  withAddress?: boolean;
   /** The picked place is being saved. */
   busy?: boolean;
   /** Why the picked place could not be saved. */
   error?: string | null;
   /** `source` is the last way the location was chosen here; undefined when it was left as it was. */
-  onPick: (place: Place & { osm?: OsmRef }, source?: PoiSource) => void;
+  onPick: (place: Place & Partial<MappedPlace>, source?: PoiSource) => void;
   onCancel: () => void;
   /** More fields of what the place is picked for (a stay's type and dates), saved with the same button. */
   children?: ReactNode;
@@ -66,8 +74,11 @@ export function PlacePicker({
   // The name that belongs to the location: the one the place was saved with, the chosen search
   // result's, or the address at the clicked spot. Gone when the location changes.
   const [suggestedName, setSuggestedName] = useState(initial?.name);
-  // The OpenStreetMap object the location is: the saved one's or the chosen search result's. Null after any other move.
-  const [osm, setOsm] = useState(initial?.osm ?? null);
+  // As for the name: the address the user types here, and the one that belongs to the location.
+  const [typedAddress, setTypedAddress] = useState<string>();
+  const [suggestedAddress, setSuggestedAddress] = useState(initial?.address);
+  // The OpenStreetMap object the location is, with its text for Google Maps: the saved one's or the chosen search result's. Null after any other move.
+  const [object, setObject] = useState(foundObject(initial));
   const [source, setSource] = useState<PoiSource>();
   const [refused, setRefused] = useState(false);
   // Coordinates are being typed: the map holds its view until the typing pauses, not jumping to every half number.
@@ -80,6 +91,7 @@ export function PlacePicker({
   const lookup = useRef<AbortController | null>(null);
   const spot = parseCoordinates(text);
   const name = typedName ?? suggestedName ?? (spot ? coordinatesName(spot) : "");
+  const address = typedAddress ?? suggestedAddress ?? "";
 
   // Searches once the term has stood still. Every change of the term drops the search before it.
   useEffect(() => {
@@ -125,7 +137,10 @@ export function PlacePicker({
     const saved = initial && parseCoordinates(coordinatesName(initial));
     const back = moved && saved && moved.lat === saved.lat && moved.lon === saved.lon;
     setSuggestedName(back ? initial.name : undefined);
-    setOsm(back ? (initial.osm ?? null) : null);
+    setSuggestedAddress(back ? initial.address : undefined);
+    // An address the user emptied is no address to keep.
+    if (!typedAddress?.trim()) setTypedAddress(undefined);
+    setObject(back ? foundObject(initial) : null);
     setRefused(false);
   }
 
@@ -133,23 +148,26 @@ export function PlacePicker({
     locate(coordinatesName(place), "search");
     setTypedName(undefined);
     setSuggestedName(place.name);
-    setOsm(place.osm ?? null);
+    setSuggestedAddress(place.address);
+    setObject(foundObject(place));
     setQuery("");
     setFound(null);
   }
 
-  /** The clicked spot becomes the location; its address is looked up as a name unless the user typed one. */
+  /** The clicked spot becomes the location; the address there is looked up, for what the user did not type: the name and the address. */
   async function click(clicked: Coordinates) {
     locate(coordinatesName(clicked), "map-click");
-    if (typedName !== undefined) return;
+    if (typedName !== undefined && (!withAddress || typedAddress?.trim())) return;
     const asked = (lookup.current = new AbortController());
     try {
       const response = await fetch(
         `/api/geocode/reverse?${new URLSearchParams({ lat: clicked.lat.toFixed(5), lon: clicked.lon.toFixed(5), lang: locale })}`,
         { signal: asked.signal },
       );
-      const suggested = ((await response.json()) as { name?: unknown }).name;
-      if (!asked.signal.aborted && typeof suggested === "string" && suggested.trim()) setSuggestedName(suggested);
+      const suggested = (await response.json()) as { name?: unknown; address?: unknown };
+      if (asked.signal.aborted) return;
+      if (typeof suggested.name === "string" && suggested.name.trim()) setSuggestedName(suggested.name);
+      if (typeof suggested.address === "string") setSuggestedAddress(suggested.address);
     } catch {
       // Without an address the place keeps its coordinates as its name: that is not an error.
     }
@@ -158,7 +176,7 @@ export function PlacePicker({
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!spot) return setRefused(true);
-    onPick({ name: name.trim() || coordinatesName(spot), ...spot, ...(osm && { osm }) }, source);
+    onPick({ name: name.trim() || coordinatesName(spot), ...spot, ...object, ...(withAddress && { address: address.trim() || null }) }, source);
   }
 
   return (
@@ -246,6 +264,18 @@ export function PlacePicker({
               />
             </Field.Root>
           </FormRow>
+          {withAddress && (
+            <Field.Root>
+              <Field.Label>{t.address}</Field.Label>
+              <Input
+                value={address}
+                maxLength={MAX_ADDRESS_LENGTH}
+                autoComplete="off"
+                onChange={(event) => setTypedAddress(event.target.value)}
+              />
+              <Field.HelperText>{t.addressHint}</Field.HelperText>
+            </Field.Root>
+          )}
           {children}
           {error && (
             <Text role="alert" color="fg.error">

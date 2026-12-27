@@ -11,7 +11,7 @@ post {
 }
 
 body:json {
-  {"type": "camping", "place": {"name": "Camping De Berk", "lat": 52.36, "lon": 4.9, "osm": {"type": "N", "id": 1000000001}}, "arrivalDate": "2026-07-05", "departureDate": "2026-07-08"}
+  {"type": "camping", "place": {"name": "Camping De Berk", "lat": 52.36, "lon": 4.9, "osm": {"type": "N", "id": 1000000001}, "address": "Dorpsstraat 1, Amsterdam", "mapsQuery": "Camping De Berk, Dorpsstraat 1, Amsterdam"}, "arrivalDate": "2026-07-05", "departureDate": "2026-07-08"}
 }
 
 assert {
@@ -20,7 +20,7 @@ assert {
 
 tests {
   test("the place with its object", function () {
-    expect(res.getBody().place).to.eql({"name": "Camping De Berk", "lat": 52.36, "lon": 4.9, "osm": {"type": "N", "id": 1000000001}});
+    expect(res.getBody().place).to.eql({"name": "Camping De Berk", "lat": 52.36, "lon": 4.9, "osm": {"type": "N", "id": 1000000001}, "address": "Dorpsstraat 1, Amsterdam", "mapsQuery": "Camping De Berk, Dorpsstraat 1, Amsterdam"});
   });
 }
 

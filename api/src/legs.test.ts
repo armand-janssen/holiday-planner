@@ -8,7 +8,7 @@ const stayAt = (id: string, name: string, lat: number, lon: number): Stay => ({
   id,
   type: "camping",
   // With an OpenStreetMap object, which a leg's ends leave out.
-  place: { name, lat, lon, osm: { type: "N", id: 1 } },
+  place: { name, lat, lon, osm: { type: "N", id: 1 }, address: null, mapsQuery: null },
   arrivalDate: "2026-07-05",
   departureDate: "2026-07-08",
 });

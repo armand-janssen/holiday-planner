@@ -1,0 +1,23 @@
+meta {
+  name: The admin creates a trip
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{apiUrl}}/trips
+  body: json
+  auth: none
+}
+
+body:json {
+  {"name": "Adressen", "startDate": "2026-07-04", "endDate": "2026-07-18", "travelMode": "car"}
+}
+
+assert {
+  res.status: eq 201
+}
+
+script:post-response {
+  bru.setVar("addressTripId", res.getBody().id);
+}

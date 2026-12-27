@@ -40,8 +40,8 @@ const berk = { name: "De Berk", lat: 52.36, lon: 4.8852 };
 const maas = { name: "Hotel Maas", lat: 50.8514, lon: 5.691 };
 const summer: Trip = { id: "7", name: "Zomer", startDate: "2026-07-04", endDate: "2026-07-18", travelMode: "car", home };
 const stays: ListedStay[] = [
-  { id: "3", type: "camping", place: { ...berk, osm: null }, arrivalDate: "2026-07-05", departureDate: "2026-07-08", picture: null },
-  { id: "4", type: "hotel", place: { ...maas, osm: null }, arrivalDate: "2026-07-10", departureDate: "2026-07-14", picture: null },
+  { id: "3", type: "camping", place: { ...berk, osm: null, address: null, mapsQuery: null }, arrivalDate: "2026-07-05", departureDate: "2026-07-08", picture: null },
+  { id: "4", type: "hotel", place: { ...maas, osm: null, address: null, mapsQuery: null }, arrivalDate: "2026-07-10", departureDate: "2026-07-14", picture: null },
 ];
 const point = ({ lat, lon }: typeof home) => ({ lat, lon });
 const three: Legs = {

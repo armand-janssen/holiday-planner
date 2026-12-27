@@ -9,11 +9,11 @@ vi.mock("../../../../../request-locale.ts", () => ({ requestLocale: async () => 
 vi.mock("../../../../../request-api.ts", () => ({
   requestFromApi: async (path: string) => ({
     data: path.endsWith("/stays")
-      ? [{ id: "3", type: "camping", place: { name: "Camping Zon", lat: 1, lon: 2, osm: null }, arrivalDate: "2026-07-04", departureDate: "2026-07-08" }]
+      ? [{ id: "3", type: "camping", place: { name: "Camping Zon", lat: 1, lon: 2, osm: null, address: null, mapsQuery: null }, arrivalDate: "2026-07-04", departureDate: "2026-07-08" }]
       : path.endsWith("/pois")
         ? [
-            { id: "5", place: { name: "Rijksmuseum", lat: 1, lon: 2, osm: null }, category: "museum", url: "https://example.org", notes: "Vroeg gaan", source: "search", stayId: "3", day: null, dayOrder: null },
-            { id: "6", place: { name: "Strand", lat: 1, lon: 2, osm: null }, category: "viewpoint", url: null, notes: null, source: "search", stayId: null, day: null, dayOrder: null },
+            { id: "5", place: { name: "Rijksmuseum", lat: 1, lon: 2, osm: null, address: "Museumstraat 1, Amsterdam", mapsQuery: null }, category: "museum", url: "https://example.org", notes: "Vroeg gaan", source: "search", stayId: "3", day: null, dayOrder: null },
+            { id: "6", place: { name: "Strand", lat: 1, lon: 2, osm: null, address: null, mapsQuery: null }, category: "viewpoint", url: null, notes: null, source: "search", stayId: null, day: null, dayOrder: null },
           ]
         : path.endsWith("/example-photo")
           ? { photo: null, available: false }
@@ -45,9 +45,14 @@ test("the POI's facts are a section card without rows: the way back to the trip,
   expect(within(card).getByText("Vroeg gaan")).toBeTruthy();
   expect(within(card).getByRole("link", { name: "https://example.org" })).toBeTruthy();
   expect(within(card).getByRole("link", { name: "Open in Google Maps: Rijksmuseum" })).toBeTruthy();
+  // The address, to copy: for a reader too.
+  expect(within(card).getByText("Museumstraat 1, Amsterdam")).toBeTruthy();
+  expect(within(card).getByRole("button", { name: en.places.copyAddress })).toBeTruthy();
 });
 
 test("a POI without a stay says so as a chip", async () => {
   await open("6");
   expect(block(screen.getByText(en.pois.unassigned))).toBe("chip");
+  // Nor has it an address.
+  expect(screen.queryByRole("button", { name: en.places.copyAddress })).toBeNull();
 });

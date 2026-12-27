@@ -18,4 +18,7 @@ tests {
   test("the one stay", function () {
     expect(res.getBody().map((stay) => stay.id)).to.eql([bru.getVar("sharingStayId")]);
   });
+  test("with its address and its text for Google Maps", function () {
+    expect(res.getBody().map(({ place }) => [place.address, place.mapsQuery])).to.eql([["Dorpsstraat 1, Amsterdam", "Camping De Berk, Dorpsstraat 1, Amsterdam"]]);
+  });
 }

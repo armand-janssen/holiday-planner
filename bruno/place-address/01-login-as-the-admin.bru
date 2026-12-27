@@ -1,0 +1,19 @@
+meta {
+  name: Login as the admin
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{apiUrl}}/auth/login
+  body: json
+  auth: none
+}
+
+body:json {
+  {"username": "admin", "password": "test-admin-password"}
+}
+
+assert {
+  res.status: eq 200
+}

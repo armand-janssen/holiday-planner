@@ -24,6 +24,6 @@ script:post-response {
 
 tests {
   test("url, notes and stay are null", function () {
-    expect(res.getBody()).to.eql({ id: bru.getVar("poiMinimalId"), ...{"place": {"name": "P+R Zuid", "lat": 52.3, "lon": 4.9, "osm": null}, "category": "parking", "source": "map-click"}, url: null, notes: null, stayId: null, day: null, dayOrder: null });
+    expect(res.getBody()).to.eql({ id: bru.getVar("poiMinimalId"), ...{"place": {"name": "P+R Zuid", "lat": 52.3, "lon": 4.9, "osm": null, "address": null, "mapsQuery": null}, "category": "parking", "source": "map-click"}, url: null, notes: null, stayId: null, day: null, dayOrder: null });
   });
 }

@@ -116,6 +116,19 @@ test("the Google Maps link shows the place itself, without a route: latitude, th
   expect(googleMapsUrl({ name: "Thuis & zo", lat: 0, lon: 180 } as Coordinates)).toBe("https://www.google.com/maps/search/?api=1&query=0.00000,180.00000");
 });
 
+test("the Google Maps link of a place with a text to look it up by searches for that text, whole and encoded", () => {
+  const rijksmuseum = { lat: 52.36, lon: 4.8852, mapsQuery: "Rijksmuseum, Museumstraat 1, 1071 XX Amsterdam, Netherlands" };
+  expect(googleMapsUrl(rijksmuseum)).toBe("https://www.google.com/maps/search/?api=1&query=Rijksmuseum%2C+Museumstraat+1%2C+1071+XX+Amsterdam%2C+Netherlands");
+  expect(googleMapsUrl({ ...rijksmuseum, mapsQuery: null })).toBe("https://www.google.com/maps/search/?api=1&query=52.36000,4.88520");
+  for (const text of [`Café "Zon" & 'Zee' #1 + 50%?`, "&query=x#y", "https://evil.test/", "//evil.test", "../../evil", "@evil.test:80", "javascript:alert(1)"]) {
+    const url = new URL(googleMapsUrl({ ...rijksmuseum, mapsQuery: text }));
+    expect([url.origin, url.pathname, url.hash]).toEqual(["https://www.google.com", "/maps/search/", ""]);
+    expect([...url.searchParams]).toEqual([["api", "1"], ["query", text]]);
+  }
+  // Half a character pair, which encodeURIComponent would throw on.
+  expect(googleMapsUrl({ ...rijksmuseum, mapsQuery: "a\ud83c" })).toBe("https://www.google.com/maps/search/?api=1&query=a%EF%BF%BD");
+});
+
 test("in the Google Maps link, coordinates that round to zero are written as 0.00000: no exponent notation and no minus sign", () => {
   expect(googleMapsUrl({ lat: 1e-7, lon: -1e-7 })).toBe("https://www.google.com/maps/search/?api=1&query=0.00000,0.00000");
   expect(googleMapsUrl({ lat: 89.99999999999999, lon: -0.000004 })).toBe("https://www.google.com/maps/search/?api=1&query=90.00000,0.00000");

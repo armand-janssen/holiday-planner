@@ -15,7 +15,7 @@ assert {
 }
 
 tests {
-  test("the name is null", function () {
-    expect(res.getBody()).to.eql({ name: null });
+  test("the name and the address are null", function () {
+    expect(res.getBody()).to.eql({ name: null, address: null });
   });
 }

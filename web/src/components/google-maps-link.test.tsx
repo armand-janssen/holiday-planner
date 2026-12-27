@@ -25,6 +25,17 @@ test("the link shows the place in Google Maps, and opens in a new tab", () => {
   ]);
 });
 
+test("a place found by the search is looked up by its found name and address, whatever the user calls it", () => {
+  render(
+    <Provider>
+      <GoogleMapsLink place={{ name: "Our museum", lat: 52.36, lon: 4.8852, mapsQuery: `Café "Zon" & Zee #1, Köln` }} messages={en.map} />
+    </Provider>,
+  );
+  const href = screen.getByRole("link", { name: "Open in Google Maps: Our museum" }).getAttribute("href")!;
+  expect(href.startsWith("https://www.google.com/maps/search/?api=1&query=")).toBe(true);
+  expect(new URL(href).searchParams.get("query")).toBe(`Café "Zon" & Zee #1, Köln`);
+});
+
 test("the link's accessible name has the place's name in it, exactly as entered, in the language of the UI", () => {
   const name = `<b>De Berk & "zo"</b> $&`;
   render(

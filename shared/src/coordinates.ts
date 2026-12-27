@@ -2,7 +2,7 @@
 // fields; the array orders [lat, lon] (Leaflet) and [lon, lat] (GeoJSON, OpenRouteService)
 // exist only here.
 
-import type { OsmRef } from "./place-details.ts";
+import type { MappedPlace } from "./place-details.ts";
 
 /** A location on earth, in decimal degrees. */
 export type Coordinates = { lat: number; lon: number };
@@ -30,9 +30,9 @@ export type Place = Coordinates & { name: string };
 
 /**
  * A place found by searching. The description (postcode, city, country) tells places with the same
- * name apart; `osm` is the OpenStreetMap object it is, when the search says so.
+ * name apart; the rest is what is saved with the place when it is chosen.
  */
-export type FoundPlace = Place & { description: string; osm: OsmRef | null };
+export type FoundPlace = MappedPlace & { description: string };
 
 /** [lat, lon], the order Leaflet uses. */
 export const toLatLon = ({ lat, lon }: Coordinates): [number, number] => [lat, lon];
@@ -59,9 +59,13 @@ export const roundCoordinates = ({ lat, lon }: Coordinates): Coordinates => ({ l
 // `toFixed` alone rounds and never writes exponent notation; rounded first, the text is never "-0.00000".
 const degrees = (value: number) => rounded(value).toFixed(5);
 
-/** The address that shows this location in Google Maps, without a route. Only a link: no API key, no request from the app. */
-export const googleMapsUrl = ({ lat, lon }: Coordinates) =>
-  `https://www.google.com/maps/search/?api=1&query=${degrees(lat)},${degrees(lon)}`;
+/**
+ * The address that shows this place in Google Maps, without a route: looked up by its `mapsQuery`,
+ * else its location. Only a link: no API key, no request from the app. Whatever the text holds, it
+ * is only ever the search term.
+ */
+export const googleMapsUrl = ({ lat, lon, mapsQuery }: Coordinates & Partial<Pick<MappedPlace, "mapsQuery">>) =>
+  `https://www.google.com/maps/search/?api=1&${mapsQuery ? new URLSearchParams({ query: mapsQuery }) : `query=${degrees(lat)},${degrees(lon)}`}`;
 
 // The mean radius of the earth.
 const EARTH_RADIUS_KM = 6371;

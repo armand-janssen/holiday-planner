@@ -46,8 +46,8 @@ afterEach(() => {
 // Ten nights: two stays of two and four nights, a gap of two between them.
 const summer: Trip = { id: "7", name: "Zomer", startDate: "2026-07-04", endDate: "2026-07-14", travelMode: "car", home: null };
 const stays: ListedStay[] = [
-  { id: "3", type: "camping", place: { name: "De Berk", lat: 52.36, lon: 4.8852, osm: null }, arrivalDate: "2026-07-04", departureDate: "2026-07-06", picture: null },
-  { id: "4", type: "hotel", place: { name: "Hotel Maas", lat: 50.85, lon: 5.69, osm: null }, arrivalDate: "2026-07-08", departureDate: "2026-07-12", picture: null },
+  { id: "3", type: "camping", place: { name: "De Berk", lat: 52.36, lon: 4.8852, osm: null, address: null, mapsQuery: null }, arrivalDate: "2026-07-04", departureDate: "2026-07-06", picture: null },
+  { id: "4", type: "hotel", place: { name: "Hotel Maas", lat: 50.85, lon: 5.69, osm: null, address: null, mapsQuery: null }, arrivalDate: "2026-07-08", departureDate: "2026-07-12", picture: null },
 ];
 
 const listStrip = (trip = { ...summer, stays }, messages = en) =>

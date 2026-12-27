@@ -11,10 +11,12 @@ put {
 }
 
 body:json {
-  {"place": {"name": "Vondelpark", "lat": 52.36, "lon": 4.8852}, "category": "museum", "source": "search", "stayId": "{{writerStayId}}", "notes": "By the writer"}
+  {"place": {"name": "Vondelpark", "lat": 52.36, "lon": 4.8852, "osm": {"type": "W", "id": 1}, "address": "Elders 1", "mapsQuery": "Elders"}, "category": "museum", "source": "search", "stayId": "{{writerStayId}}", "notes": "By the writer"}
 }
 
 assert {
   res.status: eq 200
+  res.body.place.address: eq Elders 1
+  res.body.place.mapsQuery: eq Elders
   res.body.notes: eq By the writer
 }

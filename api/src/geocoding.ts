@@ -1,4 +1,4 @@
-import { fromLonLat, validCoordinates, type Coordinates, type FoundPlace } from "@holiday-planner/shared";
+import { fromLonLat, MAX_ADDRESS_LENGTH, validCoordinates, type Coordinates, type FoundPlace } from "@holiday-planner/shared";
 import { controlCharacters, MAX_NAME_LENGTH, osmInput } from "./validation.ts";
 
 // The geocoding gateway: every call to Photon is made here, and nothing of Photon's own answer
@@ -8,8 +8,8 @@ import { controlCharacters, MAX_NAME_LENGTH, osmInput } from "./validation.ts";
 export type Geocoder = {
   /** The places that match `query`, best first, or "unavailable" when Photon fails or is too slow. */
   search(query: string, language?: string): Promise<FoundPlace[] | "unavailable">;
-  /** A name for the spot, from the address there. Null when there is none or Photon fails: never an error. */
-  reverse(spot: Coordinates, language?: string): Promise<string | null>;
+  /** A name for the spot and the address there. Null when there is nothing or Photon fails: never an error. */
+  reverse(spot: Coordinates, language?: string): Promise<Pick<FoundPlace, "name" | "address"> | null>;
   /** The town at the spot, in English, given at most `timeoutMs`. Null when there is none or Photon fails: never an error. */
   town(spot: Coordinates, timeoutMs: number): Promise<string | null>;
 };
@@ -21,8 +21,11 @@ const MAX_RESULTS = 5;
 // The kinds of place that are a town themselves.
 const TOWN_TYPES = ["city", "town", "village"];
 
-/** One feature of Photon's answer as a place, with its city. Null when it has no name or no location on earth. */
-function readFeature(feature: unknown): (FoundPlace & { city: string }) | null {
+/**
+ * One feature of Photon's answer as a place, with its city, and the town it is in: its city, or
+ * itself when it is a town. Null when it has no name or no location on earth.
+ */
+function readFeature(feature: unknown): (FoundPlace & { city: string; town: string }) | null {
   const { properties, geometry } = (feature ?? {}) as {
     properties?: Record<string, unknown> | null;
     geometry?: { coordinates?: unknown } | null;
@@ -34,21 +37,31 @@ function readFeature(feature: unknown): (FoundPlace & { city: string }) | null {
   const join = (parts: string[], separator: string) => parts.filter(Boolean).join(separator);
   const [lon, lat] = Array.isArray(geometry?.coordinates) ? (geometry.coordinates as unknown[]) : [];
   if (!validCoordinates(lat, lon)) return null;
-  const address = join([text("street"), text("housenumber")], " ");
-  const name = text("name") || address;
+  const street = join([text("street") || (text("type") === "street" ? text("name") : ""), text("housenumber")], " ");
+  const name = text("name") || street;
   if (!name) return null;
   const city = text("city");
+  // The place may be the town itself, which has no city of its own.
+  const isTown = TOWN_TYPES.includes(text("type")) || (text("osm_key") === "place" && TOWN_TYPES.includes(text("osm_value")));
+  const town = city || (isTown ? name : "");
+  const address = [street, join([text("postcode"), town], " "), text("country")];
   // The object the details are looked up by; anything Photon gives that is not one is none.
-  const osm = osmInput({ type: properties?.osm_type, id: properties?.osm_id });
+  const object = osmInput({ type: properties?.osm_type, id: properties?.osm_id });
+  const osm = object && "code" in object ? null : object;
+  const cut = (value: string) => value.slice(0, MAX_ADDRESS_LENGTH) || null;
   return {
     name: name.slice(0, MAX_NAME_LENGTH),
     description: join(
-      [name === address ? "" : address, join([text("postcode"), city], " "), text("state"), text("country")],
+      [name === street ? "" : street, join([text("postcode"), city], " "), text("state"), text("country")],
       ", ",
     ),
     ...fromLonLat([lon as number, lat as number]),
-    osm: osm && "code" in osm ? null : osm,
+    osm,
+    address: cut(join(address, ", ")),
+    // Without its city a name can be anywhere: such a place is shown at its coordinates. The name is not repeated when the address says it.
+    mapsQuery: osm && city ? cut(join([name, ...address.filter((part) => part !== name)], ", ")) : null,
     city,
+    town,
   };
 }
 
@@ -83,22 +96,18 @@ export function createGeocoder(baseUrl: string, timeoutMs = 5000): Geocoder {
         .map(readFeature)
         .filter((place) => place !== null)
         .slice(0, MAX_RESULTS)
-        .map(({ name, description, lat, lon, osm }) => ({ name, description, lat, lon, osm }));
+        .map(({ name, description, lat, lon, osm, address, mapsQuery }) => ({ name, description, lat, lon, osm, address, mapsQuery }));
     },
     async reverse({ lat, lon }, language) {
       const features = await ask("reverse", { lat: String(lat), lon: String(lon), limit: "1" }, language);
       const nearest = readFeature(features?.[0]);
       if (!nearest) return null;
-      return (nearest.city && nearest.city !== nearest.name ? `${nearest.name}, ${nearest.city}` : nearest.name).slice(0, MAX_NAME_LENGTH);
+      const name = nearest.city && nearest.city !== nearest.name ? `${nearest.name}, ${nearest.city}` : nearest.name;
+      return { name: name.slice(0, MAX_NAME_LENGTH), address: nearest.address };
     },
     async town({ lat, lon }, limitMs) {
       const features = await ask("reverse", { lat: String(lat), lon: String(lon), limit: "1" }, "en", limitMs);
-      const nearest = readFeature(features?.[0]);
-      if (!nearest) return null;
-      // The nearest place may be the town itself, which has no city of its own.
-      const { type, osm_key, osm_value } = ((features![0] as { properties?: Record<string, unknown> }).properties ?? {}) as Record<string, unknown>;
-      const isTown = TOWN_TYPES.includes(String(type)) || (osm_key === "place" && TOWN_TYPES.includes(String(osm_value)));
-      return (nearest.city || (isTown ? nearest.name : "")).slice(0, MAX_NAME_LENGTH) || null;
+      return readFeature(features?.[0])?.town.slice(0, MAX_NAME_LENGTH) || null;
     },
   };
 }

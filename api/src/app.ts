@@ -429,7 +429,7 @@ export function createApp(
         // Read like pasted coordinates, so a missing, half or out-of-range pair is refused the same way.
         const spot = parseCoordinates(`${searchParams.get("lat")},${searchParams.get("lon")}`);
         if (!spot) return sendError(response, 400, { code: "invalid_coordinates" });
-        return sendJson(response, 200, { name: await geocoder.reverse(spot, language) });
+        return sendJson(response, 200, (await geocoder.reverse(spot, language)) ?? { name: null, address: null });
       }
       return sendError(response, 404, { code: "not_found" });
     }

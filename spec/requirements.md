@@ -77,11 +77,13 @@ points of interest (museum, other city, village, winery etc.), and by assigning 
   coordinates, optional url and optional notes.
 - FR-12: A POI belongs to a trip and can be assigned to a stay.
 - FR-13: The user can edit, move (drag marker) and delete a POI.
-- FR-14: When placing a POI by map click, the app suggests an address (reverse geocoding).
+- FR-14: When placing a stay, a POI or home by map click, the app suggests a name from the address
+  there (reverse geocoding). For a stay and a POI the same lookup fills in the address (FR-36).
 - FR-15: A stay or POI whose place is chosen from the search keeps the reference to the
   OpenStreetMap object it was found as (node, way or relation, and its id). A place made by a
   map click, by pasted coordinates or by dragging its marker has none; moving a place that way
-  removes the reference. Places saved without one keep working.
+  removes the reference. Places saved without one keep working. With the reference, and only with
+  it, the place also keeps the text Google Maps looks it up by (FR-35), when the search knew its city.
 - FR-16: The page of a stay and of a POI with such a reference shows a place card with what
   OpenStreetMap and Wikidata know about it: a short description (in the user's language when
   there is one, else English), the website and the opening hours as OpenStreetMap writes them,
@@ -153,7 +155,21 @@ points of interest (museum, other city, village, winery etc.), and by assigning 
 - FR-34: OpenStreetMap attribution is always visible.
 - FR-35: Every place (home, stay, POI) has an "Open in Google Maps" action that shows
   that place in Google Maps (the app on a phone), without a route to it, via the Google Maps
-  URL scheme `https://www.google.com/maps/search/?api=1&query=<lat>,<lon>` (no API key).
+  URL scheme `https://www.google.com/maps/search/?api=1&query=...` (no API key). A stay or POI
+  chosen from the search is looked up by its name and address as found (`Rijksmuseum, Museumstraat 1,
+  1071 XX Amsterdam, Netherlands`, saying nothing twice), so Google shows the place itself with its
+  card. That text is separate from the user's own name and address: changing those does not change
+  the link. Every other place is shown at its coordinates (`<lat>,<lon>`): home, a place made by a map
+  click, pasted coordinates or a dragged marker, one found without a known city, and one saved
+  before the text was kept. Google searches by text, so it can still pick another place.
+- FR-36: A stay and a POI have an optional address, which the user can type, change and empty.
+  Choosing the place from the search fills it in with the street and house number, postcode and
+  city, and country, as far as known; so does a map click, with the address there. Moving the
+  place replaces the address, or empties it when none is looked up (pasted coordinates, a dragged
+  marker, a lookup that finds nothing or fails); only an address the user typed in the open form
+  stays, also when a search result is chosen after it. The page of the stay or POI shows the address to
+  everyone who may view the trip, with a "Copy address" button that says whether it worked, also
+  to a screen reader; without an address there is neither. Home has no address.
 
 ### 4.5 Overview
 - FR-40: A trip overview lists all legs with distance and duration and the total trip distance.
@@ -598,10 +614,12 @@ Fallback (future): self-host OpenRouteService or Valhalla in Docker for unlimite
   (only the token's hash is stored; the id names a link in the owner's list and when revoking it)
 - Session: id, userId, expiresAt
 - Stay: id, tripId, type (camping | hotel | b&b | other), place (Place), arrive, depart,
-  osmType (N | W | R, optional), osmId (optional; both or neither)
+  osmType (N | W | R, optional), osmId (optional; both or neither), address (optional),
+  mapsQuery (optional; only with osmType and osmId)
 - Poi: id, tripId, stayId (optional), day (date, optional), dayOrder, name, lat, lon,
   category, url, notes, source (search | map-click | coordinates),
-  osmType (N | W | R, optional), osmId (optional; both or neither)
+  osmType (N | W | R, optional), osmId (optional; both or neither), address (optional),
+  mapsQuery (optional; only with osmType and osmId)
 - PlaceDetails (cache): osmType, osmId, descriptions (per UI language), website, openingHours,
   picture (optional: file, type, author, licence, licenceUrl, page), fetchedAt
 - ExamplePhoto: stayId, poiId or tripId (one place, or a trip for its header photo of FR-82; all
@@ -624,7 +642,10 @@ Fallback (future): self-host OpenRouteService or Valhalla in Docker for unlimite
   from what is stored, nothing is fetched for it)
 - GET /trips/:id/stays/:stayId/travel-times
 - GET/POST/PUT/DELETE /trips/:id/pois
-  (a stay's and a POI's `place` has `osm`: `{ type, id }` or null; search results have it too)
+  (a stay's and a POI's `place` has `osm`: `{ type, id }` or null, `address` and `mapsQuery` (the
+  text of FR-35): text or null; search results have them too. Both texts are at most 200
+  characters without control characters, and a `mapsQuery` without an `osm` is refused; left out,
+  null and empty all mean none)
 - GET /trips/:id/stays/:stayId/details, GET /trips/:id/pois/:poiId/details   (optional `lang`;
   `{ description, website, openingHours, picture }`, each null when unknown; `picture` is
   `{ author, licence, licenceUrl, page }`; viewers of the trip)
@@ -653,7 +674,8 @@ Fallback (future): self-host OpenRouteService or Valhalla in Docker for unlimite
 - GET/POST /trips/:id/invites, DELETE /trips/:id/invites/:inviteId   (list without tokens, create, revoke)
 - GET /invites/:token, POST /invites/:token/accept   (accept creates an account or uses the login)
 - GET /geocode/search?q=...            (optional `lang`: the UI language)
-- GET /geocode/reverse?lat=...&lon=...  (optional `lang`: the UI language)
+- GET /geocode/reverse?lat=...&lon=...  (optional `lang`: the UI language; `{ name, address }`,
+  each null when unknown)
 - POST /routes/directions        { from, to, profile }
 - POST /routes/isochrone         { location, profile, minutes }
 

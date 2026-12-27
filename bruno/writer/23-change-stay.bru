@@ -11,10 +11,12 @@ put {
 }
 
 body:json {
-  {"type": "hotel", "place": {"name": "Hotel", "lat": 52.36, "lon": 4.8852}, "arrivalDate": "2026-07-12", "departureDate": "2026-07-15"}
+  {"type": "hotel", "place": {"name": "Hotel", "lat": 52.36, "lon": 4.8852, "osm": {"type": "W", "id": 1}, "address": "Elders 1", "mapsQuery": "Elders"}, "arrivalDate": "2026-07-12", "departureDate": "2026-07-15"}
 }
 
 assert {
   res.status: eq 200
+  res.body.place.address: eq Elders 1
+  res.body.place.mapsQuery: eq Elders
   res.body.departureDate: eq 2026-07-15
 }

@@ -1,6 +1,6 @@
-import type { OsmRef } from "@holiday-planner/shared";
+import type { MappedPlace, OsmRef } from "@holiday-planner/shared";
 
-// The OpenStreetMap columns that stays and POIs both have.
+// The columns of a place that stays and POIs both have.
 
 /** The OpenStreetMap object of a stay's or POI's place as the database has it: both null, or both set. */
 export type OsmColumns = { osm_type: OsmRef["type"] | null; osm_id: number | null };
@@ -9,3 +9,17 @@ export type OsmColumns = { osm_type: OsmRef["type"] | null; osm_id: number | nul
 export const osmColumns = "osm_type, osm_id::float8 as osm_id";
 
 export const toOsm = (row: OsmColumns): OsmRef | null => (row.osm_type === null ? null : { type: row.osm_type, id: row.osm_id! });
+
+/** The whole place of a stay or POI as the database has it. */
+export type PlaceColumns = OsmColumns & { name: string; lat: number; lon: number; address: string | null; maps_query: string | null };
+
+export const placeColumns = `name, lat, lon, address, maps_query, ${osmColumns}`;
+
+export const toPlace = (row: PlaceColumns): MappedPlace => ({
+  name: row.name,
+  lat: row.lat,
+  lon: row.lon,
+  osm: toOsm(row),
+  address: row.address,
+  mapsQuery: row.maps_query,
+});

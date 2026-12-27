@@ -15,7 +15,7 @@ assert {
 }
 
 tests {
-  test("the name is the address there", function () {
-    expect(res.getBody()).to.eql({ name: "Museumstraat, Amsterdam" });
+  test("the name and the address there", function () {
+    expect(res.getBody()).to.eql({ name: "Museumstraat, Amsterdam", address: "Museumstraat, 1071 XX Amsterdam, Nederland" });
   });
 }
