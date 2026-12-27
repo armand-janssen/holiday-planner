@@ -1,6 +1,5 @@
-import { Link } from "@chakra-ui/react";
 import { gapDates, tripAccess, type Crossing, type Stay, type TripWithRole } from "@holiday-planner/shared";
-import NextLink from "next/link";
+import { BackLink } from "../../../../../components/back-link.tsx";
 import { CrossingForm } from "../../../../../components/crossing-form.tsx";
 import { PageStack, PageTitle } from "../../../../../components/layout.tsx";
 import { Refused, type RefusedError } from "../../../../../components/refused.tsx";
@@ -41,9 +40,7 @@ export default async function NewCrossingPage({
   const gap = gapDates(arrival, departure, trip);
   return (
     <PageStack>
-      <Link asChild alignSelf="start" overflowWrap="anywhere">
-        <NextLink href={tabAddress(trip.id, "stays")}>{trip.name}</NextLink>
-      </Link>
+      <BackLink href={tabAddress(trip.id, "stays")}>{trip.name}</BackLink>
       <PageTitle>{messages.crossings.newCrossing}</PageTitle>
       <CrossingForm
         tripId={trip.id}

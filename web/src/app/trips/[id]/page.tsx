@@ -1,4 +1,5 @@
 import { tripAccess, type Crossing, type ExamplePhotoState, type Invite, type ListedStay, type Member, type Poi, type TripWithRole } from "@holiday-planner/shared";
+import { BackLink } from "../../../components/back-link.tsx";
 import { Chip, PageStack, PageTitle } from "../../../components/layout.tsx";
 import { Refused, type RefusedError } from "../../../components/refused.tsx";
 import { TripActions } from "../../../components/trip-actions.tsx";
@@ -75,6 +76,7 @@ export default async function TripPage({ params }: { params: Promise<{ id: strin
   return (
     // On a wide screen the page fills the window and does not scroll itself (see AppShell).
     <PageStack data-fill-screen="" flex={{ lg: "1" }} minH={{ lg: "0" }}>
+      <BackLink href="/">{t.title}</BackLink>
       {/* A stay or crossing chosen on the strip in the header is shown by the timeline and the map. */}
       <TripSelection>
         {/* The Edit button in the header also shows what can be done with the photo and with home. */}

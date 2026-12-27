@@ -1,6 +1,7 @@
 import { Link, Text } from "@chakra-ui/react";
 import { isWebUrl, tripAccess, type ExamplePhotoState, type Poi, type Stay, type TripWithRole } from "@holiday-planner/shared";
 import NextLink from "next/link";
+import { BackLink } from "../../../../../components/back-link.tsx";
 import { GoogleMapsLink } from "../../../../../components/google-maps-link.tsx";
 import { Chip, PageStack, PageTitle, RowFacts, SectionCard } from "../../../../../components/layout.tsx";
 import { Refused, type RefusedError } from "../../../../../components/refused.tsx";
@@ -43,11 +44,9 @@ export default async function PoiPage({ params }: { params: Promise<{ id: string
   const stay = stays.find((each) => each.id === poi.stayId);
   return (
     <PageStack>
+      <BackLink href={tabAddress(trip.id, "pois")}>{trip.name}</BackLink>
       {/* A card without a title: the POI's name in it is the page's. */}
       <SectionCard alignItems="start">
-        <Link asChild overflowWrap="anywhere">
-          <NextLink href={tabAddress(trip.id, "pois")}>{trip.name}</NextLink>
-        </Link>
         <PageTitle>{poi.place.name}</PageTitle>
         <RowFacts align="center" rowGap="1">
           <Chip icon={poiCategoryIcons[poi.category]}>{t.categories[poi.category]}</Chip>

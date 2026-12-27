@@ -1,6 +1,6 @@
-import { Link, SimpleGrid, Text } from "@chakra-ui/react";
+import { SimpleGrid, Text } from "@chakra-ui/react";
 import { tripAccess, type Crossing, type TripWithRole } from "@holiday-planner/shared";
-import NextLink from "next/link";
+import { BackLink } from "../../../../../components/back-link.tsx";
 import { CrossingActions } from "../../../../../components/crossing-actions.tsx";
 import { CrossingFacts } from "../../../../../components/crossing-facts.tsx";
 import { GoogleMapsLink } from "../../../../../components/google-maps-link.tsx";
@@ -38,11 +38,9 @@ export default async function CrossingPage({ params }: { params: Promise<{ id: s
   const trip = answer.data;
   return (
     <PageStack>
+      <BackLink href={tabAddress(trip.id, "stays")}>{trip.name}</BackLink>
       {/* A card without a title: the crossing's name in it is the page's. */}
       <SectionCard alignItems="start">
-        <Link asChild overflowWrap="anywhere">
-          <NextLink href={tabAddress(trip.id, "stays")}>{trip.name}</NextLink>
-        </Link>
         <PageTitle>{legName(crossing, messages.legs)}</PageTitle>
         <RowFacts align="center" rowGap="1">
           <CrossingFacts crossing={crossing} locale={locale} messages={messages.crossings} />

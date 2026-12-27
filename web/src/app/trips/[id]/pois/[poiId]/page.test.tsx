@@ -31,7 +31,7 @@ afterEach(cleanup);
 const block = (element: Element) => element.closest("[data-block]")?.getAttribute("data-block");
 const open = async (poiId: string) => render(<Provider>{await PoiPage({ params: Promise.resolve({ id: "7", poiId }) })}</Provider>);
 
-test("the POI's facts are a section card without rows: the way back to the trip, its name as the page's one title, its category a chip, its stay, notes and url", async () => {
+test("the POI's facts are a section card without rows, under the way back to the trip: its name as the page's one title, its category a chip, its stay, notes and url", async () => {
   await open("5");
   const [title] = screen.getAllByRole("heading", { level: 1 });
   expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
@@ -39,7 +39,11 @@ test("the POI's facts are a section card without rows: the way back to the trip,
   const card = title!.closest("section")!;
   expect(card.dataset.block).toBe("section-card");
   expect(card.querySelector('[data-block="row"]')).toBeNull();
-  expect(within(card).getByRole("link", { name: "Zomer" }).getAttribute("href")).toBe("/trips/7?tab=pois");
+  // The one way back, first on the page and not in the card.
+  const back = screen.getByRole("link", { name: "Zomer" });
+  expect(back.getAttribute("href")).toBe("/trips/7?tab=pois");
+  expect(screen.getAllByRole("link")[0]).toBe(back);
+  expect(card.contains(back)).toBe(false);
   expect(block(within(card).getByText(en.pois.categories.museum))).toBe("chip");
   expect(within(card).getByRole("link", { name: "Camping Zon" }).getAttribute("href")).toBe("/trips/7/stays/3");
   expect(within(card).getByText("Vroeg gaan")).toBeTruthy();

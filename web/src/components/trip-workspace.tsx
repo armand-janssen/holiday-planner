@@ -49,7 +49,7 @@ export function TripWorkspace({
   }
 
   return (
-    <Flex direction={{ base: "column", lg: "row" }} gap="4" flex={{ lg: "1" }} minH={{ lg: "24rem" }}>
+    <Flex direction={{ base: "column", lg: "row" }} gap="4" flex={{ lg: "1" }} minH={{ lg: "22rem" }}>
       <Flex direction="column" flex={{ lg: "3" }} minW="0" overflowY={{ lg: "auto" }}>
         {map}
       </Flex>
