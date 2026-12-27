@@ -402,7 +402,7 @@ test("a POI that is dragged while the map is zoomed in on it stays in view: the 
 
 test("the POIs tab lists every POI: per stay in date order, by day and in the day's order, then those without a stay", async ({ page }) => {
   const tripUrl = await newTrip(page);
-  const long = "Een heel lange naam van een bezienswaardigheid aan het water met-een-woord-dat-nergens-afgebroken-kan-worden";
+  const long = "Een heel lange naam van een plek aan het water met-een-woord-dat-nergens-afgebroken-kan-worden";
   // The later stay first: the groups are in date order all the same.
   const maasId = (await add(page, tripUrl, "stays", maas)).id;
   const berkId = (await add(page, tripUrl, "stays", berk)).id;
