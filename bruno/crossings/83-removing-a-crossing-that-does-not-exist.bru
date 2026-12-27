@@ -1,0 +1,20 @@
+meta {
+  name: Removing a crossing that does not exist
+  type: http
+  seq: 83
+}
+
+delete {
+  url: {{apiUrl}}/trips/{{crossingsTripId}}/crossings/999999999
+  body: json
+  auth: none
+}
+
+body:json {
+  {}
+}
+
+assert {
+  res.status: eq 404
+  res.body.code: eq not_found
+}

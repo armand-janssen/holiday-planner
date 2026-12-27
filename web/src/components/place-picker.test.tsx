@@ -81,6 +81,16 @@ test("a click on the map gives a place there, with its coordinates as its name",
   expect(onPick).toHaveBeenCalledExactlyOnceWith({ name: "48.85837, 2.29448", lat: 48.85837, lon: 2.29448 });
 });
 
+test("a place saved with more decimals than the field shows keeps its exact location, also after moving there and back", () => {
+  const { onPick } = open({ name: "Kiel", lat: 54.3233123, lon: 10.1394456 });
+  expect(field("Coordinates").value).toBe("54.32331, 10.13945");
+  click("Save");
+  fill("Coordinates", "54.3, 10.1");
+  fill("Coordinates", "54.32331, 10.13945");
+  click("Save");
+  expect(onPick.mock.calls).toEqual([[{ name: "Kiel", lat: 54.3233123, lon: 10.1394456 }], [{ name: "Kiel", lat: 54.3233123, lon: 10.1394456 }]]);
+});
+
 test("a name the user types is the place's name, trimmed, and stays when the location changes", () => {
   const { onPick } = open();
   fill("Coordinates", "52.36 4.8852");

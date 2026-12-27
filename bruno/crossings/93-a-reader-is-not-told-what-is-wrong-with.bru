@@ -1,0 +1,20 @@
+meta {
+  name: A reader is not told what is wrong with a crossing
+  type: http
+  seq: 93
+}
+
+post {
+  url: {{apiUrl}}/trips/{{crossingsTripId}}/crossings
+  body: json
+  auth: none
+}
+
+body:json {
+  {"from": 1}
+}
+
+assert {
+  res.status: eq 403
+  res.body.code: eq forbidden
+}

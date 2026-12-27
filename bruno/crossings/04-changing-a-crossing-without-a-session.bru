@@ -1,0 +1,20 @@
+meta {
+  name: Changing a crossing without a session
+  type: http
+  seq: 4
+}
+
+put {
+  url: {{apiUrl}}/trips/1/crossings/1
+  body: json
+  auth: none
+}
+
+body:json {
+  {"from": {"name": "Kiel", "lat": 54.3233, "lon": 10.1394, "osm": {"type": "W", "id": 1000000001}, "address": "Kai 1, Kiel", "mapsQuery": "Kiel, Kai 1"}, "to": {"name": "Göteborg", "lat": 57.7089, "lon": 11.9746}, "departureDate": "2026-07-04", "arrivalDate": "2026-07-05", "departureTime": "18:45", "arrivalTime": "09:15"}
+}
+
+assert {
+  res.status: eq 401
+  res.body.code: eq not_authenticated
+}

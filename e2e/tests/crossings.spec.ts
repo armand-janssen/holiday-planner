@@ -181,6 +181,66 @@ test("a crossing has its own page, opened from the Stays tab: both harbours with
   await expect(page).toHaveURL(`${tripUrl}?tab=stays`);
 });
 
+test("an editor changes everything of a crossing: the form holds it as it is, a refusal and Cancel change nothing, and after saving its own page opens again", async ({ page }) => {
+  await addThroughApi(page, "stays", { type: "camping", place: { name: "De Berk", lat: 58, lon: 12 }, arrivalDate: "2026-07-05", departureDate: "2026-07-09" });
+  // Found by searching: its OpenStreetMap object and its text for Google Maps are saved with it.
+  const found = { ...nightBoat.from, osm: { type: "W", id: 1000000001 }, mapsQuery: "Kiel, Hafenstrasse 1" };
+  await addThroughApi(page, "crossings", { ...nightBoat, from: found });
+  const saved = async () => (await (await page.request.get(`/api${tripUrl}/crossings`)).json())[0];
+  const before = await saved();
+  await page.goto(`${tripUrl}/crossings/${before.id}`);
+  await button(page, t.edit).click();
+  const form = main(page).locator("form");
+  await expect(field(page, en.places.coordinates)).toHaveValue("54.32330, 10.13940");
+  await expect(field(page, en.places.name)).toHaveValue("Kiel");
+  await expect(field(page, en.places.address)).toHaveValue(nightBoat.from.address);
+  // The picker's map is the only map.
+  await expect(map(page)).toHaveCount(1);
+  await expectNoSidewaysScroll(page);
+  await form.getByRole("button", { name: t.next, exact: true }).click();
+  await expect(field(page, en.places.name)).toHaveValue("Göteborg");
+  for (const [label, value] of [[t.departureDate, "2026-07-04"], [t.departureTime, "18:45"], [t.arrivalDate, "2026-07-05"], [t.arrivalTime, "09:15"]] as const) await expect(field(page, label)).toHaveValue(value);
+  await expectNoSidewaysScroll(page);
+
+  // Into a night of the stay: refused in the form, and after Cancel the page is as it was.
+  await field(page, t.arrivalDate).fill("2026-07-06");
+  await button(page, en.places.save).click();
+  await expect(main(page).getByRole("alert")).toHaveText(en.errors.crossing_overlaps);
+  await button(page, en.places.cancel).click();
+  await expect(form).toHaveCount(0);
+  await expect(main(page).getByText("Jul 4, 2026 18:45 – Jul 5, 2026 09:15", { exact: true })).toBeVisible();
+  expect(await saved()).toEqual(before);
+
+  // Another arrival harbour without an address, other dates and no arrival time; the departure harbour is left alone.
+  await button(page, t.edit).click();
+  await button(page, t.next).click();
+  await fillHarbour(page, { name: "Oslo", lat: 59.9, lon: 10.7 });
+  await field(page, t.departureDate).fill("2026-07-09");
+  await expect(field(page, t.arrivalDate)).toHaveValue("2026-07-10");
+  await field(page, t.departureTime).fill("20:30");
+  await field(page, t.arrivalTime).fill("");
+  await button(page, en.places.save).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Kiel → Oslo");
+  await expect(page).toHaveURL(`${tripUrl}/crossings/${before.id}`);
+  await expect(main(page).getByText("Jul 9, 2026 20:30 – Jul 10, 2026", { exact: true })).toBeVisible();
+  await expect(button(page, t.edit)).toBeVisible();
+  await expect(main(page).getByRole("region", { name: t.to, exact: true }).getByRole("button", { name: en.places.copyAddress })).toHaveCount(0);
+  expect(await saved()).toEqual({
+    ...before, to: { name: "Oslo", lat: 59.9, lon: 10.7, osm: null, address: null, mapsQuery: null },
+    departureDate: "2026-07-09", arrivalDate: "2026-07-10", departureTime: "20:30", arrivalTime: null,
+  });
+
+  // The departure harbour: its name emptied becomes its coordinates, its address emptied is none.
+  await button(page, t.edit).click();
+  await field(page, en.places.name).fill("");
+  await field(page, en.places.address).fill("");
+  await button(page, t.next).click();
+  await button(page, en.places.save).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("54.32330, 10.13940 → Oslo");
+  expect((await saved()).from).toEqual({ ...before.from, name: "54.32330, 10.13940", address: null });
+  await expectNoSidewaysScroll(page);
+});
+
 test("removing a crossing asks first, naming it; then the Stays tab opens without it and its page is gone", async ({ page }) => {
   await addThroughApi(page, "crossings", nightBoat);
   await page.goto(`${tripUrl}?tab=stays`);
@@ -235,7 +295,7 @@ test("a reader sees the crossings and their page, with nothing to add, change or
   await link(page, boatName).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(boatName);
   await expect(map(page).getByRole("button", { name: kiel.name, exact: true })).toBeVisible();
-  await expect(button(page, t.remove)).toHaveCount(0);
+  for (const name of [t.edit, t.remove]) await expect(button(page, name)).toHaveCount(0);
   await expect(main(page).locator(".leaflet-marker-draggable")).toHaveCount(0);
   await page.goto(`${tripUrl}/crossings/new`);
   await expect(main(page).getByRole("alert")).toHaveText(en.errors.forbidden);

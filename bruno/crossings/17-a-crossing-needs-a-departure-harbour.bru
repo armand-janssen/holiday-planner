@@ -1,0 +1,21 @@
+meta {
+  name: A crossing needs a departure harbour
+  type: http
+  seq: 17
+}
+
+post {
+  url: {{apiUrl}}/trips/{{crossingsTripId}}/crossings
+  body: json
+  auth: none
+}
+
+body:json {
+  {"to": {"name": "Göteborg", "lat": 57.7089, "lon": 11.9746}, "departureDate": "2026-07-04", "arrivalDate": "2026-07-05", "departureTime": "18:45", "arrivalTime": "09:15"}
+}
+
+assert {
+  res.status: eq 400
+  res.body.code: eq invalid_coordinates
+  res.body.field: eq from
+}

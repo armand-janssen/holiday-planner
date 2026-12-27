@@ -1,4 +1,4 @@
-import { addDays } from "./dates.ts";
+import { addDays, type TripDates } from "./dates.ts";
 import { stayDatesProblem, stayHasNight, type StayDates } from "./stays.ts";
 
 // The timeline of a trip (FR-83). Dates are calendar dates (`2026-07-04`) and sort as text.
@@ -23,7 +23,7 @@ export type TimelineItem<S extends StayDates> =
  * with the leg to it before it, the leg back and home again; without one, only the legs between the
  * stays. A gap comes before the leg after it. Without stays there is no timeline.
  */
-export function tripTimeline<S extends StayDates>(trip: { startDate: string; endDate: string }, stays: S[], hasHome: boolean): TimelineItem<S>[] {
+export function tripTimeline<S extends StayDates>(trip: TripDates, stays: S[], hasHome: boolean): TimelineItem<S>[] {
   if (stays.length === 0) return [];
   const ordered = [...stays].sort((one, other) => (one.arrivalDate < other.arrivalDate ? -1 : 1));
   const steps: TimelineItem<S>[] = hasHome ? [{ kind: "home" }] : [];
@@ -48,7 +48,7 @@ export function tripTimeline<S extends StayDates>(trip: { startDate: string; end
  * The dates of a gap that a new stay's address carries (`?arrival=...&departure=...`): taken only
  * when both are dates inside `trip` with a night between them, else null and the address is ignored.
  */
-export function gapDates(arrival: unknown, departure: unknown, trip: { startDate: string; endDate: string }): StayDates | null {
+export function gapDates(arrival: unknown, departure: unknown, trip: TripDates): StayDates | null {
   // A date the calendar has is the same date 0 days later.
   const isDate = (value: unknown): value is string => typeof value === "string" && addDays(value, 0) === value;
   if (!isDate(arrival) || !isDate(departure)) return null;

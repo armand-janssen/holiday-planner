@@ -1,3 +1,4 @@
+import type { TripDates } from "./dates.ts";
 import type { MappedPlace } from "./place-details.ts";
 import { conflicts, crossingStep, insideTrip, stayStep } from "./steps.ts";
 import type { StayDates } from "./stays.ts";
@@ -16,8 +17,6 @@ export type Crossing = CrossingDates & {
   departureTime: string | null;
   arrivalTime: string | null;
 };
-
-type TripDates = { startDate: string; endDate: string };
 
 /**
  * Why a crossing cannot have these dates in `trip`, next to its stays and its other crossings: it

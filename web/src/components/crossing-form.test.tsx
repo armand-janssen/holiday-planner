@@ -1,4 +1,5 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import type { Crossing } from "@holiday-planner/shared";
 import { afterEach, expect, test, vi } from "vitest";
 import en from "../../../locales/en.json";
 import nl from "../../../locales/nl.json";
@@ -245,4 +246,92 @@ test("the date fields offer the trip's days, the arrival none before the departu
   fill("Arrival date", "2026-07-10");
   fill("Departure date", "2026-07-09");
   expect(field("Arrival date").value).toBe("2026-07-10");
+});
+
+// Saved with more decimals than the coordinates field shows.
+const boat: Crossing = {
+  id: "3",
+  from: { name: "Kiel", lat: 54.3233123, lon: 10.1394456, osm: { type: "W", id: 12 }, address: "Kai 1, Kiel", mapsQuery: "Kiel, Kai 1" },
+  to: { name: "Göteborg", lat: 57.7089, lon: 11.9746, osm: { type: "N", id: 5 }, address: "Kade 2", mapsQuery: "Göteborg, Kade 2" },
+  departureDate: "2026-07-05", arrivalDate: "2026-07-07", departureTime: "18:45", arrivalTime: null,
+};
+// What the form sends of it: everything but the id.
+const asSaved = { ...boat, id: undefined };
+const sent = (fetchMock: ReturnType<typeof open>) => JSON.parse(String(fetchMock.mock.calls.at(-1)![1]?.body));
+
+test("a crossing that is changed starts with everything filled in, is saved as it was when nothing changes, and then opens its own page", async () => {
+  const fetchMock = open({ crossing: boat });
+  expect([field("Coordinates").value, field("Name").value, field("Address").value]).toEqual(["54.32331, 10.13945", "Kiel", "Kai 1, Kiel"]);
+  click("Next");
+  expect([field("Coordinates").value, field("Name").value, field("Address").value]).toEqual(["57.70890, 11.97460", "Göteborg", "Kade 2"]);
+  expect(["Departure date", "Departure time", "Arrival date", "Arrival time"].map((label) => field(label).value)).toEqual(["2026-07-05", "18:45", "2026-07-07", ""]);
+  click("Save");
+  await waitFor(() => expect(loadPage).toHaveBeenCalledExactlyOnceWith("/trips/7/crossings/3"));
+  expect(fetchMock).toHaveBeenCalledTimes(1);
+  expect([fetchMock.mock.calls[0]![0], fetchMock.mock.calls[0]![1]?.method]).toEqual(["/api/trips/7/crossings/3", "PUT"]);
+  expect(sent(fetchMock)).toEqual({ ...asSaved, arrivalTime: "" });
+});
+
+test("every field of a crossing can be changed: a time and an address emptied, an emptied name the coordinates, a moved harbour without what it was found as", async () => {
+  const fetchMock = open({ crossing: boat });
+  fill("Name", "");
+  fill("Address", "");
+  click("Next");
+  place("59.9, 10.7", "Oslo");
+  fill("Departure date", "2026-07-08");
+  fill("Departure time", "");
+  fill("Arrival date", "2026-07-10");
+  fill("Arrival time", "09:15");
+  click("Save");
+  await waitFor(() => expect(loadPage).toHaveBeenCalledOnce());
+  expect(sent(fetchMock)).toEqual({
+    from: { ...boat.from, name: "54.32331, 10.13945", address: null },
+    to: { name: "Oslo", lat: 59.9, lon: 10.7, address: null },
+    departureDate: "2026-07-08", arrivalDate: "2026-07-10", departureTime: "", arrivalTime: "09:15",
+  });
+});
+
+test("going back and forth in a change keeps what was changed, and a harbour that is put back on its spot is the saved one again", async () => {
+  const fetchMock = open({ crossing: boat });
+  fill("Coordinates", "59.9, 10.7");
+  click("Next");
+  fill("Name", "Göteborg terminal");
+  click("Back");
+  expect(field("Coordinates").value).toBe("59.9, 10.7");
+  fill("Coordinates", "54.32331, 10.13945");
+  click("Next");
+  expect(field("Name").value).toBe("Göteborg terminal");
+  click("Save");
+  await waitFor(() => expect(loadPage).toHaveBeenCalledOnce());
+  expect(sent(fetchMock)).toEqual({ ...asSaved, to: { ...boat.to, name: "Göteborg terminal" }, arrivalTime: "" });
+});
+
+test("cancelling a change in either step saves nothing and goes back to whoever opened the form", () => {
+  const onCancel = vi.fn();
+  const fetchMock = open({ crossing: boat, onCancel });
+  click("Cancel");
+  click("Next");
+  click("Cancel");
+  expect(onCancel).toHaveBeenCalledTimes(2);
+  expect(loadPage).not.toHaveBeenCalled();
+  expect(fetchMock).not.toHaveBeenCalled();
+});
+
+test("a refused change shows its message at its step and stays in the form", async () => {
+  for (const [refusal, message, heading] of [
+    [{ code: "crossing_overlaps" }, en.errors.crossing_overlaps, "Arrival harbour"],
+    [{ code: "not_found" }, en.errors.not_found, "Arrival harbour"],
+    [{ code: "validation_failed", field: "from.name", reason: "invalid_characters" }, en.places.invalidName, "Departure harbour"],
+  ] as const) {
+    open({ crossing: boat, answer: async () => Response.json(refusal, { status: 400 }) });
+    click("Next");
+    fill("Departure date", "2026-07-06");
+    click("Save");
+    expect((await screen.findByRole("alert")).textContent).toBe(message);
+    expect(step()).toBe(heading);
+    expect(loadPage).not.toHaveBeenCalled();
+    if (heading === "Departure harbour") click("Next");
+    expect(field("Departure date").value).toBe("2026-07-06");
+    cleanup();
+  }
 });

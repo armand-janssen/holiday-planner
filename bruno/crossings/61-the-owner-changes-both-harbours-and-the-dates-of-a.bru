@@ -1,0 +1,25 @@
+meta {
+  name: The owner changes both harbours and the dates of a crossing and empties its times
+  type: http
+  seq: 61
+}
+
+put {
+  url: {{apiUrl}}/trips/{{crossingsTripId}}/crossings/{{crossingId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {"from": {"name": "Oslo", "lat": 59.9, "lon": 10.7, "address": "Kade 2, Oslo"}, "to": {"name": "Kiel", "lat": 54.3233, "lon": 10.1394, "osm": {"type": "W", "id": 1000000001}, "address": "Kai 1, Kiel", "mapsQuery": "Kiel, Kai 1"}, "departureDate": "2026-07-10", "arrivalDate": "2026-07-11", "departureTime": "", "arrivalTime": null}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("the answer is the crossing as it was sent, with its id", function () {
+    expect(res.getBody()).to.eql({ id: bru.getVar("crossingId"), ...{"from": {"osm": null, "address": "Kade 2, Oslo", "mapsQuery": null, "name": "Oslo", "lat": 59.9, "lon": 10.7}, "to": {"name": "Kiel", "lat": 54.3233, "lon": 10.1394, "osm": {"type": "W", "id": 1000000001}, "address": "Kai 1, Kiel", "mapsQuery": "Kiel, Kai 1"}, "departureDate": "2026-07-10", "arrivalDate": "2026-07-11", "departureTime": null, "arrivalTime": null} });
+  });
+}

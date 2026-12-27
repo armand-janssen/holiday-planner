@@ -1,0 +1,26 @@
+meta {
+  name: Someone else's trip does not exist, also for a wrong change
+  type: http
+  seq: 103
+}
+
+put {
+  url: {{apiUrl}}/trips/{{crossingsTripId}}/crossings/{{crossingId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {"from": 1}
+}
+
+assert {
+  res.status: eq 404
+  res.body.code: eq not_found
+}
+
+tests {
+  test("the answer says nothing about the trip", function () {
+    expect(res.getBody()).to.eql({ code: "not_found" });
+  });
+}
