@@ -148,7 +148,7 @@ test("cancelling a new crossing in either step saves nothing and opens the Stays
 test("a reader sees the crossings, with nothing to add one", async ({ page, request }, testInfo) => {
   await addThroughApi(page, "crossings", { from: kiel, to: goteborg, departureDate: "2026-07-04", arrivalDate: "2026-07-05" });
   const invite = await page.request.post(`/api${tripUrl}/invites`, { data: { permission: "reader" } });
-  const reader = await createUser(request, testInfo, "crossings-reader");
+  const reader = await createUser(request, testInfo, "reader");
   await page.context().clearCookies();
   await logIn(page, reader.username, reader.password);
   await expect(page).toHaveURL("/");
