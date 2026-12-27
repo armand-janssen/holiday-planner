@@ -31,6 +31,9 @@ test("the crossings are a card of their own: each with its harbours, dates, know
     "Puttgarden → RødbyJul 9, 2026 – Jul 9, 2026 10:05",
     "Göteborg → KielJul 15, 2026 – Jul 17, 20262 nights on board",
   ]);
+  // Each opens its own page.
+  expect(rows("Crossings").map((row) => within(row).getByRole("link").getAttribute("href"))).toEqual(["/trips/7/crossings/1", "/trips/7/crossings/2", "/trips/7/crossings/5"]);
+  expect(screen.getByRole("link", { name: "Kiel → Göteborg" })).toBeTruthy();
   for (const row of rows("Crossings")) expect(row.firstElementChild!.querySelector("svg")).toBeTruthy();
   const card = screen.getByRole("region", { name: "Crossings" });
   expect(within(card).getByRole("link", { name: "Add crossing" }).getAttribute("href")).toBe("/trips/7/crossings/new");
@@ -42,10 +45,10 @@ test("a crossing in Dutch", () => {
   expect(screen.getByRole("link", { name: "Overtocht toevoegen" })).toBeTruthy();
 });
 
-test("a reader sees the crossings with nothing to add, and no card when there are none; an editor gets the empty state", () => {
+test("a reader sees the crossings, each a link to its page, with nothing to add, and no card when there are none; an editor gets the empty state", () => {
   show([boat("1", "Kiel", "Göteborg")], true);
   expect(rows("Crossings")).toHaveLength(1);
-  expect(screen.queryByRole("link")).toBeNull();
+  expect(screen.getAllByRole("link").map((link) => link.textContent)).toEqual(["Kiel → Göteborg"]);
   cleanup();
   show([], true);
   expect(screen.queryByText("Crossings")).toBeNull();
