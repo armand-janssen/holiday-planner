@@ -101,7 +101,7 @@ function page() {
     <Provider>
       <TripSelection>
         <TripPageStrip trip={summer} stays={stays} locale="en" messages={en} />
-        <TripLegs trip={summer} stays={stays} pois={[]} tileUrl="http://tiles.test/{z}/{x}/{y}.png" messages={en} locale="en" />
+        <TripLegs trip={summer} stays={stays} crossings={[]} pois={[]} tileUrl="http://tiles.test/{z}/{x}/{y}.png" messages={en} locale="en" />
       </TripSelection>
     </Provider>,
   );

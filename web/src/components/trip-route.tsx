@@ -11,7 +11,7 @@ import { Chip, EmptyState, FormRow, SectionCard } from "./layout.tsx";
 import { SelectField } from "./select-field.tsx";
 
 /**
- * The route between two of `places` (the trip's home, stays and POIs) for a mode: by car, by
+ * The route between two of `places` (the trip's home, stays, harbours and POIs) for a mode: by car, by
  * bike or on foot. The user chooses and asks; the answer is the route's distance and travel time
  * here, and its line through `onRoute`, which gets null when there is no route to show any more:
  * after another choice, a refusal or a failure. The API's refusal (no route, routes unavailable)

@@ -50,7 +50,7 @@ points of interest (museum, other city, village, winery etc.), and by assigning 
   date's calendar opens in that month; a later end date is left alone. The end date field
   does not offer dates before the start date.
 - FR-02: Each trip has an optional home location, set per trip. Without a home location
-  the trip starts at the first stay (e.g. when travelling there by train) and no
+  the trip starts at the first stay or crossing (e.g. when travelling there by train) and no
   home legs are calculated. Setting home is offered on the trip page itself; changing and
   removing it in edit mode only (FR-80).
 - FR-03: A trip contains stays, ordered by arrival date, and crossings (FR-08). A new trip starts
@@ -63,8 +63,9 @@ points of interest (museum, other city, village, winery etc.), and by assigning 
   The arrival and departure fields only offer dates within the trip: a stay needs a night,
   so the arrival up to the day before the trip's end, and the departure only dates after
   the arrival. A new stay starts with its arrival on the departure date of the trip's last
-  stay, else on the trip's start date; it starts without an arrival when that leaves no
-  night before the trip's end. Choosing an arrival sets an empty or earlier departure to
+  stay, else on the trip's start date; when a crossing (FR-08) departs on that day, on the day it
+  arrives, and so on along each crossing that departs on the day the one before arrives. It starts
+  without an arrival when that leaves no night before the trip's end. Choosing an arrival sets an empty or earlier departure to
   the day after, but never beyond the trip's end; a later departure is left alone. A date
   typed outside these limits is still sent, and the API's check above gives the message.
   Stays and crossings (FR-08) follow one rule: two steps conflict when each starts before the other
@@ -89,12 +90,13 @@ points of interest (museum, other city, village, winery etc.), and by assigning 
   shows in the second. The date fields offer the trip's days, the arrival none before the departure;
   choosing a departure sets an empty or earlier arrival to the day after, or the same day when
   that is beyond the trip's end. A new crossing departs on the day the journey's last stay or
-  crossing ends, else on the trip's start date, and its arrival follows in the same way.
+  crossing ends, else on the trip's start date; opened from a gap of the timeline (FR-83), on the
+  gap's first day. Its arrival follows in the same way.
   A crossing has a page of its own (FR-80), where whoever may edit the trip can change everything of
   it and remove it. Changing it opens the same form with everything filled in; only what the user
   changed changes, so a harbour left alone keeps its location, address, OpenStreetMap reference and Google
   Maps text. The date rule applies as for a new one, and a crossing does not conflict with itself.
-- FR-06: Each trip has a travel mode for the legs between home and stays: car, caravan or camper.
+- FR-06: Each trip has a travel mode for the legs between home, stays and crossings: car, caravan or camper.
   Caravan and camper use the car route; the travel time is multiplied by a fixed factor
   (configurable, defaults: caravan 1.3, camper 1.15). The distance is unchanged.
 
@@ -112,7 +114,8 @@ points of interest (museum, other city, village, winery etc.), and by assigning 
 - FR-15: A stay or POI whose place is chosen from the search keeps the reference to the
   OpenStreetMap object it was found as (node, way or relation, and its id). A place made by a
   map click, by pasted coordinates or by dragging its marker has none; moving a place that way
-  removes the reference. Places saved without one keep working. With the reference, and only with
+  removes the reference. Places saved without one keep working. A stay, POI or home saved without
+  moving its place keeps its exact location. With the reference, and only with
   it, the place also keeps the text Google Maps looks it up by (FR-35), when the search knew its city.
 - FR-16: The page of a stay and of a POI with such a reference shows a place card with what
   OpenStreetMap and Wikidata know about it: a short description (in the user's language when
@@ -156,8 +159,14 @@ points of interest (museum, other city, village, winery etc.), and by assigning 
 
 ### 4.3 Routing and travel times
 - FR-20: If the trip has a home location, the app calculates the routes
-  home → first stay and last stay → home.
-- FR-21: The app calculates the route between consecutive stays.
+  home → first stay or crossing (FR-08) and last stay or crossing → home.
+- FR-21: The app calculates the route between consecutive stays and crossings, in the order of the
+  journey: stays and crossings together by start date, then end date, so a crossing within one day
+  comes after the stay that ends that day and before the one that starts; crossings within the same
+  days in the order of FR-08. A route goes to a crossing's departure harbour and on from its arrival
+  harbour. The crossing itself is no leg: the routing service is never asked for it, and it is in
+  no distance or travel time. Without a home the journey runs from its first to its last step; a
+  trip with crossings and no stays has legs too.
 - FR-22: For each stay, the app shows distance (km) and travel time to its assigned POIs
   for car, bike and walking.
   A POI more than 10 km from the stay by car gets no walking result, and one more than
@@ -169,7 +178,7 @@ points of interest (museum, other city, village, winery etc.), and by assigning 
 - FR-23: For unassigned POIs, the app shows the straight-line distance from each stay in
   the trip (no routing call), and one line above their list says that these distances are in a straight line. Real travel times are calculated only on request (FR-24).
 - FR-24: The user can calculate a route between any two places (e.g. parking → museum)
-  for a chosen mode (car, bike, foot).
+  for a chosen mode (car, bike, foot): home, the stays, the harbours of the crossings (FR-08) and the POIs.
 - FR-25: Distances are shown in km (1 decimal), durations in hours and minutes.
 - FR-26: Show a reachability area around a stay
   (e.g. "within 20 min by bike") using isochrones.
@@ -202,7 +211,8 @@ points of interest (museum, other city, village, winery etc.), and by assigning 
   to a screen reader; without an address there is neither. Home has no address.
 
 ### 4.5 Overview
-- FR-40: A trip overview lists all legs with distance and duration and the total trip distance.
+- FR-40: A trip overview lists all legs with distance and duration and the total trip distance: the
+  drives only, a crossing is not in the list or the total.
 - FR-41: A stay overview lists its POIs, sortable by distance or travel time.
 - FR-42: The trip's POIs tab lists every POI of the trip, grouped per stay. Each stay that has POIs
   is a group, in date order, with its name as the link to its page and its dates; the POIs without
@@ -366,7 +376,7 @@ points of interest (museum, other city, village, winery etc.), and by assigning 
   POI and the trip link on a POI's page open the POIs tab; a new POI with a stay opens that
   stay's page. A changed stay, crossing or POI opens its own page again. A new stay opened from a gap of
   the timeline (its address has `arrival` and `departure`, FR-83) opens the Timeline tab after
-  saving and after Cancel.
+  saving and after Cancel, and so does a new crossing opened from one.
 - FR-81: The screens are compact: the sizes of headings, the gaps between parts, the size
   of buttons and the style of list rows are set once in shared components, not per screen.
   Lists (trips, stays, POIs, legs, members, invitation links, a stay's day plan, the admin's
@@ -416,27 +426,32 @@ points of interest (museum, other city, village, winery etc.), and by assigning 
   No upload from the device, no full-page background photo; a page background made in CSS (FR-74)
   is allowed.
 - FR-83: The trip page's first tab is the trip's timeline: the journey from home, through each
-  stay in order of date, back home, from top to bottom, as an ordered list in reading order.
+  stay and crossing in the order of the journey (FR-21), back home, from top to bottom, as an ordered list in reading order.
   Home is the first step; then for each leg a connector with the travel mode's icon and the leg's
-  distance and travel time as chips (FR-25), then the stay it leads to as a card: the icon of its
+  distance and travel time as chips (FR-25), then the stay or crossing it leads to as a card. A stay's card: the icon of its
   type, its name as the link to its page, its type, dates and number of nights as chips, its
   picture when one is stored (its place's own of FR-18, else its example photo of FR-19), and its
   POIs grouped per day of the stay in their order (FR-50 to FR-52), then those without a day
-  under "no day"; POIs without a stay are not on the timeline. Home again is the last step, with
+  under "no day"; POIs without a stay are not on the timeline. A crossing's card: a ship as its icon,
+  its harbours ("Kiel → Göteborg") as the link to its page, and as chips its dates with the times when
+  known and its nights on board. Home again is the last step, with
   the trip's total distance as the summary line. A "show on map" action per stay selects it on
   the map (zoomed in, its popup open) and on a phone scrolls the map into view. It is beside the stay's name,
   except on a phone in a theme whose row actions show their icon and text (FR-74): there it is under
   the name, so a long name has the card's whole width. A gap is the
-  nights between one stay's departure date and the next one's arrival date, and also between the
-  trip's start and the first arrival and between the last departure and the trip's end; arriving
-  on a departure day is no gap. A gap shows its number of days ("2 days not planned") and its
+  nights between the date one stay or crossing ends and the date the next one starts, and also between
+  the trip's start and the first one and between the last one and the trip's end; starting on the day
+  the one before ends is no gap, and neither is a night on board. A crossing within one day splits the
+  gap it falls in, each part with its own dates. A gap shows its number of days ("2 days not planned") and its
   dates, and for someone who may edit "add a stay here", which opens
-  `/trips/:id/stays/new?arrival=...&departure=...` with the gap's dates filled in; the form
-  ignores values that are not dates inside the trip with a night between them. A trip without
-  stays shows the empty state with "add the first stay" for someone who may edit; a trip without
-  a home has no home steps, only the legs between the stays. The timeline and the Route tab share
+  `/trips/:id/stays/new?arrival=...&departure=...` with the gap's dates filled in, and "add a crossing
+  here", which opens `/trips/:id/crossings/new` with the same two dates: the crossing departs on the gap's
+  first day and arrives the day after. Both forms
+  ignore values that are not dates inside the trip with a night between them. A trip without
+  stays and crossings shows the empty state with "add the first stay" for someone who may edit; a trip without
+  a home has no home steps, only the legs between the stays and crossings. The timeline and the Route tab share
   the one request for the legs: until they are there the connectors keep their place, when they
-  are refused the stays still show, the connectors carry no numbers and the message shows once,
+  are refused the stays and crossings still show, the connectors carry no numbers and the message shows once,
   and a leg without a route says so as in the legs list. Opening the timeline asks no outside
   service anything; only the stored pictures shown are fetched from the app. A reader sees the
   timeline without any edit action.
@@ -690,7 +705,8 @@ Fallback (future): self-host OpenRouteService or Valhalla in Docker for unlimite
 - GET/POST/PUT /users            (admin only: list, create, reset password, deactivate)
 - GET/POST/PUT/DELETE /trips
 - GET /trips?all=true            (admin only: every trip, each with its owner's name)
-- GET /trips/:id/legs            (legs with the caravan/camper factor applied)
+- GET /trips/:id/legs            (legs with the caravan/camper factor applied, over the crossings:
+  to a departure harbour and on from an arrival harbour)
 - GET/POST/PUT/DELETE /trips/:id/stays   (GET gives each stay `picture`: "place" when its
   place's own picture is stored, else "example" when it has an example photo, else null; read
   from what is stored, nothing is fetched for it)

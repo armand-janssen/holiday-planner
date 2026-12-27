@@ -1,7 +1,7 @@
 "use client";
 
 import { Flex, Link, Stack, Text, VisuallyHidden } from "@chakra-ui/react";
-import { legEnds, poisOfDay, stayDays, tripTimeline, type ListedStay, type Poi, type Trip, type TripLegs as Legs } from "@holiday-planner/shared";
+import { journey, legEnds, poisOfDay, stayDays, tripTimeline, type Crossing, type ListedStay, type Poi, type Trip, type TripLegs as Legs } from "@holiday-planner/shared";
 import NextLink from "next/link";
 import { useEffect } from "react";
 import { formatDate } from "../format.ts";
@@ -9,6 +9,7 @@ import { actionIcons, homeIcon, poiCategoryIcons, rowIcons, sectionIcons, stayTy
 import type { Locale, Messages } from "../messages.ts";
 import { ActionButton } from "./action-button.tsx";
 import { Button } from "./button.tsx";
+import { CrossingFacts } from "./crossing-facts.tsx";
 import { HeaderImage } from "./header-image.tsx";
 import { Card, cardStrip, Chip, CompactList, Connector, EmptyState, ListRow, RowFacts, SectionCard, SectionHeading, SubHeading, Timeline, TimelineStep } from "./layout.tsx";
 import { LegFacts, legName, LegsTotal } from "./leg-facts.tsx";
@@ -18,6 +19,8 @@ type Props = {
   trip: Trip;
   /** The trip's stays, with the picture stored for each. */
   stays: ListedStay[];
+  /** The trip's crossings, in the order the API gives them. */
+  crossings: Crossing[];
   pois: Poi[];
   /** The trip's legs as `TripLegs` fetched them; null until they are there, or when they were refused. */
   legs: Legs | null;
@@ -25,7 +28,7 @@ type Props = {
   error: string | null;
   readOnly: boolean;
   locale: Locale;
-  messages: Pick<Messages, "timeline" | "legs" | "stays" | "days">;
+  messages: Pick<Messages, "timeline" | "legs" | "stays" | "days" | "crossings">;
   /** Chooses the stay with this id on the map. */
   onShowOnMap: (stayId: string) => void;
   /** A stay to scroll to, counted, so choosing it again scrolls to it again (the strip, FR-83). */
@@ -33,14 +36,15 @@ type Props = {
 };
 
 /**
- * The Timeline tab of a trip (FR-83): the journey from home through each stay in date order back
- * home (`tripTimeline`). Each leg is a connector with the travel mode's icon and its numbers
+ * The Timeline tab of a trip (FR-83): the journey from home through each stay and crossing in date
+ * order back home (`tripTimeline`). Each leg is a connector with the travel mode's icon and its numbers
  * (`LegFacts`); each stay a card with its name as the link to its page, its type, dates and nights,
- * its stored picture and its POIs per day; each gap the nights no stay has, with, unless
- * `readOnly`, the way to add a stay for them. Home again last, with the total of the legs.
- * Without stays, the empty state.
+ * its stored picture and its POIs per day; each crossing a card with its harbours as the link to
+ * its page and its facts (`CrossingFacts`); each gap the nights neither has, with, unless
+ * `readOnly`, the ways to add a stay and a crossing there. Home again last, with the total of the legs.
+ * Without stays and crossings, the empty state.
  */
-export function TripTimeline({ trip, stays, pois, legs, error, readOnly, locale, messages, onShowOnMap, scrollTo }: Props) {
+export function TripTimeline({ trip, stays, crossings, pois, legs, error, readOnly, locale, messages, onShowOnMap, scrollTo }: Props) {
   const t = messages.timeline;
   // With its text the action is wide: on a phone it goes under the name, so a long name has the card's whole width.
   const actionBelow = useActionLabels() === "icon-text";
@@ -62,7 +66,7 @@ export function TripTimeline({ trip, stays, pois, legs, error, readOnly, locale,
   // In words of its own: the Route tab's total is on the page too, hidden.
   const total = <LegsTotal legs={legs} error={error} locale={locale} messages={{ ...messages.legs, total: t.total, totalAtLeast: t.totalAtLeast }} />;
 
-  if (stays.length === 0)
+  if (stays.length === 0 && crossings.length === 0)
     return (
       // In its own tab, which names it.
       <SectionCard alignItems="start">
@@ -79,7 +83,7 @@ export function TripTimeline({ trip, stays, pois, legs, error, readOnly, locale,
     );
 
   // Until the legs are there, a leg by its ends alone, so nothing moves when the numbers come.
-  const ends = legEnds(trip.home, stays.map((stay) => stay.place));
+  const ends = legEnds(trip.home, journey(stays, crossings));
   const stayCard = (stay: ListedStay, nights: number) => {
     const own = pois.filter((poi) => poi.stayId === stay.id);
     const days = stayDays(stay)
@@ -132,7 +136,7 @@ export function TripTimeline({ trip, stays, pois, legs, error, readOnly, locale,
     );
   };
 
-  const items = tripTimeline(trip, stays, !!trip.home);
+  const items = tripTimeline(trip, stays, !!trip.home, crossings);
   return (
     // In its own tab, which names it.
     <SectionCard>
@@ -163,15 +167,33 @@ export function TripTimeline({ trip, stays, pois, legs, error, readOnly, locale,
                 <RowFacts align="center" columnGap="2" rowGap="1">
                   <Text color="fg.muted">{count(t.gapDay, t.gapDays, step.nights)}</Text>
                   <Chip>{dates(step.arrivalDate, step.departureDate)}</Chip>
-                  {!readOnly && (
-                    <Button asChild variant="outline">
-                      <NextLink href={`/trips/${trip.id}/stays/new?arrival=${step.arrivalDate}&departure=${step.departureDate}`}>
-                        <actionIcons.add />
-                        {t.addHere}
-                      </NextLink>
-                    </Button>
-                  )}
+                  {!readOnly &&
+                    ([["stays", t.addHere], ["crossings", t.addCrossingHere]] as const).map(([what, text]) => (
+                      <Button key={what} asChild variant="outline">
+                        <NextLink href={`/trips/${trip.id}/${what}/new?arrival=${step.arrivalDate}&departure=${step.departureDate}`}>
+                          <actionIcons.add />
+                          {text}
+                        </NextLink>
+                      </Button>
+                    ))}
                 </RowFacts>
+              </TimelineStep>
+            );
+          if (step.kind === "crossing")
+            return (
+              <TimelineStep key={index} icon={rowIcons.crossing}>
+                <Card gap="2">
+                  <SectionHeading inCard overflowWrap="anywhere">
+                    <Link asChild>
+                      <NextLink href={`/trips/${trip.id}/crossings/${step.crossing.id}`}>{legName(step.crossing, messages.legs)}</NextLink>
+                    </Link>
+                  </SectionHeading>
+                  <RowFacts columnGap="2" rowGap="1">
+                    {/* What the icon says: without it a screen reader hears one more drive. */}
+                    <VisuallyHidden>{messages.crossings.crossing}</VisuallyHidden>
+                    <CrossingFacts crossing={step.crossing} locale={locale} messages={messages.crossings} />
+                  </RowFacts>
+                </Card>
               </TimelineStep>
             );
           return (

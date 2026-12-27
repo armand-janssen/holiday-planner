@@ -137,6 +137,7 @@
     "gapDay": "1 day not planned",
     "gapDays": "{count} days not planned",
     "addHere": "Add a stay here",
+    "addCrossingHere": "Add a crossing here",
     "showOnMap": "Show on map",
     "empty": "No stays yet: the timeline starts at the first stay.",
     "total": "The whole journey: {distance}",
@@ -239,6 +240,7 @@
   },
   "crossings": {
     "title": "Crossings",
+    "crossing": "Crossing",
     "empty": "No crossings yet.",
     "add": "Add crossing",
     "newCrossing": "New crossing",

@@ -1,6 +1,6 @@
 import { expect, type Page } from "@playwright/test";
 import en from "../../locales/en.json" with { type: "json" };
-import { createTrip, createUser, expectNoSidewaysScroll, logIn, test } from "../helpers.ts";
+import { createTrip, createUser, expectNoSidewaysScroll, logIn, openTab, test } from "../helpers.ts";
 
 test.use({ locale: "en-GB" });
 
@@ -150,9 +150,87 @@ test("a reader sees the whole timeline without anything to add", async ({ page, 
   await page.goto(tripUrl);
   await expect(steps(page)).toHaveCount(10);
   await expect(steps(page).nth(4)).toHaveText(/^2 days not plannedJul 8, 2026 – Jul 10, 2026$/);
-  await expect(main(page).getByRole("link", { name: t.addHere })).toHaveCount(0);
+  for (const name of [t.addHere, t.addCrossingHere]) await expect(main(page).getByRole("link", { name })).toHaveCount(0);
   // Showing a stay on the map changes nothing: a reader has it too.
   await expect(timeline(page).getByRole("button", { name: new RegExp(`^${t.showOnMap}: `) })).toHaveCount(2);
+  await expectNoSidewaysScroll(page);
+});
+
+test("a boat within one day between two stays: its two drives, its card and the split gap; removed, the gap is whole again with one drive", async ({ page, request }, testInfo) => {
+  const user = await createUser(request, testInfo, "ferry");
+  await logIn(page, user.username, user.password);
+  await expect(page).toHaveURL("/");
+  const tripUrl = await createTrip(page, "Eilanden");
+  // Each 100 km from the next, the crossing 200 km: the fake's routes are 100 km for a degree, at 90 km/h.
+  const at = (name: string, lat: number) => ({ name, lat, lon: 5 });
+  const addTo = async (what: string, data: object) => {
+    const added = await page.request.post(`/api${tripUrl}/${what}`, { data });
+    expect(added.status()).toBe(201);
+    return (await added.json()).id;
+  };
+  expect((await page.request.put(`/api${tripUrl}/home`, { data: at("Thuis", 52) })).status()).toBe(200);
+  await addTo("stays", { type: "camping", place: at("Camping Zuid", 53), arrivalDate: "2026-07-04", departureDate: "2026-07-08" });
+  await addTo("stays", { type: "hotel", place: at("Hotel Noord", 57), arrivalDate: "2026-07-10", departureDate: "2026-07-18" });
+  const id = await addTo("crossings", { from: at("Puttgarden", 54), to: at("Rødby", 56), departureDate: "2026-07-09", arrivalDate: "2026-07-09", departureTime: "10:15" });
+
+  await page.goto(tripUrl);
+  const drive = "100.0 km1 hr 7 min";
+  const boat = `Puttgarden → Rødby${en.crossings.crossing}Jul 9, 2026 10:15 – Jul 9, 2026`;
+  await expect(steps(page)).toHaveText([
+    "Thuis",
+    `Thuis → Camping Zuid${drive}`,
+    /^Camping Zuid.*4 nights$/,
+    `1 day not plannedJul 8, 2026 – Jul 9, 2026${t.addHere}${t.addCrossingHere}`,
+    `Camping Zuid → Puttgarden${drive}`,
+    boat,
+    `1 day not plannedJul 9, 2026 – Jul 10, 2026${t.addHere}${t.addCrossingHere}`,
+    `Rødby → Hotel Noord${drive}`,
+    /^Hotel Noord.*8 nights$/,
+    /^Hotel Noord → Thuis500\.0 km/,
+    // The 200 km of the crossing are not in it.
+    `Thuis${t.total.replace("{distance}", "800.0 km")}`,
+  ]);
+  // Each part of the gap offers its own dates.
+  const addHere = timeline(page).getByRole("link", { name: t.addHere });
+  await expect(addHere.first()).toHaveAttribute("href", `${tripUrl}/stays/new?arrival=2026-07-08&departure=2026-07-09`);
+  await expect(addHere.last()).toHaveAttribute("href", `${tripUrl}/stays/new?arrival=2026-07-09&departure=2026-07-10`);
+  const addCrossingHere = timeline(page).getByRole("link", { name: t.addCrossingHere });
+  await expect(addCrossingHere.first()).toHaveAttribute("href", `${tripUrl}/crossings/new?arrival=2026-07-08&departure=2026-07-09`);
+  await expect(addCrossingHere.last()).toHaveAttribute("href", `${tripUrl}/crossings/new?arrival=2026-07-09&departure=2026-07-10`);
+  await expectNoSidewaysScroll(page);
+  // The legs list has the drives only.
+  await openTab(page, en.route.title);
+  await expect(main(page).getByRole("list", { name: en.legs.title }).getByRole("listitem")).toHaveCount(4);
+  await openTab(page, t.title);
+
+  await timeline(page).getByRole("link", { name: "Puttgarden → Rødby", exact: true }).click();
+  await expect(page).toHaveURL(`${tripUrl}/crossings/${id}`);
+  await main(page).getByRole("button", { name: en.crossings.remove, exact: true }).click();
+  await main(page).getByRole("button", { name: en.crossings.removeConfirmed, exact: true }).click();
+  await expect(page).toHaveURL(`${tripUrl}?tab=stays`);
+  await openTab(page, t.title);
+  await expect(steps(page)).toHaveCount(8);
+  await expect(steps(page).nth(3)).toHaveText(/^2 days not plannedJul 8, 2026 – Jul 10, 2026/);
+  await expect(steps(page).nth(4)).toHaveText(/^Camping Zuid → Hotel Noord400\.0 km/);
+});
+
+test("a night boat in a trip without stays has a timeline: the drive to the harbour, the boat with its night on board, and the drive home", async ({ page, request }, testInfo) => {
+  const user = await createUser(request, testInfo, "nightboat");
+  await logIn(page, user.username, user.password);
+  await expect(page).toHaveURL("/");
+  const tripUrl = await createTrip(page, "Noorden");
+  expect((await page.request.put(`/api${tripUrl}/home`, { data: { name: "Thuis", lat: 52, lon: 5 } })).status()).toBe(200);
+  const boat = { from: { name: "Kiel", lat: 54, lon: 5 }, to: { name: "Göteborg", lat: 57, lon: 5 }, departureDate: "2026-07-04", arrivalDate: "2026-07-05", departureTime: "18:45", arrivalTime: "09:15" };
+  expect((await page.request.post(`/api${tripUrl}/crossings`, { data: boat })).status()).toBe(201);
+  await page.goto(tripUrl);
+  await expect(steps(page)).toHaveText([
+    "Thuis",
+    /^Thuis → Kiel200\.0 km/,
+    `Kiel → Göteborg${en.crossings.crossing}Jul 4, 2026 18:45 – Jul 5, 2026 09:151 night on board`,
+    /^13 days not plannedJul 5, 2026 – Jul 18, 2026/,
+    /^Göteborg → Thuis500\.0 km/,
+    `Thuis${t.total.replace("{distance}", "700.0 km")}`,
+  ]);
   await expectNoSidewaysScroll(page);
 });
 

@@ -1,7 +1,7 @@
 meta {
-  name: The legs after logout
+  name: The legs of the deleted trip
   type: http
-  seq: 50
+  seq: 58
 }
 
 get {
@@ -11,6 +11,6 @@ get {
 }
 
 assert {
-  res.status: eq 401
-  res.body.code: eq not_authenticated
+  res.status: eq 404
+  res.body.code: eq not_found
 }

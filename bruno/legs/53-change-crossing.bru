@@ -1,0 +1,19 @@
+meta {
+  name: The owner turns the crossing around
+  type: http
+  seq: 53
+}
+
+put {
+  url: {{apiUrl}}/trips/{{legsTripId}}/crossings/{{legsCrossingId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  { "from": { "name": "Göteborg", "lat": {{legsGoteborgLat}}, "lon": 5 }, "to": { "name": "Kiel", "lat": {{legsKielLat}}, "lon": 5, "osm": { "type": "W", "id": 1000000001 }, "address": "Kai 1" }, "departureDate": "2026-07-04", "arrivalDate": "2026-07-05" }
+}
+
+assert {
+  res.status: eq 200
+}

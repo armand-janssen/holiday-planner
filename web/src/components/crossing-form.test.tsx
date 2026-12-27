@@ -233,6 +233,20 @@ test("a new crossing departs when the journey's last stay or crossing ends, and 
   expect(dates()).toEqual(["2026-07-18", "2026-07-18"]);
 });
 
+test("a new crossing for a gap departs on the gap's first day, not after the last step, and saving or cancelling goes back to where it was opened from", async () => {
+  open({ stays: [{ arrivalDate: "2026-07-05", departureDate: "2026-07-09" }], departure: "2026-07-04", back: "/trips/7" });
+  click("Cancel");
+  expect(loadPage).toHaveBeenLastCalledWith("/trips/7");
+  toSecondStep();
+  expect([field("Departure date").value, field("Arrival date").value]).toEqual(["2026-07-04", "2026-07-05"]);
+  click("Cancel");
+  expect(loadPage).toHaveBeenCalledTimes(2);
+  place("57.7089, 11.9746", "Göteborg");
+  click("Save");
+  await waitFor(() => expect(loadPage).toHaveBeenCalledTimes(3));
+  expect(vi.mocked(loadPage).mock.calls).toEqual([["/trips/7"], ["/trips/7"], ["/trips/7"]]);
+});
+
 test("the date fields offer the trip's days, the arrival none before the departure, and a later departure moves the arrival", () => {
   open();
   toSecondStep();

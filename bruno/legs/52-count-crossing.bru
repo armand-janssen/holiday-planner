@@ -1,0 +1,16 @@
+meta {
+  name: Only the drives to and from the harbours were new: the crossing itself was not asked for
+  type: http
+  seq: 52
+}
+
+get {
+  url: {{fakeUrl}}/control/requests
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+  res.body.ors: eq 2
+}

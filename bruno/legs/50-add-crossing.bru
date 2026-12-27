@@ -1,0 +1,30 @@
+meta {
+  name: The owner adds a night boat before the first stay
+  type: http
+  seq: 50
+}
+
+post {
+  url: {{apiUrl}}/trips/{{legsTripId}}/crossings
+  body: json
+  auth: none
+}
+
+body:json {
+  { "from": { "name": "Kiel", "lat": {{legsKielLat}}, "lon": 5, "osm": { "type": "W", "id": 1000000001 }, "address": "Kai 1" }, "to": { "name": "Göteborg", "lat": {{legsGoteborgLat}}, "lon": 5 }, "departureDate": "2026-07-04", "arrivalDate": "2026-07-05" }
+}
+
+script:pre-request {
+  // 100 km from home, and 50 km from the first stay.
+  const home = bru.getVar("legsHomeLat");
+  bru.setVar("legsKielLat", Number((home + 1).toFixed(5)));
+  bru.setVar("legsGoteborgLat", Number((home + 0.6).toFixed(5)));
+}
+
+assert {
+  res.status: eq 201
+}
+
+script:post-response {
+  bru.setVar("legsCrossingId", res.getBody().id);
+}

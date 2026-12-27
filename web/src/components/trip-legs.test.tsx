@@ -1,5 +1,5 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import type { ListedStay, Trip, TripLegs as Legs } from "@holiday-planner/shared";
+import type { Crossing, ListedStay, Trip, TripLegs as Legs } from "@holiday-planner/shared";
 import { afterEach, expect, test, vi } from "vitest";
 import en from "../../../locales/en.json";
 import nl from "../../../locales/nl.json";
@@ -66,7 +66,7 @@ function show(answer: () => Promise<Response>, messages = en, locale: "en" | "nl
   vi.stubGlobal("fetch", fetchMock);
   const page = (shown: Trip) => (
     <Provider>
-      <TripLegs trip={shown} stays={tripStays} pois={[]} tileUrl="http://tiles.test/{z}/{x}/{y}.png" messages={messages} locale={locale} />
+      <TripLegs trip={shown} stays={tripStays} crossings={[]} pois={[]} tileUrl="http://tiles.test/{z}/{x}/{y}.png" messages={messages} locale={locale} />
     </Provider>
   );
   const { rerender } = render(page(trip));
@@ -254,6 +254,55 @@ test("a route calculated between two places of the trip is drawn on the map; a n
   showTrip({ ...summer, home: { ...home, lat: 52.1 } });
   expect(drawn()).toBeUndefined();
   expect(screen.getByText("No route calculated yet.")).toBeTruthy();
+});
+
+test("the legs go over the trip's crossings, and are fetched again when one is added, changed or removed", async () => {
+  const harbour = (name: string, lat: number) => ({ name, lat, lon: 10, osm: null, address: null, mapsQuery: null });
+  const crossing = (to: string, lat: number): Crossing => ({
+    id: "8", from: harbour("Kiel", 54), to: harbour(to, lat), departureDate: "2026-07-04", arrivalDate: "2026-07-05", departureTime: null, arrivalTime: null,
+  });
+  // Never answered: what is listed are the legs as the trip's steps tell them.
+  const fetchMock = vi.fn<typeof fetch>(() => new Promise(() => {}));
+  vi.stubGlobal("fetch", fetchMock);
+  const page = (crossings: Crossing[]) => (
+    <Provider>
+      <TripLegs trip={summer} stays={stays} crossings={crossings} pois={[]} tileUrl="http://tiles.test/{z}/{x}/{y}.png" messages={en} locale="en" />
+    </Provider>
+  );
+  const { rerender } = render(page([]));
+  const first = "Thuis → De Berk……";
+  const rest = ["De Berk → Hotel Maas……", "Hotel Maas → Thuis……"];
+  expect(listed()).toEqual([first, ...rest]);
+  for (const [crossings, legs] of [
+    [[crossing("Göteborg", 57)], ["Thuis → Kiel……", "Göteborg → De Berk……"]],
+    [[crossing("Oslo", 59)], ["Thuis → Kiel……", "Oslo → De Berk……"]],
+    [[], [first]],
+  ] as const) {
+    fetchMock.mockClear();
+    rerender(page([...crossings]));
+    expect(listed()).toEqual([...legs, ...rest]);
+    await waitFor(() => expect(fetchMock.mock.calls.map(([url]) => url)).toEqual(["/api/trips/7/legs"]));
+  }
+});
+
+test("the route tool offers the harbours of a crossing at its place in the journey, and sends the location of the chosen one", async () => {
+  const harbour = (name: string, lat: number) => ({ name, lat, lon: 10, osm: null, address: "Kai 1", mapsQuery: null });
+  // Between the two stays.
+  const boat: Crossing = { id: "8", from: harbour("Kiel", 54), to: harbour("Göteborg", 57), departureDate: "2026-07-08", arrivalDate: "2026-07-09", departureTime: null, arrivalTime: null };
+  const fetchMock = vi.fn<typeof fetch>(async () => Response.json(none));
+  vi.stubGlobal("fetch", fetchMock);
+  render(
+    <Provider>
+      <TripLegs trip={summer} stays={stays} crossings={[boat]} pois={[]} tileUrl="http://tiles.test/{z}/{x}/{y}.png" messages={en} locale="en" />
+    </Provider>,
+  );
+  for (const label of ["From", "To"])
+    expect([...(screen.getByLabelText(label) as HTMLSelectElement).options].map((option) => option.text)).toEqual(["Thuis", "De Berk", "Kiel", "Göteborg", "Hotel Maas"]);
+  fireEvent.change(screen.getByLabelText("From"), { target: { value: "1" } });
+  fireEvent.change(screen.getByLabelText("To"), { target: { value: "2" } });
+  fireEvent.click(screen.getByRole("button", { name: "Calculate route" }));
+  await waitFor(() => expect(fetchMock).toHaveBeenCalledWith("/api/routes/directions", expect.anything()));
+  expect(JSON.parse(String(fetchMock.mock.calls.at(-1)![1]?.body))).toEqual({ from: point(berk), to: { lat: 54, lon: 10 }, profile: "driving-car" });
 });
 
 /** The shared block an element is part of (layout.tsx). */

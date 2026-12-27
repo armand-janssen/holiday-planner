@@ -1,5 +1,5 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import type { ListedStay, Poi, Trip, TripLegs as Legs } from "@holiday-planner/shared";
+import type { Crossing, ListedStay, Poi, Trip, TripLegs as Legs } from "@holiday-planner/shared";
 import { afterEach, expect, test, vi } from "vitest";
 import en from "../../../locales/en.json";
 import { Provider } from "./provider.tsx";
@@ -48,10 +48,10 @@ const three: Legs = {
   totalIncomplete: true,
 };
 
-function show({ trip = summer, tripStays = stays, legs = three as Legs | null, error = null as string | null, readOnly = false, onShowOnMap = vi.fn() } = {}) {
+function show({ trip = summer, tripStays = stays, legs = three as Legs | null, error = null as string | null, readOnly = false, onShowOnMap = vi.fn(), crossings = [] as Crossing[] } = {}) {
   render(
     <Provider>
-      <TripTimeline trip={trip} stays={tripStays} pois={pois} legs={legs} error={error} readOnly={readOnly} locale="en" messages={en} onShowOnMap={onShowOnMap} />
+      <TripTimeline trip={trip} stays={tripStays} crossings={crossings} pois={pois} legs={legs} error={error} readOnly={readOnly} locale="en" messages={en} onShowOnMap={onShowOnMap} />
     </Provider>,
   );
   return onShowOnMap;
@@ -63,14 +63,14 @@ test("the timeline runs from home through each stay in date order back home, wit
   show();
   expect(steps().map((item) => [item.dataset.block, item.textContent])).toEqual([
     ["step", "Thuis"],
-    ["step", "1 day not plannedJul 4, 2026 – Jul 5, 2026Add a stay here"],
+    ["step", "1 day not plannedJul 4, 2026 – Jul 5, 2026Add a stay hereAdd a crossing here"],
     ["connector", "Thuis → De Berk64.9 km43 min"],
     // "Show on map" is its icon alone in the default theme (FR-74).
     ["step", "De BerkCampingJul 5, 2026 – Jul 8, 20263 nightsJul 6, 2026RijksmuseumStrandNo dayBakker"],
-    ["step", "2 days not plannedJul 8, 2026 – Jul 10, 2026Add a stay here"],
+    ["step", "2 days not plannedJul 8, 2026 – Jul 10, 2026Add a stay hereAdd a crossing here"],
     ["connector", "De Berk → Hotel MaasNo route found"],
     ["step", "Hotel MaasHotelJul 10, 2026 – Jul 14, 20264 nightsJul 11, 2026Vrijthof"],
-    ["step", "4 days not plannedJul 14, 2026 – Jul 18, 2026Add a stay here"],
+    ["step", "4 days not plannedJul 14, 2026 – Jul 18, 2026Add a stay hereAdd a crossing here"],
     ["connector", "Hotel Maas → Thuis185.6 km2 hr 4 min"],
     ["step", "ThuisThe whole journey: at least 250.5 km"],
   ]);
@@ -108,16 +108,17 @@ test("a stay's picture that already failed before the page was ready leaves its 
   expect(card.querySelector("img")).toBeNull();
 });
 
-test("a gap's \"add a stay here\" opens the new stay with the gap's dates; \"show on map\" chooses the stay", () => {
+test("a gap's \"add a stay here\" and \"add a crossing here\" open the new stay and the new crossing with the gap's dates; \"show on map\" chooses the stay", () => {
   const onShowOnMap = show();
   expect(within(steps()[4]!).getByRole("link", { name: en.timeline.addHere }).getAttribute("href")).toBe("/trips/7/stays/new?arrival=2026-07-08&departure=2026-07-10");
+  expect(within(steps()[4]!).getByRole("link", { name: en.timeline.addCrossingHere }).getAttribute("href")).toBe("/trips/7/crossings/new?arrival=2026-07-08&departure=2026-07-10");
   fireEvent.click(within(steps()[6]!).getByRole("button", { name: `${en.timeline.showOnMap}: Hotel Maas` }));
   expect(onShowOnMap).toHaveBeenCalledWith("4");
 });
 
 test("a reader sees the whole timeline without anything to add", () => {
   show({ readOnly: true });
-  expect(within(timeline()).queryAllByRole("link", { name: en.timeline.addHere })).toEqual([]);
+  for (const name of [en.timeline.addHere, en.timeline.addCrossingHere]) expect(within(timeline()).queryAllByRole("link", { name })).toEqual([]);
   expect(steps()[1]!.textContent).toBe("1 day not plannedJul 4, 2026 – Jul 5, 2026");
   // Showing a stay on the map changes nothing: a reader has it too.
   expect(within(timeline()).getAllByRole("button", { name: new RegExp(`^${en.timeline.showOnMap}: `) })).toHaveLength(2);
@@ -149,4 +150,40 @@ test("a trip without stays shows the empty state, with \"add the first stay\" fo
   cleanup();
   show({ tripStays: [], readOnly: true });
   expect(screen.queryByRole("link")).toBeNull();
+});
+
+const harbour = (name: string, lat: number) => ({ name, lat, lon: 10, osm: null, address: null, mapsQuery: null });
+const boat: Crossing = { id: "8", from: harbour("Kiel", 54), to: harbour("Göteborg", 57), departureDate: "2026-07-04", arrivalDate: "2026-07-05", departureTime: "18:45", arrivalTime: null };
+const ferry: Crossing = { ...boat, id: "9", from: harbour("Puttgarden", 54.5), to: harbour("Rødby", 54.6), departureDate: "2026-07-09", arrivalDate: "2026-07-09", departureTime: null };
+
+test("a crossing is a card between its drives: both harbours as the link to its page, dates, known times and nights on board; its night is no gap, and one within a day splits its gap", () => {
+  // Until the legs are there, each drive by its ends.
+  show({ crossings: [boat, ferry], legs: null });
+  expect(steps().map((item) => [item.dataset.block, item.textContent])).toEqual([
+    ["step", "Thuis"],
+    ["connector", "Thuis → Kiel……"],
+    ["step", "Kiel → GöteborgCrossingJul 4, 2026 18:45 – Jul 5, 20261 night on board"],
+    ["connector", "Göteborg → De Berk……"],
+    ["step", "De BerkCampingJul 5, 2026 – Jul 8, 20263 nightsJul 6, 2026RijksmuseumStrandNo dayBakker"],
+    ["step", "1 day not plannedJul 8, 2026 – Jul 9, 2026Add a stay hereAdd a crossing here"],
+    ["connector", "De Berk → Puttgarden……"],
+    ["step", "Puttgarden → RødbyCrossingJul 9, 2026 – Jul 9, 2026"],
+    ["step", "1 day not plannedJul 9, 2026 – Jul 10, 2026Add a stay hereAdd a crossing here"],
+    ["connector", "Rødby → Hotel Maas……"],
+    ["step", "Hotel MaasHotelJul 10, 2026 – Jul 14, 20264 nightsJul 11, 2026Vrijthof"],
+    ["step", "4 days not plannedJul 14, 2026 – Jul 18, 2026Add a stay hereAdd a crossing here"],
+    ["connector", "Hotel Maas → Thuis……"],
+    ["step", "ThuisCalculating the routes…"],
+  ]);
+  const card = steps()[2]!;
+  expect(within(within(card).getByRole("heading", { level: 2 })).getByRole("link", { name: "Kiel → Göteborg" }).getAttribute("href")).toBe("/trips/7/crossings/8");
+  expect(card.querySelector("svg.lucide-ship")).toBeTruthy();
+});
+
+test("a trip with crossings and no stays shows its timeline, also to a reader", () => {
+  show({ tripStays: [], crossings: [boat], legs: null, readOnly: true });
+  expect(steps().map((item) => item.textContent!.split("Jul")[0])).toEqual([
+    "Thuis", "Thuis → Kiel……", "Kiel → GöteborgCrossing", "13 days not planned", "Göteborg → Thuis……", "ThuisCalculating the routes…",
+  ]);
+  expect(screen.queryByText(en.timeline.empty)).toBeNull();
 });

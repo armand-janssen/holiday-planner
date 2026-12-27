@@ -83,20 +83,37 @@ test("a trip without dates gives no limits, except the departure after the arriv
 });
 
 test("a new stay arrives when the trip's last stay departs, else when the trip starts", () => {
-  expect(newStayArrival(trip, [stay("2026-07-04", "2026-07-08"), stay("2026-07-12", "2026-07-15"), stay("2026-07-08", "2026-07-10")])).toBe(
+  expect(newStayArrival(trip, [stay("2026-07-04", "2026-07-08"), stay("2026-07-12", "2026-07-15"), stay("2026-07-08", "2026-07-10")], [])).toBe(
     "2026-07-15",
   );
-  expect(newStayArrival(trip, [])).toBe("2026-07-04");
-  expect(newStayArrival(undefined, [])).toBe("");
+  expect(newStayArrival(trip, [], [])).toBe("2026-07-04");
+  expect(newStayArrival(undefined, [], [])).toBe("");
 });
 
 test("a new stay gets no arrival when the trip's last stay departs on its last day, or when the trip has no night", () => {
-  expect(newStayArrival(trip, [stay("2026-07-12", "2026-07-18")])).toBe("");
-  expect(newStayArrival(trip, [stay("2026-07-12", "2026-07-17")])).toBe("2026-07-17");
-  expect(newStayArrival({ startDate: "2026-07-04", endDate: "2026-07-04" }, [])).toBe("");
+  expect(newStayArrival(trip, [stay("2026-07-12", "2026-07-18")], [])).toBe("");
+  expect(newStayArrival(trip, [stay("2026-07-12", "2026-07-17")], [])).toBe("2026-07-17");
+  expect(newStayArrival({ startDate: "2026-07-04", endDate: "2026-07-04" }, [], [])).toBe("");
 });
 
 const crossing = (departureDate: string, arrivalDate: string) => ({ departureDate, arrivalDate });
+
+test("a new stay arrives when the boat does that departs on the day it would start: after the trip's start or the last stay, and one boat after another", () => {
+  const there = crossing("2026-07-04", "2026-07-05");
+  expect(newStayArrival(trip, [], [there])).toBe("2026-07-05");
+  // Two in a row, whatever order they come in, with a ferry within the day between them.
+  expect(newStayArrival(trip, [], [crossing("2026-07-05", "2026-07-07"), crossing("2026-07-05", "2026-07-05"), there])).toBe("2026-07-07");
+  expect(newStayArrival(trip, [stay("2026-07-05", "2026-07-09")], [there, crossing("2026-07-09", "2026-07-10")])).toBe("2026-07-10");
+  // A boat within one day arrives on the day it departs.
+  expect(newStayArrival(trip, [], [crossing("2026-07-04", "2026-07-04")])).toBe("2026-07-04");
+});
+
+test("a boat that departs on another day does not move a new stay, and one that arrives on the trip's last day leaves it no arrival", () => {
+  expect(newStayArrival(trip, [], [crossing("2026-07-06", "2026-07-07")])).toBe("2026-07-04");
+  expect(newStayArrival(trip, [stay("2026-07-05", "2026-07-09")], [crossing("2026-07-04", "2026-07-05"), crossing("2026-07-10", "2026-07-11")])).toBe("2026-07-09");
+  expect(newStayArrival(trip, [stay("2026-07-05", "2026-07-17")], [crossing("2026-07-17", "2026-07-18")])).toBe("");
+  expect(newStayArrival(undefined, [], [crossing("2026-07-04", "2026-07-05")])).toBe("");
+});
 
 test("a new crossing departs on the day the journey's last stay or crossing ends, else when the trip starts", () => {
   const stays = [stay("2026-07-05", "2026-07-08"), stay("2026-07-10", "2026-07-12")];

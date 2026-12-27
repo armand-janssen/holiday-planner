@@ -61,10 +61,15 @@ export function stayDateLimits(trip: TripDates | undefined, arrival: string) {
 
 /**
  * The arrival a new stay starts with: when the trip's last stay departs, else when the trip
- * starts. None when that leaves no night before the trip ends.
+ * starts, and from there along each crossing that departs on that day to the day it arrives.
+ * None when that leaves no night before the trip ends.
  */
-export function newStayArrival(trip: TripDates | undefined, stays: StayDates[]) {
-  const arrival = stays.reduce((last, stay) => (stay.departureDate > last ? stay.departureDate : last), "") || (trip?.startDate ?? "");
+export function newStayArrival(trip: TripDates | undefined, stays: StayDates[], crossings: CrossingDates[]) {
+  const free = stays.reduce((last, stay) => (stay.departureDate > last ? stay.departureDate : last), "") || (trip?.startDate ?? "");
+  // By departure, so one pass finds every boat that follows another.
+  const arrival = [...crossings]
+    .sort((one, other) => one.departureDate.localeCompare(other.departureDate))
+    .reduce((day, crossing) => (crossing.departureDate === day ? crossing.arrivalDate : day), free);
   return trip?.endDate && arrival >= trip.endDate ? "" : arrival;
 }
 

@@ -36,12 +36,25 @@ export function crossingDatesProblem(
 /** Whether a trip with these dates holds all of `crossings`: none falls outside. */
 export const tripHoldsCrossings = (trip: TripDates, crossings: CrossingDates[]) => crossings.every((crossing) => insideTrip(crossingStep(crossing), trip));
 
+/** A crossing as the order of the journey needs it. */
+export type OrderedCrossing = CrossingDates & { from: unknown; departureTime: string | null };
+
+/** Whether a step of the journey is a crossing: the harbour it departs from tells it from a stay. */
+export const isCrossing = <C extends { from: unknown }>(step: object | C): step is C => "from" in step;
+
 /**
- * Crossings, given in the order they were added, in the order of the journey: by departure date, then
- * arrival date; within the same days by departure time, those without one last, then as added.
+ * Stays, and crossings given in the order they were added, as one journey: by start date, then end
+ * date, so a crossing within one day comes after the stay that ends that day and before the one that
+ * starts; crossings within the same days by departure time, those without one last, then as added.
  */
-export function inJourneyOrder<C extends CrossingDates & { departureTime: string | null }>(crossings: C[]): C[] {
-  // "~" sorts after every time.
-  const key = (crossing: C) => `${crossing.departureDate} ${crossing.arrivalDate} ${crossing.departureTime ?? "~"}`;
-  return [...crossings].sort((one, other) => (key(one) < key(other) ? -1 : key(one) > key(other) ? 1 : 0));
+export function journey<S extends StayDates, C extends OrderedCrossing>(stays: S[], crossings: C[]): (S | C)[] {
+  const key = (step: S | C) => {
+    const { start, end } = isCrossing(step) ? crossingStep(step) : stayStep(step);
+    // "~" sorts after every time.
+    return `${start} ${end} ${(isCrossing(step) && step.departureTime) || "~"}`;
+  };
+  return [...stays, ...crossings].sort((one, other) => (key(one) < key(other) ? -1 : key(one) > key(other) ? 1 : 0));
 }
+
+/** Crossings alone, given in the order they were added, in the order of the journey. */
+export const inJourneyOrder = <C extends OrderedCrossing>(crossings: C[]) => journey<never, C>([], crossings);

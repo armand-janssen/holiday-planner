@@ -1,0 +1,23 @@
+meta {
+  name: A changed crossing gives new legs
+  type: http
+  seq: 54
+}
+
+get {
+  url: {{apiUrl}}/trips/{{legsTripId}}/legs
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("to the new departure harbour and on from the new arrival harbour", function () {
+    const { legs, totalDistanceMeters } = res.getBody();
+    expect(legs.map((leg) => `${leg.from.name} > ${leg.to.name}`)).to.eql(["Thuis > Göteborg", "Kiel > De Berk", "De Berk > Hotel Maas", "Hotel Maas > Thuis"]);
+    expect(totalDistanceMeters).to.equal(legs.reduce((sum, leg) => sum + leg.distanceMeters, 0));
+  });
+}

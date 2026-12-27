@@ -1,4 +1,4 @@
-import { DEFAULT_TRAVEL_FACTORS, legDuration, legEnds, type Leg, type Stay, type TravelFactors, type Trip, type TripLegs } from "@holiday-planner/shared";
+import { DEFAULT_TRAVEL_FACTORS, legDuration, legEnds, type Crossing, type Leg, type Place, type Stay, type TravelFactors, type Trip, type TripLegs } from "@holiday-planner/shared";
 import type { Router } from "./routing.ts";
 
 // The trip legs: the one place where the caravan and camper factor is applied. The routing
@@ -24,21 +24,24 @@ export function travelFactors(env: Record<string, string | undefined> = process.
 const ROUTES_AT_ONCE = 3;
 
 /**
- * The legs of a trip with `stays` in order of arrival: with a home, home to the first stay, stay
- * to stay and the last stay back home; without one, only stay to stay. Each is the car's route,
+ * The legs of a trip with `steps`, its stays and crossings in the order of the journey: with a home,
+ * home to the first step, step to step and the last step back home; without one, only step to step.
+ * A leg goes to a crossing's departure harbour and on from its arrival harbour; the route between
+ * those two is never asked for. Each is the car's route,
  * with the travel time for the trip's travel mode, or a status when it has no route. Once a
  * route is unavailable no new one is fetched: the legs that are left get what is cached, and are
  * unavailable otherwise. The total is that of the legs with a route.
  */
 export async function tripLegs(
   trip: Pick<Trip, "home" | "travelMode">,
-  stays: Stay[],
+  steps: (Stay | Crossing)[],
   router: Pick<Router, "route">,
   factors: TravelFactors = DEFAULT_TRAVEL_FACTORS,
   user?: string,
 ): Promise<TripLegs> {
-  // A leg ends at a place as such: without the OpenStreetMap object a stay has.
-  const ends = legEnds(trip.home, stays.map(({ place: { name, lat, lon } }) => ({ name, lat, lon })));
+  // A leg ends at a place as such: without the OpenStreetMap object a stay or a harbour has.
+  const place = ({ name, lat, lon }: Place): Place => ({ name, lat, lon });
+  const ends = legEnds(trip.home, steps).map(({ from, to }) => ({ from: place(from), to: place(to) }));
   const routes: Awaited<ReturnType<Router["route"]>>[] = [];
   let next = 0;
   let unavailable = false;

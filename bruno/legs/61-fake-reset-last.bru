@@ -1,11 +1,11 @@
 meta {
-  name: The owner deletes the trip
+  name: The fake service is left as it was found
   type: http
-  seq: 47
+  seq: 61
 }
 
-delete {
-  url: {{apiUrl}}/trips/{{legsTripId}}
+post {
+  url: {{fakeUrl}}/control/reset
   body: json
   auth: none
 }
