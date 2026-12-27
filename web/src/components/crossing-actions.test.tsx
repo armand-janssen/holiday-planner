@@ -12,11 +12,12 @@ import { Provider } from "./provider.tsx";
 vi.mock("../navigate.ts", () => ({ loadPage: vi.fn() }));
 // The real map needs a browser that draws. This one shows its markers as text.
 vi.mock("./place-map.tsx", () => ({
-  PlaceMap: ({ markers }: Parameters<typeof PlaceMap>[0]) => (
+  PlaceMap: ({ markers, crossings }: Parameters<typeof PlaceMap>[0]) => (
     <ul>
-      {markers.map(({ kind, place, onMove }, index) => (
-        <li key={index}>{`${onMove ? "draggable " : ""}${kind} marker “${place.name}” at ${place.lat}, ${place.lon}`}</li>
+      {markers.map(({ kind, place, href, details, onMove }, index) => (
+        <li key={index}>{`${onMove ? "draggable " : ""}${kind} marker “${place.name}” at ${place.lat}, ${place.lon}${href ? ` to ${href}` : ""}${details ? ` ${details.label}` : ""}`}</li>
       ))}
+      {crossings?.map((points, index) => <li key={`line ${index}`}>{`dashed line ${points.map(({ lat, lon }) => `${lat},${lon}`).join(" > ")}`}</li>)}
     </ul>
   ),
 }));
@@ -32,7 +33,7 @@ const boat: Crossing = {
   id: "3",
   from: { name: "Kiel $& <b>", lat: 54.3233, lon: 10.1394, osm: null, address: null, mapsQuery: null },
   to: { name: "Göteborg", lat: 57.7089, lon: 11.9746, osm: null, address: null, mapsQuery: null },
-  departureDate: "2026-07-04", arrivalDate: "2026-07-05", departureTime: null, arrivalTime: null,
+  departureDate: "2026-07-04", arrivalDate: "2026-07-05", departureTime: "18:45", arrivalTime: null,
 };
 
 function open({ answer = async () => new Response(null, { status: 204 }), messages = en, readOnly = false }: { answer?: () => Promise<Response>; messages?: typeof en; readOnly?: boolean } = {}) {
@@ -47,11 +48,12 @@ function open({ answer = async () => new Response(null, { status: 204 }), messag
 }
 const click = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
 
-test("both harbours are on the map with the plain place marker; a reader has the map without a button", () => {
+test("both harbours are on the map with their own marker, date and known time, without a link to the page they are on, and the line between them; a reader has the map without a button", () => {
   open({ readOnly: true });
   expect(screen.getAllByRole("listitem").map((item) => item.textContent)).toEqual([
-    "place marker “Kiel $& <b>” at 54.3233, 10.1394",
-    "place marker “Göteborg” at 57.7089, 11.9746",
+    "departure marker “Kiel $& <b>” at 54.3233, 10.1394 Jul 4, 2026 18:45",
+    "arrival marker “Göteborg” at 57.7089, 11.9746 Jul 5, 2026",
+    "dashed line 54.3233,10.1394 > 57.7089,11.9746",
   ]);
   expect(screen.queryByRole("button")).toBeNull();
 });
@@ -68,7 +70,7 @@ test("editing puts the crossing in the form, with the map of the place picker as
   expect([departure.value, departure.min, departure.max]).toEqual(["2026-07-04", "2026-07-04", "2026-07-18"]);
   click("Cancel");
   expect(screen.queryByLabelText("Departure date")).toBeNull();
-  expect(screen.getAllByRole("listitem")).toHaveLength(2);
+  expect(screen.getAllByRole("listitem")).toHaveLength(3);
   expect(screen.getByRole("button", { name: "Edit" })).toBeTruthy();
   expect(fetchMock).not.toHaveBeenCalled();
   expect(loadPage).not.toHaveBeenCalled();

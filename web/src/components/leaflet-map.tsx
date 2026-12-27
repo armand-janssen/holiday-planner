@@ -23,11 +23,15 @@ const icon = (shape: string, color = "blue-600") =>
     popupAnchor: [0, -32],
     html: `<svg aria-hidden="true" viewBox="0 0 24 24" width="32" height="32" fill="var(--chakra-colors-${color})" fill-rule="evenodd" stroke="var(--chakra-colors-white)" stroke-width="1" stroke-linejoin="round">${shape}</svg>`,
   });
+const ship = icon('<path d="M10.5 1.5h3V5H18v6.5l4 1.5-3 9H5l-3-9 4-1.5V5h4.5zM8.5 7.5v2.3l3.5-1.3 3.5 1.3V7.5z"/>', "cyan-800");
 const icons: Record<PlaceMapProps["markers"][number]["kind"], L.DivIcon> = {
   // A house.
   home: icon('<path d="M12 2 2 11h3v11h5v-6h4v6h5V11h3z"/>'),
   // A pin.
   place: icon('<path d="M12 1.5a7 7 0 0 0-7 7C5 14 12 22.5 12 22.5S19 14 19 8.5a7 7 0 0 0-7-7zm0 9.5a2.5 2.5 0 1 1 0-5 2.5 2.5 0 0 1 0 5z"/>'),
+  // The harbours of a crossing. A ship.
+  departure: ship,
+  arrival: ship,
   // The stay types. A tent.
   camping: icon('<path d="M12 3 1.5 21h21zm0 8 3.5 10h-7z"/>'),
   // A building with windows and a door.
@@ -59,6 +63,8 @@ const lineStyle = { color: "var(--chakra-colors-blue-600)", weight: 4, opacity: 
 const selectedLineStyle = { color: "var(--chakra-colors-purple-700)", weight: 8, opacity: 1 };
 // The route calculated on request: dots, so it is told from a leg (also a selected one it lies on) by more than its colour.
 const routeLineStyle = { color: "var(--chakra-colors-red-600)", weight: 6, opacity: 1, dashArray: "1 10", lineCap: "round" as const };
+// A crossing: dashes, thinner than a leg, so it is told from a leg and from a route's dots by more than its colour.
+const crossingLineStyle = { color: "var(--chakra-colors-cyan-800)", weight: 3, opacity: 1, dashArray: "12 8", lineCap: "butt" as const };
 // A reachability area: filled lightly, so the map stays readable under it.
 const areaStyle = { color: "var(--chakra-colors-teal-600)", weight: 2, fillOpacity: 0.2 };
 
@@ -92,6 +98,15 @@ function pruneWhenOpaque(layer: L.TileLayer | null) {
 }
 const fitOptions = { maxZoom: placeZoom, padding: [32, 32] as [number, number] };
 
+/** Room in the view for the popup of `first`, so opening it does not push `others` out of view: above it and on the side it is on. */
+function popupRoom(first: L.LatLng, others: L.LatLngBounds): L.FitBoundsOptions {
+  const [margin] = fitOptions.padding;
+  const above = first.lat > others.getCenter().lat ? 190 : margin;
+  const beside = 130;
+  const west = first.lng < others.getCenter().lng;
+  return { ...fitOptions, paddingTopLeft: [west ? beside : margin, above], paddingBottomRight: [west ? margin : beside, margin] };
+}
+
 function Clicks({ onClick }: { onClick: NonNullable<PlaceMapProps["onClick"]> }) {
   useMapEvent("click", (event) => {
     // Wrapped: a click on a second copy of the world is the same spot on earth.
@@ -107,17 +122,18 @@ function Clicks({ onClick }: { onClick: NonNullable<PlaceMapProps["onClick"]> })
 const markerKey = ({ kind, place, href }: PlaceMapProps["markers"][number]) => `${kind} ${place.lat} ${place.lon} ${place.name} ${href ?? ""}`;
 
 /** The map itself. Only `PlaceMap` loads it, in the browser. */
-export default function LeafletMap({ tileUrl, messages, markers, lines = [], route, area, wholeTrip, zoomInOnNew, holdView, onClick }: PlaceMapProps) {
+export default function LeafletMap({ tileUrl, messages, markers, lines = [], route, crossings = [], area, wholeTrip, zoomInOnNew, holdView, onClick }: PlaceMapProps) {
   const [map, setMap] = useState<L.Map | null>(null);
   const points = markers.map(({ place }) => toLatLon(place));
   const pointsKey = JSON.stringify(points);
 
   // The spots that had a marker the last time this was looked at.
   const shown = useRef<string[]>([]);
-  // Leaflet's markers by `markerKey`, for the one chosen elsewhere on the page.
+  // Leaflet's markers by `markerKey`, for those chosen elsewhere on the page.
   const placed = useRef(new Map<string, L.Marker>());
-  const chosen = markers.find(({ selected }) => selected !== undefined);
-  const chosenKey = chosen && markerKey(chosen);
+  const chosen = markers.filter(({ selected }) => selected !== undefined);
+  const choice = chosen[0]?.selected;
+  const chosenKeys = JSON.stringify(chosen.map(markerKey));
 
   // A marker that appears out of sight is brought into view; a click on the map leaves the view
   // alone, and so does a marker dropped where the user dragged it: the markers that were there
@@ -162,15 +178,22 @@ export default function LeafletMap({ tileUrl, messages, markers, lines = [], rou
     return () => observer.disconnect();
   }, [map]);
 
-  // A marker chosen elsewhere is shown, close enough to see its streets, with its popup; on a phone
+  // A marker chosen elsewhere is shown, close enough to see its streets, with its popup; of several
+  // (a crossing's harbours) all are brought into view, with the popup of the first. On a phone
   // the map is above what it was chosen in, so the page scrolls to it (a map in sight stays).
   useEffect(() => {
-    const marker = chosenKey && placed.current.get(chosenKey);
+    const chosen = (JSON.parse(chosenKeys) as string[]).flatMap((key) => placed.current.get(key) ?? []);
+    const marker = chosen[0];
     if (!map || !marker) return;
-    map.setView(marker.getLatLng(), Math.max(map.getZoom(), placeZoom), { animate: false });
+    const at = marker.getLatLng();
+    if (chosen.length === 1) map.setView(at, Math.max(map.getZoom(), placeZoom), { animate: false });
+    else {
+      const all = L.latLngBounds(chosen.map((each) => each.getLatLng()));
+      map.fitBounds(all, { ...popupRoom(at, all), animate: false });
+    }
     marker.openPopup();
     map.getContainer().scrollIntoView({ block: "nearest" });
-  }, [map, chosenKey, chosen?.selected]);
+  }, [map, chosenKeys, choice]);
 
   // A new area is shown whole.
   useEffect(() => {
@@ -192,6 +215,10 @@ export default function LeafletMap({ tileUrl, messages, markers, lines = [], rou
         />
         <ZoomControl zoomInTitle={messages.zoomIn} zoomOutTitle={messages.zoomOut} />
         {onClick && <Clicks onClick={onClick} />}
+        {/* From west to east, whichever way the boat goes: the way back over the way there would fill its gaps. */}
+        {crossings.map((points, index) => (
+          <Polyline key={index} positions={[...points].sort((one, other) => one.lon - other.lon || one.lat - other.lat).map(toLatLon)} pathOptions={crossingLineStyle} interactive={false} />
+        ))}
         {/* Leaflet draws lines in the order they are added. The key makes a line whose selection
             changes a new line, and the selected one comes last: on top of the others. */}
         {[...lines.entries()]

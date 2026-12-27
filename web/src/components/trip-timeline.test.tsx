@@ -180,6 +180,12 @@ test("a crossing is a card between its drives: both harbours as the link to its 
   expect(card.querySelector("svg.lucide-ship")).toBeTruthy();
 });
 
+test("\"show on map\" on a crossing's card names both harbours and chooses the crossing, also for a reader", () => {
+  const onShowOnMap = show({ crossings: [boat, ferry], readOnly: true });
+  fireEvent.click(within(timeline()).getByRole("button", { name: `${en.timeline.showOnMap}: Puttgarden → Rødby` }));
+  expect(onShowOnMap.mock.calls).toEqual([["9", "crossing"]]);
+});
+
 test("a trip with crossings and no stays shows its timeline, also to a reader", () => {
   show({ tripStays: [], crossings: [boat], legs: null, readOnly: true });
   expect(steps().map((item) => item.textContent!.split("Jul")[0])).toEqual([

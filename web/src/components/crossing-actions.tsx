@@ -10,6 +10,7 @@ import { tabAddress } from "../trip-tabs.ts";
 import { ActionButton } from "./action-button.tsx";
 import { Button } from "./button.tsx";
 import { CrossingForm } from "./crossing-form.tsx";
+import { crossingMarkers } from "./crossing-markers.ts";
 import { ConfirmBox } from "./layout.tsx";
 import { legName } from "./leg-facts.tsx";
 import { PlaceMap } from "./place-map.tsx";
@@ -97,10 +98,8 @@ export function CrossingActions({
       <PlaceMap
         tileUrl={tileUrl}
         messages={messages.map}
-        markers={[
-          { kind: "place", place: crossing.from },
-          { kind: "place", place: crossing.to },
-        ]}
+        markers={crossingMarkers(crossing, locale)}
+        crossings={[[crossing.from, crossing.to]]}
       />
     </>
   );

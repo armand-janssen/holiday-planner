@@ -168,6 +168,47 @@ test("the trip list shows a small strip per trip on a wide screen, with its text
   expect(errors).toEqual([]);
 });
 
+test("a night boat is a striped segment on the trip page, which opens the timeline at it and shows it on the map, and in the trip list; a ferry within one day has none", async ({ page, request }, testInfo) => {
+  await user(page, request, testInfo);
+  const tripUrl = await createTrip(page, "Zomer");
+  await addStays(page, tripUrl, [duinen, veer]);
+  const harbour = (name: string, lat: number) => ({ name, lat, lon: 11 });
+  // The ferry in the gap between the stays, the boat at the end, so its card is not on the timeline's first screen.
+  for (const [from, to, departureDate, arrivalDate] of [["Puttgarden", "Rødby", "2026-07-09", "2026-07-09"], ["Göteborg", "Kiel", "2026-07-17", "2026-07-18"]] as const)
+    expect((await page.request.post(`/api${tripUrl}/crossings`, { data: { from: harbour(from, 57), to: harbour(to, 54), departureDate, arrivalDate } })).status()).toBe(201);
+  const text = "2 stays, 2 crossings, 8 of 14 nights planned";
+  // A pattern, not only another colour.
+  const patterns = (strip: Locator) => strip.locator("[data-segment]").evaluateAll((segments) => segments.map((segment) => [...segment.querySelectorAll("*")].some((part) => getComputedStyle(part).backgroundImage.includes("repeating-linear-gradient"))));
+
+  await page.goto("/");
+  await expect(main(page).getByRole("link", { name: "Zomer" })).toBeVisible();
+  const small = main(page).getByRole("img", { name: text });
+  if (testInfo.project.name === "phone") {
+    await expect(small).toHaveCount(0);
+    await page.goto(tripUrl);
+    await expect(main(page).getByRole("heading", { level: 1 })).toHaveText("Zomer");
+    await expect(main(page).getByRole("group", { name: text })).toHaveCount(0);
+    return;
+  }
+  await expect(small).toBeVisible();
+  expect(await patterns(small)).toEqual([false, false, true]);
+
+  await page.goto(`${tripUrl}?tab=route`);
+  await expect(maps(page).locator("img.leaflet-tile-loaded").first()).toBeVisible();
+  const strip = main(page).getByRole("group", { name: text });
+  await expect(strip.getByRole("button")).toHaveCount(3);
+  expect(await patterns(strip)).toEqual([false, false, true]);
+  const boat = strip.getByRole("button", { name: "Göteborg → Kiel, Jul 17, 2026 – Jul 18, 2026", exact: true });
+  expect(await across(strip, boat)).toEqual({ start: 0.93, end: 1 });
+  // With the keyboard.
+  await boat.focus();
+  await page.keyboard.press("Enter");
+  await expect(main(page).getByRole("tab", { name: t.title, exact: true })).toHaveAttribute("aria-selected", "true");
+  await expect(page).toHaveURL(tripUrl);
+  await expect(main(page).getByRole("tabpanel", { name: t.title }).getByRole("heading", { name: "Göteborg → Kiel" })).toBeInViewport();
+  await expect(maps(page).locator(".leaflet-popup").getByRole("link", { name: "Göteborg", exact: true })).toBeVisible();
+});
+
 test.describe("before the page's scripts have taken over, without the tests' cover", () => {
   test.use({ hydrationCover: false });
 

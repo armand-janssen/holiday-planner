@@ -1,5 +1,5 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import type { Poi, Stay, Trip } from "@holiday-planner/shared";
+import type { Crossing, Poi, Stay, Trip } from "@holiday-planner/shared";
 import { afterEach, expect, test, vi } from "vitest";
 import en from "../../../locales/en.json";
 import nl from "../../../locales/nl.json";
@@ -389,4 +389,29 @@ test("a stay chosen to show on the map is chosen on it; after the picker is canc
   // A new choice after that is shown.
   rerender(page(3));
   expect(markers()[1]).toBe("camping marker “De Berk” at 52.36, 4.8852 to /trips/7/stays/3 chosen 3");
+});
+
+test("a trip's crossings are on its map: both harbours with their date and known time and the crossing's page, chosen together; not again after the picker is cancelled", () => {
+  const harbour = (name: string, lat: number) => ({ name, lat, lon: 11, osm: null, address: null, mapsQuery: null });
+  const boat: Crossing = { id: "3", from: harbour("Kiel", 54), to: harbour("Göteborg", 57), departureDate: "2026-07-04", arrivalDate: "2026-07-05", departureTime: "18:45", arrivalTime: null };
+  // A stay with the same id is not chosen with it.
+  const berk: Stay = { id: "3", type: "camping", place: harbour("De Berk", 58), arrivalDate: "2026-07-05", departureDate: "2026-07-08" };
+  render(
+    <Provider>
+      <TripEditing>
+        <TripHome trip={{ ...summer, home }} stays={[berk]} crossings={[boat]} pois={[]} tileUrl="http://tiles.test/{z}/{x}/{y}.png" messages={en} locale="en" selectedCrossing={{ id: "3", count: 1 }} />
+        <EditMode />
+      </TripEditing>
+    </Provider>,
+  );
+  const shown = [
+    "camping marker “De Berk” at 58, 11 to /trips/7/stays/3",
+    'departure marker “Kiel” at 54, 11 to /trips/7/crossings/3 showing {"label":"Jul 4, 2026 18:45","notes":null,"url":null}',
+    'arrival marker “Göteborg” at 57, 11 to /trips/7/crossings/3 showing {"label":"Jul 5, 2026","notes":null,"url":null}',
+  ];
+  expect(markers().slice(1)).toEqual([shown[0], `${shown[1]} chosen 1`, `${shown[2]} chosen 1`]);
+  click("edit mode");
+  click("Change home");
+  click("Cancel");
+  expect(markers().slice(1)).toEqual(shown);
 });

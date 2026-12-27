@@ -339,7 +339,14 @@ export function TimelineStrip({
   );
 }
 
-/** A segment of a `TimelineStrip` as it is seen: a bar across its middle, a pixel short at each end, so stays that follow each other stay apart. */
-export function StripBar(props: BoxProps) {
-  return <Box flex="1" alignSelf="center" mx="px" rounded="l1" bg={stripColors.segment} {...props} />;
+/** A segment of a `TimelineStrip` as it is seen: a bar across its middle, a pixel short at each end, so stays that follow each other stay apart. `striped` (a crossing) is told from a full one without its colour. */
+export function StripBar({ striped, ...props }: { striped: boolean } & BoxProps) {
+  const pattern = striped && {
+    bg: stripColors.edge,
+    bgImage: `repeating-linear-gradient(135deg, {colors.${stripColors.segment}} 0 2px, transparent 2px 4px)`,
+    borderWidth: "1px",
+    borderColor: stripColors.segment,
+    "data-striped": "",
+  };
+  return <Box flex="1" alignSelf="center" mx="px" rounded="l1" bg={stripColors.segment} {...pattern} {...props} />;
 }

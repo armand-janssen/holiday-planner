@@ -91,6 +91,33 @@ test("the trip list gives each trip the dates of its stays, in date order and as
   ]);
 });
 
+test("the trip list gives each trip the dates of its crossings and nothing else of them, in date order, to whoever sees the trip only", async () => {
+  const owner = await userWithSession("owner");
+  const other = await userWithSession("other");
+  const dates = { startDate: "2026-07-04", endDate: "2026-07-18" };
+  const trip = (await owner("POST", "/trips", { name: "Zomer", travelMode: "car", ...dates })).body;
+  await owner("POST", "/trips", { name: "Herfst", travelMode: "car", startDate: "2026-10-01", endDate: "2026-10-08" });
+  // The same days: the other's list has the other's own trip, without a crossing of someone else.
+  await other("POST", "/trips", { name: "Zomer", travelMode: "car", ...dates });
+  const harbour = (name: string) => ({ name, lat: 54.3, lon: 10.1 });
+  for (const [departureDate, arrivalDate] of [["2026-07-17", "2026-07-18"], ["2026-07-10", "2026-07-10"], ["2026-07-04", "2026-07-05"]])
+    expect((await owner("POST", `/trips/${trip.id}/crossings`, { from: harbour("Kiel"), to: harbour("Göteborg"), departureDate, arrivalDate, departureTime: "18:45" })).status).toBe(201);
+  // Two stays as well: neither multiplies the other.
+  for (const [arrivalDate, departureDate] of [["2026-07-05", "2026-07-10"], ["2026-07-10", "2026-07-17"]])
+    expect((await owner("POST", `/trips/${trip.id}/stays`, { type: "camping", place: harbour("Camping"), arrivalDate, departureDate })).status).toBe(201);
+  const listed = (await owner("GET", "/trips")).body;
+  expect(listed.map(({ crossings }: { crossings: unknown }) => crossings)).toEqual([
+    [
+      { departureDate: "2026-07-04", arrivalDate: "2026-07-05" },
+      { departureDate: "2026-07-10", arrivalDate: "2026-07-10" },
+      { departureDate: "2026-07-17", arrivalDate: "2026-07-18" },
+    ],
+    [],
+  ]);
+  expect(listed[0].stays).toHaveLength(2);
+  expect((await other("GET", "/trips")).body.map(({ crossings }: { crossings: unknown }) => crossings)).toEqual([[]]);
+});
+
 test("a deleted trip is gone from the database, and someone else's delete leaves it there", async () => {
   const owner = await userWithSession("owner");
   const other = await userWithSession("other");

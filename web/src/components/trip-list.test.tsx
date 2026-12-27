@@ -8,7 +8,7 @@ import { TripList } from "./trip-list.tsx";
 
 afterEach(cleanup);
 
-const own: ListedTrip = { id: "1", name: "Zomer", startDate: "2026-07-04", endDate: "2026-07-18", travelMode: "car", home: null, role: "owner", headerPhoto: false, stays: [] };
+const own: ListedTrip = { id: "1", name: "Zomer", startDate: "2026-07-04", endDate: "2026-07-18", travelMode: "car", home: null, role: "owner", headerPhoto: false, stays: [], crossings: [] };
 const others: ListedTrip = { ...own, id: "2", name: "Herfst", role: "admin", ownerName: "<b>Kim</b>" };
 
 function show(trips: ListedTrip[], allTrips: boolean | null, theme: Theme = "default") {
@@ -25,12 +25,13 @@ test("each trip links to its page, with its dates and the user's role", () => {
   expect(screen.getByRole("link", { name: "Zomer" }).getAttribute("href")).toBe("/trips/1");
 });
 
-test("each trip has its timeline strip from the stays' dates in the list's answer, named by its stays and planned nights", () => {
-  show([{ ...own, stays: [{ arrivalDate: "2026-07-04", departureDate: "2026-07-10" }] }, others], null);
+test("each trip has its timeline strip from the stays' and crossings' dates in the list's answer, named by its stays, its crossings if any and planned nights", () => {
+  show([{ ...own, stays: [{ arrivalDate: "2026-07-04", departureDate: "2026-07-10" }] }, others, { ...own, id: "3", crossings: [{ departureDate: "2026-07-04", arrivalDate: "2026-07-05" }] }], null);
   const rows = screen.getByRole("list").querySelectorAll(":scope > li");
   expect([...rows].map((row) => row.querySelector("[role=img]")?.getAttribute("aria-label"))).toEqual([
     "1 stay, 6 of 14 nights planned",
     "0 stays, 0 of 14 nights planned",
+    "0 stays, 1 crossing, 1 of 14 nights planned",
   ]);
 });
 
