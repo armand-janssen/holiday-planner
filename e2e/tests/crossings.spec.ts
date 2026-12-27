@@ -19,6 +19,8 @@ const main = (page: Page) => page.getByRole("main");
 const button = (page: Page, name: string) => main(page).getByRole("button", { name, exact: true });
 const field = (page: Page, label: string) => page.getByLabel(label, { exact: true });
 const step = (page: Page) => main(page).getByRole("heading", { level: 2 });
+const link = (page: Page, name: string) => main(page).getByRole("link", { name, exact: true });
+const map = (page: Page) => main(page).getByRole("region", { name: en.map.label });
 /** The crossings in the Stays tab's list, each as one line of text. */
 const listed = (page: Page) => main(page).getByRole("list", { name: t.title }).getByRole("listitem");
 const kiel = { name: "Kiel", lat: 54.3233, lon: 10.1394 };
@@ -145,7 +147,79 @@ test("cancelling a new crossing in either step saves nothing and opens the Stays
   await expect(main(page).getByText(t.empty, { exact: true })).toBeVisible();
 });
 
-test("a reader sees the crossings, with nothing to add one", async ({ page, request }, testInfo) => {
+const nightBoat = {
+  from: { ...kiel, address: "Hafenstrasse 1, 24103 Kiel" }, to: { ...goteborg, address: "Hamngatan 2, 411 14 Göteborg" },
+  departureDate: "2026-07-04", arrivalDate: "2026-07-05", departureTime: "18:45", arrivalTime: "09:15",
+};
+const boatName = "Kiel → Göteborg";
+
+test("a crossing has its own page, opened from the Stays tab: both harbours with their address and Google Maps link, dates, times, the night on board and the map", async ({ page, context, browserName }) => {
+  await addThroughApi(page, "crossings", nightBoat);
+  await page.goto(`${tripUrl}?tab=stays`);
+  await link(page, boatName).click();
+  await expect(page).toHaveURL(new RegExp(`${tripUrl}/crossings/\\d+$`));
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(boatName);
+  await expect(main(page).getByText("Jul 4, 2026 18:45 – Jul 5, 2026 09:15", { exact: true })).toBeVisible();
+  await expect(main(page).getByText("1 night on board", { exact: true })).toBeVisible();
+  if (browserName === "chromium") await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  for (const [title, harbour, location] of [[t.from, nightBoat.from, "54.32330,10.13940"], [t.to, nightBoat.to, "57.70890,11.97460"]] as const) {
+    const card = main(page).getByRole("region", { name: title, exact: true });
+    await expect(card.getByText(harbour.name, { exact: true })).toBeVisible();
+    await expect(card.getByText(harbour.address, { exact: true })).toBeVisible();
+    await expect(card.getByRole("link", { name: `${en.map.openInGoogleMaps}: ${harbour.name}`, exact: true })).toHaveAttribute("href", `https://www.google.com/maps/search/?api=1&query=${location}`);
+    await card.getByRole("button", { name: en.places.copyAddress }).focus();
+    await page.keyboard.press("Enter");
+    await expect(card.getByRole("status")).toHaveText(en.places.addressCopied);
+    // The clipboard can be read back only where a test can give that permission.
+    if (browserName === "chromium") expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(harbour.address);
+  }
+  // Both harbours are in view on the map.
+  await map(page).scrollIntoViewIfNeeded();
+  for (const { name } of [kiel, goteborg]) await expect(map(page).getByRole("button", { name, exact: true })).toBeInViewport();
+  await expectNoSidewaysScroll(page);
+  await link(page, "Noorden").click();
+  await expect(page).toHaveURL(`${tripUrl}?tab=stays`);
+});
+
+test("removing a crossing asks first, naming it; then the Stays tab opens without it and its page is gone", async ({ page }) => {
+  await addThroughApi(page, "crossings", nightBoat);
+  await page.goto(`${tripUrl}?tab=stays`);
+  await link(page, boatName).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(boatName);
+  const crossingUrl = page.url();
+  const question = main(page).getByText(t.removeConfirm.replace("{name}", () => boatName), { exact: true });
+  await button(page, t.remove).click();
+  await expect(question).toBeVisible();
+  await expectNoSidewaysScroll(page);
+  await button(page, t.cancel).click();
+  await expect(question).toHaveCount(0);
+  // Cancelling removed nothing.
+  await page.reload();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(boatName);
+  await button(page, t.remove).click();
+  await button(page, t.removeConfirmed).click();
+  await expect(page).toHaveURL(`${tripUrl}?tab=stays`);
+  await expect(main(page).getByText(t.empty, { exact: true })).toBeVisible();
+  await page.goto(crossingUrl);
+  await expect(main(page).getByRole("alert")).toHaveText(en.errors.not_found);
+});
+
+test("someone else's crossing and one that does not exist show nothing but that it is not found", async ({ page, request }, testInfo) => {
+  await addThroughApi(page, "crossings", nightBoat);
+  const [{ id }] = await (await page.request.get(`/api${tripUrl}/crossings`)).json();
+  await page.goto(`${tripUrl}/crossings/999999999999`);
+  await expect(main(page).getByRole("alert")).toHaveText(en.errors.not_found);
+  const stranger = await createUser(request, testInfo, "stranger");
+  await page.context().clearCookies();
+  await logIn(page, stranger.username, stranger.password);
+  await expect(page).toHaveURL("/");
+  await page.goto(`${tripUrl}/crossings/${id}`);
+  await expect(main(page).getByRole("alert")).toHaveText(en.errors.not_found);
+  await expect(main(page)).not.toContainText("Kiel");
+  await expect(main(page).getByRole("button")).toHaveCount(0);
+});
+
+test("a reader sees the crossings and their page, with nothing to add, change or remove one", async ({ page, request }, testInfo) => {
   await addThroughApi(page, "crossings", { from: kiel, to: goteborg, departureDate: "2026-07-04", arrivalDate: "2026-07-05" });
   const invite = await page.request.post(`/api${tripUrl}/invites`, { data: { permission: "reader" } });
   const reader = await createUser(request, testInfo, "reader");
@@ -158,6 +232,11 @@ test("a reader sees the crossings, with nothing to add one", async ({ page, requ
   await expect(listed(page)).toHaveText(["Kiel → GöteborgJul 4, 2026 – Jul 5, 20261 night on board"]);
   await expect(main(page).getByRole("link", { name: t.add })).toHaveCount(0);
   await expectNoSidewaysScroll(page);
+  await link(page, boatName).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(boatName);
+  await expect(map(page).getByRole("button", { name: kiel.name, exact: true })).toBeVisible();
+  await expect(button(page, t.remove)).toHaveCount(0);
+  await expect(main(page).locator(".leaflet-marker-draggable")).toHaveCount(0);
   await page.goto(`${tripUrl}/crossings/new`);
   await expect(main(page).getByRole("alert")).toHaveText(en.errors.forbidden);
   await expect(button(page, t.next)).toHaveCount(0);

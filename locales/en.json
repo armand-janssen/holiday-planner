@@ -252,6 +252,10 @@
     "night": "1 night on board",
     "nights": "{count} nights on board",
     "next": "Next",
+    "remove": "Remove",
+    "removeConfirm": "Remove the crossing “{name}”? This cannot be undone.",
+    "removeConfirmed": "Remove crossing",
+    "cancel": "Cancel",
     "invalid": {
       "departureDate": "Enter a departure date.",
       "arrivalDate": "Enter an arrival date.",

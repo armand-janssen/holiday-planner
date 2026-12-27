@@ -252,6 +252,10 @@
     "night": "1 nacht aan boord",
     "nights": "{count} nachten aan boord",
     "next": "Volgende",
+    "remove": "Verwijderen",
+    "removeConfirm": "De overtocht “{name}” verwijderen? Dit kan niet ongedaan worden gemaakt.",
+    "removeConfirmed": "Overtocht verwijderen",
+    "cancel": "Annuleren",
     "invalid": {
       "departureDate": "Vul een vertrekdatum in.",
       "arrivalDate": "Vul een aankomstdatum in.",

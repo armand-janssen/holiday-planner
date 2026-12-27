@@ -179,9 +179,9 @@ points of interest (museum, other city, village, winery etc.), and by assigning 
 - FR-32: Clicking a marker shows details (name, category, notes, travel times).
 - FR-33: The map can zoom to the full trip or to a single stay.
 - FR-34: OpenStreetMap attribution is always visible.
-- FR-35: Every place (home, stay, POI) has an "Open in Google Maps" action that shows
+- FR-35: Every place (home, stay, harbour of a crossing, POI) has an "Open in Google Maps" action that shows
   that place in Google Maps (the app on a phone), without a route to it, via the Google Maps
-  URL scheme `https://www.google.com/maps/search/?api=1&query=...` (no API key). A stay or POI
+  URL scheme `https://www.google.com/maps/search/?api=1&query=...` (no API key). A stay, harbour or POI
   chosen from the search is looked up by its name and address as found (`Rijksmuseum, Museumstraat 1,
   1071 XX Amsterdam, Netherlands`, saying nothing twice), so Google shows the place itself with its
   card. That text is separate from the user's own name and address: changing those does not change
@@ -193,7 +193,7 @@ points of interest (museum, other city, village, winery etc.), and by assigning 
   city, and country, as far as known; so does a map click, with the address there. Moving the
   place replaces the address, or empties it when none is looked up (pasted coordinates, a dragged
   marker, a lookup that finds nothing or fails); only an address the user typed in the open form
-  stays, until a search result is chosen: that always brings its own address, or none. The page of the stay or POI shows the address to
+  stays, until a search result is chosen: that always brings its own address, or none. The page of the stay, crossing or POI shows the address to
   everyone who may view the trip, with a "Copy address" button that says whether it worked, also
   to a screen reader; without an address there is neither. Home has no address.
 
@@ -336,12 +336,18 @@ points of interest (museum, other city, village, winery etc.), and by assigning 
   of those buttons keeps what is typed in the form, and saving or cancelling the form keeps a
   home that is being picked.
   The Stays tab lists the stays and, in a card of their own under them, the crossings in the order of
-  the journey (FR-08): each with its harbours ("Kiel → Göteborg"), its dates, the times when known and
+  the journey (FR-08): each with its harbours ("Kiel → Göteborg") as the link to its page, its dates, the times when known and
   the nights on board, with "add a crossing" for someone who may edit; a reader of a trip without
   crossings does not see that card.
+  A crossing's page shows its harbours as the title, the dates, the times when known and the nights on
+  board, then each harbour in a card of its own (next to each other on a wide screen) with its name,
+  "Open in Google Maps" (FR-35) and its address to copy (FR-36), and a map with both harbours. Someone who
+  may edit the trip can remove the crossing there after a confirmation that names it; a reader sees no
+  button to change anything. It has no POIs, place card, photo or travel times.
   Where the trip opens after a change: saving the trip or its home fetches the page's data again
   and keeps the tab that was open. A new stay, a removed stay, a cancelled new stay and the trip link on
-  a stay's page open the Stays tab, and so do a new crossing and a cancelled new one. A new POI without a stay, a deleted POI, a cancelled new
+  a stay's page open the Stays tab, and so do a new crossing, a cancelled new one, a removed one and the
+  trip link on a crossing's page. A new POI without a stay, a deleted POI, a cancelled new
   POI and the trip link on a POI's page open the POIs tab; a new POI with a stay opens that
   stay's page. A changed stay or POI opens its own page again. A new stay opened from a gap of
   the timeline (its address has `arrival` and `departure`, FR-83) opens the Timeline tab after
@@ -368,7 +374,7 @@ points of interest (museum, other city, village, winery etc.), and by assigning 
   the legs, stays, POIs, members and invitation links are lists of rows, the legs with their total
   as the summary line. On a stay's page its facts, its place card and reachability are cards
   without rows, and its POIs with their travel times and its day plan are lists of rows; on a
-  POI's page its facts and its place card are cards. The trip list and the admin's users list are
+  POI's page its facts and its place card are cards, and on a crossing's page its facts and each harbour. The trip list and the admin's users list are
   a card with a list of rows. The place card is last on a stay's and a POI's page: its details
   arrive after the page, and nothing below it can move then. Every block takes its look from the
   theme (FR-74).
