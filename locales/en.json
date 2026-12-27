@@ -287,6 +287,7 @@
     "urlHint": "Optional. A full address that starts with http:// or https://",
     "notes": "Notes",
     "distance": "{stay}: {km} km",
+    "straightLine": "Distances are in a straight line; by road it is further.",
     "edit": "Edit",
     "delete": "Delete",
     "deleteConfirm": "Delete the POI “{name}”? This cannot be undone.",

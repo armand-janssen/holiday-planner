@@ -10,7 +10,7 @@ import { Chip, CompactList, EmptyState, ListRow, RowFacts, SectionCard } from ".
 
 /**
  * The Stays tab of a trip: its stays in the order the API gives them (by arrival date), each with
- * its name as a link to its page, its type and dates, and its link to Google Maps; and, unless
+ * its name as a link to its page, its type and dates, and at the right edge its link to Google Maps; and, unless
  * `readOnly`, the way to add one.
  */
 export function TripStays({
@@ -35,7 +35,7 @@ export function TripStays({
       ) : (
         <CompactList ordered aria-label={t.title}>
           {stays.map((stay) => (
-            <ListRow key={stay.id} icon={stayTypeIcons[stay.type]}>
+            <ListRow key={stay.id} icon={stayTypeIcons[stay.type]} actions={<GoogleMapsLink inList place={stay.place} messages={messages.map} />}>
               <RowFacts align="center">
                 <Link asChild fontWeight="bold" minW="0" overflowWrap="anywhere">
                   <NextLink href={`/trips/${tripId}/stays/${stay.id}`}>{stay.place.name}</NextLink>
@@ -44,7 +44,6 @@ export function TripStays({
                 <Chip>
                   {formatDate(new Date(stay.arrivalDate), locale)} – {formatDate(new Date(stay.departureDate), locale)}
                 </Chip>
-                <GoogleMapsLink place={stay.place} messages={messages.map} />
               </RowFacts>
             </ListRow>
           ))}

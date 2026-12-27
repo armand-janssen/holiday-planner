@@ -41,13 +41,13 @@ test("in the default theme each POI's link to Google Maps is its icon alone, sti
 
 test("each POI is listed with its name as a link to its page and its category in the language of the UI", () => {
   const name = `<b>Rijks & "zo"</b>`;
-  // In a theme whose row actions show their text (FR-74), so the link to Google Maps shows its text.
+  // Also in a theme whose row actions show their text (FR-74) the link to Google Maps is its icon alone in a list (#211).
   render(
     <Provider theme="beach">
       <PoiList tripId="7" pois={[poi("3", name, 52.36, 4.8852), poi("4", "P+R", 52.3, 4.9, "parking")]} label="POIs" mapMessages={nl.map} messages={nl.pois} locale="nl" />
     </Provider>,
   );
-  expect(items().map((item) => item.textContent)).toEqual([`${name}MuseumOpenen in Google Maps`, "P+RParkeerplaatsOpenen in Google Maps"]);
+  expect(items().map((item) => item.textContent)).toEqual([`${name}Museum`, "P+RParkeerplaats"]);
   expect(screen.getByRole("link", { name }).getAttribute("href")).toBe("/trips/7/pois/3");
   // Each POI has its own link to Google Maps, in the order of the list.
   const toGoogleMaps = [screen.getByRole("link", { name: `Openen in Google Maps: ${name}` }), screen.getByRole("link", { name: "Openen in Google Maps: P+R" })];
