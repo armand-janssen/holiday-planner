@@ -1,0 +1,22 @@
+meta {
+  name: A change needs a departure time of a day
+  type: http
+  seq: 75
+}
+
+put {
+  url: {{apiUrl}}/trips/{{crossingsTripId}}/crossings/{{crossingId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {"from": {"name": "Kiel", "lat": 54.3233, "lon": 10.1394}, "to": {"name": "Göteborg", "lat": 57.7089, "lon": 11.9746}, "departureDate": "2026-07-10", "arrivalDate": "2026-07-11", "departureTime": "24:00", "arrivalTime": "09:15"}
+}
+
+assert {
+  res.status: eq 400
+  res.body.code: eq validation_failed
+  res.body.field: eq departureTime
+  res.body.reason: eq invalid
+}

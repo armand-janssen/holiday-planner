@@ -13,7 +13,7 @@ import {
   type Poi,
   type Stay,
   type StayDates,
-  type Trip,
+  type TripDates,
 } from "@holiday-planner/shared";
 import { useState } from "react";
 import type { Locale, Messages } from "../messages.ts";
@@ -49,7 +49,7 @@ export function StayForm({
 }: {
   tripId: string;
   /** The trip's dates, which the date fields offer. Without them the fields have no limits. */
-  trip?: Pick<Trip, "startDate" | "endDate">;
+  trip?: TripDates;
   /** The trip's stays: a new stay arrives when the last one departs. */
   stays?: StayDates[];
   stay?: Stay;

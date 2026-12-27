@@ -1,4 +1,5 @@
 import type { CrossingDates } from "./crossings.ts";
+import type { TripDates } from "./dates.ts";
 import type { StayDates } from "./stays.ts";
 
 // The one date rule of the journey's steps, stays and crossings. Dates written as `2026-07-04` sort
@@ -6,8 +7,6 @@ import type { StayDates } from "./stays.ts";
 
 /** A step of the journey: the day it starts and the day it ends. */
 export type Step = { start: string; end: string };
-
-type TripDates = { startDate: string; endDate: string };
 
 export const stayStep = (stay: StayDates): Step => ({ start: stay.arrivalDate, end: stay.departureDate });
 

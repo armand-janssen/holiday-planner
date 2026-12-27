@@ -1,0 +1,21 @@
+meta {
+  name: The trips dates are as they were
+  type: http
+  seq: 60
+}
+
+get {
+  url: {{apiUrl}}/trips/{{crossingsTripId}}
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("4 to 18 July", function () {
+    expect(res.getBody()).to.include({ startDate: "2026-07-04", endDate: "2026-07-18" });
+  });
+}

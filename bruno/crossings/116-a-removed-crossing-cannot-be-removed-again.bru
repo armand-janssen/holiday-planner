@@ -1,0 +1,20 @@
+meta {
+  name: A removed crossing cannot be removed again
+  type: http
+  seq: 116
+}
+
+delete {
+  url: {{apiUrl}}/trips/{{crossingsTripId}}/crossings/{{crossingId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {}
+}
+
+assert {
+  res.status: eq 404
+  res.body.code: eq not_found
+}

@@ -40,7 +40,7 @@ function open({ answer = async () => new Response(null, { status: 204 }), messag
   vi.stubGlobal("fetch", fetchMock);
   render(
     <Provider>
-      <CrossingActions tripId="7" crossing={boat} tileUrl="http://tiles.test/{z}/{x}/{y}.png" messages={messages} readOnly={readOnly} />
+      <CrossingActions tripId="7" trip={{ startDate: "2026-07-04", endDate: "2026-07-18" }} crossing={boat} locale="en" tileUrl="http://tiles.test/{z}/{x}/{y}.png" messages={messages} readOnly={readOnly} />
     </Provider>,
   );
   return fetchMock;
@@ -54,6 +54,27 @@ test("both harbours are on the map with the plain place marker; a reader has the
     "place marker “Göteborg” at 57.7089, 11.9746",
   ]);
   expect(screen.queryByRole("button")).toBeNull();
+});
+
+test("editing puts the crossing in the form, with the map of the place picker as the only map, and cancelling brings the crossing back", () => {
+  const fetchMock = open();
+  click("Edit");
+  expect((screen.getByLabelText("Name") as HTMLInputElement).value).toBe("Kiel $& <b>");
+  expect(screen.getAllByRole("listitem").map((item) => item.textContent)).toEqual(["place marker “Kiel $& <b>” at 54.3233, 10.1394"]);
+  expect(screen.queryByRole("button", { name: "Remove" })).toBeNull();
+  click("Next");
+  // The date fields offer the trip's days.
+  const departure = screen.getByLabelText("Departure date") as HTMLInputElement;
+  expect([departure.value, departure.min, departure.max]).toEqual(["2026-07-04", "2026-07-04", "2026-07-18"]);
+  click("Cancel");
+  expect(screen.queryByLabelText("Departure date")).toBeNull();
+  expect(screen.getAllByRole("listitem")).toHaveLength(2);
+  expect(screen.getByRole("button", { name: "Edit" })).toBeTruthy();
+  expect(fetchMock).not.toHaveBeenCalled();
+  expect(loadPage).not.toHaveBeenCalled();
+  cleanup();
+  open({ messages: nl });
+  expect(screen.getByRole("button", { name: "Bewerken" })).toBeTruthy();
 });
 
 test("removing asks first, naming both harbours exactly as entered, in both languages; cancelling removes nothing", () => {

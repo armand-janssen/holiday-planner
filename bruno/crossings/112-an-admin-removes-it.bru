@@ -1,0 +1,19 @@
+meta {
+  name: An admin removes it
+  type: http
+  seq: 112
+}
+
+delete {
+  url: {{apiUrl}}/trips/{{crossingsTripId}}/crossings/{{crossingAdminId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {}
+}
+
+assert {
+  res.status: eq 204
+}

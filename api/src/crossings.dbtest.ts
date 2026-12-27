@@ -92,6 +92,39 @@ test("a crossing is saved with both harbours, its dates and its times as typed, 
   expect(await owner("DELETE", `${path}/crossings/${added.body.id}`)).toEqual(notFound);
 });
 
+test("a change saves everything of a crossing, a time and an address emptied too, and leaves the other crossings alone", async () => {
+  const { owner, path } = await ownerWithTrip();
+  const found = { ...kiel, osm: { type: "W", id: 1000000001 }, address: "Kai 1, Kiel", mapsQuery: "Kiel, Kai 1" };
+  const { id } = (await owner("POST", `${path}/crossings`, { ...crossing("2026-07-04", "2026-07-05", "18:45", "09:15"), from: found })).body;
+  const other = (await owner("POST", `${path}/crossings`, crossing("2026-07-10", "2026-07-11", "20:00"))).body;
+  // The dates and one harbour changed, the times emptied; the harbour that is sent as it was stays as it was.
+  const moved = { ...crossing("2026-07-06", "2026-07-08"), from: found, to: { ...place("Oslo", 59.9, 10.7), osm: { type: "N", id: 5 }, address: "Kade 2", mapsQuery: "Oslo, Kade 2" } };
+  expect(await owner("PUT", `${path}/crossings/${id}`, moved)).toEqual({ status: 200, body: { id, ...moved } });
+  expect((await owner("GET", `${path}/crossings`)).body).toEqual([{ id, ...moved }, other]);
+  // The other way round, with the harbour's address, OpenStreetMap object and text for Google Maps gone.
+  const back = { ...crossing("2026-07-04", "2026-07-04", "00:00", "23:59"), from: moved.to, to: kiel };
+  expect(await owner("PUT", `${path}/crossings/${id}`, back)).toEqual({ status: 200, body: { id, ...back } });
+  expect((await owner("GET", `${path}/crossings`)).body).toEqual([{ id, ...back }, other]);
+});
+
+test("a changed crossing does not conflict with itself; one the date rule refuses stays as it was", async () => {
+  const { owner, path } = await ownerWithTrip();
+  await owner("POST", `${path}/stays`, stay("2026-07-08", "2026-07-10"));
+  await owner("POST", `${path}/crossings`, crossing("2026-07-12", "2026-07-13"));
+  const { id } = (await owner("POST", `${path}/crossings`, crossing("2026-07-04", "2026-07-06", "18:45"))).body;
+  const change = (from: string, to: string) => owner("PUT", `${path}/crossings/${id}`, crossing(from, to));
+  // In its own nights, and up to the stay.
+  expect((await change("2026-07-05", "2026-07-06")).status).toBe(200);
+  expect((await change("2026-07-05", "2026-07-08")).status).toBe(200);
+  const before = (await owner("GET", `${path}/crossings`)).body;
+  expect(await change("2026-07-03", "2026-07-05")).toEqual(refused("crossing_outside_trip"));
+  expect(await change("2026-07-18", "2026-07-19")).toEqual(refused("crossing_outside_trip"));
+  expect(await change("2026-07-07", "2026-07-09")).toEqual(refused("crossing_overlaps"));
+  expect(await change("2026-07-09", "2026-07-09")).toEqual(refused("crossing_overlaps"));
+  expect(await change("2026-07-11", "2026-07-13")).toEqual(refused("crossing_overlaps"));
+  expect((await owner("GET", `${path}/crossings`)).body).toEqual(before);
+});
+
 test("crossings are listed in the order of the journey, those of one day by departure time, without a time last, then as added", async () => {
   const { owner, path } = await ownerWithTrip();
   const ids: string[] = [];
@@ -160,9 +193,13 @@ test("a crossing belongs to the trip in the address, and goes with that trip onl
   const { id } = (await owner("POST", `${path}/crossings`, crossing("2026-07-04", "2026-07-05"))).body;
   const kept = (await owner("POST", `${otherPath}/crossings`, crossing("2026-07-04", "2026-07-05"))).body;
   expect(await owner("DELETE", `${otherPath}/crossings/${id}`)).toEqual(notFound);
+  // Not found, whatever the new dates would be.
+  for (const wrong of [`${otherPath}/crossings/${id}`, `${path}/crossings/0${id}`, `${path}/crossings/999999999`, `${path}/crossings`])
+    for (const dates of [crossing("2026-07-08", "2026-07-09"), crossing("2026-07-01", "2026-07-02")]) expect(await owner("PUT", wrong, dates), wrong).toEqual(notFound);
   expect(await owner("DELETE", `${path}/crossings/0${id}`)).toEqual(notFound);
   expect(await owner("DELETE", `${path}/crossings`)).toEqual(notFound);
-  expect((await owner("GET", `${path}/crossings`)).body).toHaveLength(1);
+  expect((await owner("GET", `${path}/crossings`)).body).toMatchObject([crossing("2026-07-04", "2026-07-05")]);
+  expect((await owner("GET", `${otherPath}/crossings`)).body).toEqual([kept]);
   expect(await owner("DELETE", path)).toEqual({ status: 204, body: null });
   expect((await db.query("select id::text from crossings")).rows).toEqual([{ id: kept.id }]);
   expect(await owner("GET", `${path}/crossings`)).toEqual(notFound);
@@ -197,6 +234,22 @@ test("a stay and a crossing, or two crossings, in the same night sent at the sam
     for (const { status, body } of answers.slice(1)) if (status === 409) expect(body.code).toBe("crossing_overlaps");
     const saved = answers.findIndex(({ status }) => status === 201);
     await owner("DELETE", `${path}/${saved === 0 ? "stays" : "crossings"}/${answers[saved]!.body.id}`);
+  }
+}, 20_000);
+
+test("a crossing and a stay moved into the same night at the same moment: one of the two is refused", async () => {
+  const { owner, path } = await ownerWithTrip();
+  const boat = (await owner("POST", `${path}/crossings`, crossing("2026-07-04", "2026-07-05"))).body;
+  const night = (await owner("POST", `${path}/stays`, stay("2026-07-10", "2026-07-11"))).body;
+  for (let round = 0; round < 10; round++) {
+    const [moved, stayed] = await Promise.all([
+      owner("PUT", `${path}/crossings/${boat.id}`, crossing("2026-07-07", "2026-07-08")),
+      owner("PUT", `${path}/stays/${night.id}`, stay("2026-07-07", "2026-07-08")),
+    ]);
+    expect([[200, 409], [409, 200]]).toContainEqual([moved.status, stayed.status]);
+    expect((moved.status === 200 ? stayed : moved).body.code).toBe(moved.status === 200 ? "stay_overlaps_crossing" : "crossing_overlaps");
+    expect((await owner("PUT", `${path}/crossings/${boat.id}`, crossing("2026-07-04", "2026-07-05"))).status).toBe(200);
+    expect((await owner("PUT", `${path}/stays/${night.id}`, stay("2026-07-10", "2026-07-11"))).status).toBe(200);
   }
 }, 20_000);
 

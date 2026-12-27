@@ -1,0 +1,23 @@
+meta {
+  name: A stay from one crossing to the next
+  type: http
+  seq: 56
+}
+
+post {
+  url: {{apiUrl}}/trips/{{crossingsTripId}}/stays
+  body: json
+  auth: none
+}
+
+body:json {
+  {"type": "camping", "place": {"name": "De Berk", "lat": 58, "lon": 12}, "arrivalDate": "2026-07-12", "departureDate": "2026-07-17"}
+}
+
+assert {
+  res.status: eq 201
+}
+
+script:post-response {
+  bru.setVar("crossingsSecondStayId", res.getBody().id);
+}

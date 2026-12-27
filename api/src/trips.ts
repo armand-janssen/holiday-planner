@@ -9,6 +9,7 @@ import {
   type StayDates,
   type Trip,
   type TripAction,
+  type TripDates,
   type ListedTrip,
   type TripWithRole,
 } from "@holiday-planner/shared";
@@ -143,8 +144,6 @@ export async function createTrip(db: Db, userId: string, input: TripInput): Prom
   );
   return toTrip(created.rows[0]);
 }
-
-type TripDates = Pick<Trip, "startDate" | "endDate">;
 
 /**
  * Locks a trip for the rest of the transaction and answers its dates and those of its stays and

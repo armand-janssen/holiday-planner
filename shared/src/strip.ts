@@ -1,3 +1,4 @@
+import type { TripDates } from "./dates.ts";
 import type { StayDates } from "./stays.ts";
 import { nights } from "./timeline.ts";
 
@@ -8,7 +9,7 @@ import { nights } from "./timeline.ts";
  * order as a segment that starts and is as wide as a part of the line (0 its start, 1 its end).
  * The nights no stay has are no segment: the line stays empty there.
  */
-export function tripStrip<S extends StayDates>(trip: { startDate: string; endDate: string }, stays: S[]) {
+export function tripStrip<S extends StayDates>(trip: TripDates, stays: S[]) {
   const total = nights(trip.startDate, trip.endDate);
   const segments = [...stays]
     .sort((one, other) => (one.arrivalDate < other.arrivalDate ? -1 : 1))
@@ -17,7 +18,7 @@ export function tripStrip<S extends StayDates>(trip: { startDate: string; endDat
 }
 
 /** Where `today` is on the strip of `trip` (0 its start, 1 its end), or null when the trip does not run today. */
-export function todayOnStrip(trip: { startDate: string; endDate: string }, today: string): number | null {
+export function todayOnStrip(trip: TripDates, today: string): number | null {
   if (today < trip.startDate || today > trip.endDate) return null;
   // A trip of one day has no nights to divide.
   return trip.startDate === trip.endDate ? 0 : nights(trip.startDate, today) / nights(trip.startDate, trip.endDate);

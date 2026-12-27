@@ -1,0 +1,24 @@
+meta {
+  name: The refused changes changed nothing
+  type: http
+  seq: 80
+}
+
+get {
+  url: {{apiUrl}}/trips/{{crossingsTripId}}/crossings
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("the crossings, in the order of the journey", function () {
+    expect(res.getBody().map(({ id }) => id)).to.eql([bru.getVar("crossingArrivalDayId"), bru.getVar("crossingEarlyId"), bru.getVar("crossingLateId"), bru.getVar("crossingNoTimeId"), bru.getVar("crossingId"), bru.getVar("crossingBetweenId"), bru.getVar("crossingBackId")]);
+  });
+  test("the crossing is as it was last saved", function () {
+    expect(res.getBody().find(({ id }) => id === bru.getVar("crossingId"))).to.eql({ id: bru.getVar("crossingId"), ...{"from": {"name": "Kiel", "lat": 54.3233, "lon": 10.1394, "osm": {"type": "W", "id": 1000000001}, "address": "Kai 1, Kiel", "mapsQuery": "Kiel, Kai 1"}, "to": {"osm": null, "address": null, "mapsQuery": null, "name": "Göteborg", "lat": 57.7089, "lon": 11.9746}, "departureDate": "2026-07-10", "arrivalDate": "2026-07-12", "departureTime": "18:45", "arrivalTime": "09:15"} });
+  });
+}

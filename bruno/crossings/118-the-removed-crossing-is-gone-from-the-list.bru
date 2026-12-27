@@ -1,0 +1,21 @@
+meta {
+  name: The removed crossing is gone from the list
+  type: http
+  seq: 118
+}
+
+get {
+  url: {{apiUrl}}/trips/{{crossingsTripId}}/crossings
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("the crossings, in the order of the journey", function () {
+    expect(res.getBody().map(({ id }) => id)).to.eql([bru.getVar("crossingArrivalDayId"), bru.getVar("crossingEarlyId"), bru.getVar("crossingLateId"), bru.getVar("crossingNoTimeId"), bru.getVar("crossingBetweenId"), bru.getVar("crossingBackId")]);
+  });
+}

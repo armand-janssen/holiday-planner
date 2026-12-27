@@ -1,0 +1,23 @@
+meta {
+  name: A writer adds a crossing
+  type: http
+  seq: 106
+}
+
+post {
+  url: {{apiUrl}}/trips/{{crossingsTripId}}/crossings
+  body: json
+  auth: none
+}
+
+body:json {
+  {"from": {"name": "Kiel", "lat": 54.3233, "lon": 10.1394}, "to": {"name": "Göteborg", "lat": 57.7089, "lon": 11.9746}, "departureDate": "2026-07-10", "arrivalDate": "2026-07-11"}
+}
+
+assert {
+  res.status: eq 201
+}
+
+script:post-response {
+  bru.setVar("crossingWriterId", res.getBody().id);
+}

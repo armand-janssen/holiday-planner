@@ -6,11 +6,12 @@ import {
   followArrival,
   newCrossingDeparture,
   type ApiError,
+  type Crossing,
   type CrossingDates,
   type MappedPlace,
   type Place,
   type StayDates,
-  type Trip,
+  type TripDates,
 } from "@holiday-planner/shared";
 import { useEffect, useRef, useState } from "react";
 import type { Locale, Messages } from "../messages.ts";
@@ -20,31 +21,38 @@ import { FormRow, PageStack, SectionHeading } from "./layout.tsx";
 import { PlacePicker, type PlaceDraft } from "./place-picker.tsx";
 
 /**
- * A new crossing in the trip `tripId`, in two steps: the departure harbour, then the arrival harbour
- * with the dates and times, each harbour in the place picker. Going back and forth keeps what was
- * filled in, and nothing is saved before the last step. A refusal of the departure harbour opens the
- * first step again with its message; every other one shows in the second. It departs on the day the
- * journey's last stay or crossing ends, and a chosen departure moves an earlier arrival. After saving
- * and after Cancel the trip's Stays tab opens.
+ * A new crossing in the trip `tripId`, or with `crossing` a change of that one, in two steps: the
+ * departure harbour, then the arrival harbour with the dates and times, each harbour in the place
+ * picker. Going back and forth keeps what was filled in, and nothing is saved before the last step. A
+ * refusal of the departure harbour opens the first step again with its message; every other one shows
+ * in the second. A new crossing departs on the day the journey's last stay or crossing ends, and a
+ * chosen departure moves an earlier arrival. After saving, a new crossing opens the trip's Stays tab
+ * and a changed one its own page.
  */
 export function CrossingForm({
   tripId,
   trip,
-  stays,
-  crossings,
+  stays = [],
+  crossings = [],
+  crossing,
   tileUrl,
   messages,
   locale,
+  onCancel = () => loadPage(tabAddress(tripId, "stays")),
 }: {
   tripId: string;
   /** The trip's dates, which the date fields offer. */
-  trip: Pick<Trip, "startDate" | "endDate">;
+  trip: TripDates;
   /** The trip's stays and crossings: a new crossing departs when the last one ends. */
-  stays: StayDates[];
-  crossings: CrossingDates[];
+  stays?: StayDates[];
+  crossings?: CrossingDates[];
+  /** The crossing that is changed. */
+  crossing?: Crossing;
   tileUrl: string;
   messages: Pick<Messages, "crossings" | "places" | "map" | "errors">;
   locale: Locale;
+  /** Called when the user cancels. Without it, cancelling opens the Stays tab. */
+  onCancel?: () => void;
 }) {
   const t = messages.crossings;
   const [step, setStep] = useState<"from" | "to">("from");
@@ -52,8 +60,13 @@ export function CrossingForm({
   const [from, setFrom] = useState<Place & Partial<MappedPlace>>();
   const [drafts, setDrafts] = useState<{ from?: PlaceDraft; to?: PlaceDraft }>({});
   const [values, setValues] = useState(() => {
-    const departureDate = newCrossingDeparture(trip, stays, crossings);
-    return { departureDate, departureTime: "", arrivalDate: followArrival(departureDate, "", trip), arrivalTime: "" };
+    const departureDate = crossing?.departureDate ?? newCrossingDeparture(trip, stays, crossings);
+    return {
+      departureDate,
+      departureTime: crossing?.departureTime ?? "",
+      arrivalDate: crossing?.arrivalDate ?? followArrival(departureDate, "", trip),
+      arrivalTime: crossing?.arrivalTime ?? "",
+    };
   });
   const [error, setError] = useState<ApiError | null>(null);
   const [busy, setBusy] = useState(false);
@@ -77,12 +90,12 @@ export function CrossingForm({
     setError(null);
     let failure: ApiError = { code: "unknown" };
     try {
-      const response = await fetch(`/api/trips/${tripId}/crossings`, {
-        method: "POST",
+      const response = await fetch(`/api/trips/${tripId}/crossings${crossing ? `/${crossing.id}` : ""}`, {
+        method: crossing ? "PUT" : "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ from, to: place, ...values }),
       });
-      if (response.ok) return loadPage(tabAddress(tripId, "stays"));
+      if (response.ok) return loadPage(crossing ? `/trips/${tripId}/crossings/${crossing.id}` : tabAddress(tripId, "stays"));
       failure = (await response.json()) as ApiError;
     } catch {
       // The web app or the API did not answer as expected: the general message.
@@ -131,7 +144,7 @@ export function CrossingForm({
     );
   };
 
-  const picker = { tileUrl, messages, locale, withAddress: true, onCancel: () => loadPage(tabAddress(tripId, "stays")) };
+  const picker = { tileUrl, messages, locale, withAddress: true, onCancel };
   return (
     <PageStack>
       <SectionHeading ref={heading} tabIndex={-1}>
@@ -148,6 +161,7 @@ export function CrossingForm({
           <PlacePicker
             key="from"
             {...picker}
+            initial={crossing?.from}
             draft={drafts.from}
             submitLabel={t.next}
             onPick={(place, _source, draft) => {
@@ -162,6 +176,7 @@ export function CrossingForm({
         <PlacePicker
           key="to"
           {...picker}
+          initial={crossing?.to}
           draft={drafts.to}
           busy={busy}
           error={generalMessage}

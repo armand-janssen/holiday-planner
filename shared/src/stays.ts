@@ -1,4 +1,5 @@
 import type { CrossingDates } from "./crossings.ts";
+import type { TripDates } from "./dates.ts";
 import type { MappedPlace } from "./place-details.ts";
 import { conflicts, crossingStep, insideTrip, stayStep } from "./steps.ts";
 
@@ -32,7 +33,7 @@ export const stayHasNight = (stay: StayDates) => stay.departureDate > stay.arriv
  */
 export function stayDatesProblem(
   stay: StayDates,
-  trip: { startDate: string; endDate: string },
+  trip: TripDates,
   others: StayDates[],
   crossings: CrossingDates[] = [],
 ): "stay_outside_trip" | "stay_overlaps" | "stay_overlaps_crossing" | null {
@@ -43,5 +44,5 @@ export function stayDatesProblem(
 }
 
 /** Whether a trip with these dates holds all of `stays`: none falls outside. */
-export const tripHoldsStays = (trip: { startDate: string; endDate: string }, stays: StayDates[]) =>
+export const tripHoldsStays = (trip: TripDates, stays: StayDates[]) =>
   stays.every((stay) => insideTrip(stayStep(stay), trip));

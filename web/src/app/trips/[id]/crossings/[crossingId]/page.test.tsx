@@ -40,7 +40,7 @@ test("a crossing's page: the way back to the Stays tab, both harbours as its one
   const chips = [...document.querySelectorAll('[data-block="chip"]')].map((chip) => chip.textContent);
   expect(chips).toEqual(["Jul 4, 2026 18:45 – Jul 5, 2026", "1 night on board"]);
   expect(screen.getByText("the map")).toBeTruthy();
-  expect(screen.getByRole("button", { name: "Remove" })).toBeTruthy();
+  for (const name of ["Edit", "Remove"]) expect(screen.getByRole("button", { name })).toBeTruthy();
 });
 
 test("each harbour is a card of its own with its name, its link to Google Maps and its address to copy, when it has one", async () => {
@@ -69,6 +69,12 @@ test("an unknown crossing and someone else's trip look the same: not found, with
   cleanup();
   await open({ trip: { error: "not_found" }, crossings: { error: "not_found" } });
   expect(screen.getByRole("alert").textContent).toBe(en.errors.not_found);
+});
+
+test("without an answer about the visitor the page shows nothing of the trip", async () => {
+  await open({ user: null });
+  expect(screen.getByRole("alert").textContent).toBe(en.errors.unknown);
+  expect(screen.queryByText("Zomer")).toBeNull();
 });
 
 test("when the API cannot say who the visitor is, or is too slow with the crossings, the page says so and shows nothing of the trip", async () => {

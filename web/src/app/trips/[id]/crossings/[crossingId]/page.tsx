@@ -33,6 +33,8 @@ export default async function CrossingPage({ params }: { params: Promise<{ id: s
   // this trip looks like a trip that does not exist.
   const crossing = crossingsAnswer.data.find((each) => each.id === crossingId);
   if (!crossing) return refused("not_found");
+  // Only a logged-in user gets this far: without the answer the API is not there.
+  if (!user) return refused("unknown");
   const trip = answer.data;
   return (
     <PageStack>
@@ -62,11 +64,13 @@ export default async function CrossingPage({ params }: { params: Promise<{ id: s
       </SimpleGrid>
       <CrossingActions
         tripId={trip.id}
+        trip={{ startDate: trip.startDate, endDate: trip.endDate }}
         crossing={crossing}
         tileUrl={tileUrl()}
+        locale={locale}
         readOnly={tripAccess(trip.role, "edit") !== "allowed"}
-        // Only the texts the map and the removal show go to the browser.
-        messages={{ crossings: messages.crossings, legs: messages.legs, map: messages.map, errors: messages.errors }}
+        // Only the texts the map, the form and the removal show go to the browser.
+        messages={{ crossings: messages.crossings, legs: messages.legs, places: messages.places, map: messages.map, errors: messages.errors }}
       />
     </PageStack>
   );
