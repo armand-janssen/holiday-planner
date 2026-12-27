@@ -59,14 +59,17 @@ test("the POIs are searched and filtered by category and stay together; the filt
   const asked: string[] = [];
   page.on("request", (request) => new URL(request.url()).pathname.startsWith("/api/") && asked.push(request.url()));
 
-  // On a phone the filters are at most three lines, and each a target for a thumb.
-  expect((await main(page).locator("[data-list-filter]:visible").boundingBox())!.height).toBeLessThanOrEqual(100);
+  // On a phone the filters are at most two lines, a third one with the count comes when they are used, and each is a target for a thumb.
+  const height = async () => (await main(page).locator("[data-list-filter]:visible").boundingBox())!.height;
+  expect(await height()).toBeLessThanOrEqual(100);
   const stay = main(page).getByLabel(en.pois.stay, { exact: true });
   for (const control of [search(page).pois, menu(page, en.pois.category), stay]) expect((await control.boundingBox())!.height).toBeGreaterThanOrEqual(36);
 
   await search(page).pois.fill("creme BRULEE");
   await expect(listed(page)).toHaveCount(1);
   await expect(main(page).getByRole("link", { name: "Plek 8", exact: true })).toBeVisible();
+  await expect(clear(page)).toBeVisible();
+  expect(await height()).toBeLessThanOrEqual(150);
   // Read out too, once the typing stops.
   await expect(main(page).getByRole("status").filter({ hasText: matching(en.pois, 1, 12) })).toHaveCount(1);
   await expectNoSidewaysScroll(page);
@@ -88,6 +91,7 @@ test("the POIs are searched and filtered by category and stay together; the filt
     await page.keyboard.press("Enter");
     await expect(option(page, poiCategories.museum.en)).toBeChecked();
     await page.keyboard.press("ArrowDown");
+    await expect(option(page, poiCategories.beach.en)).toHaveAttribute("data-highlighted", "");
     await page.keyboard.press("Enter");
     await expect(option(page, poiCategories.beach.en)).toBeChecked();
     await page.keyboard.press("Escape");

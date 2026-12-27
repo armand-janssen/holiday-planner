@@ -21,6 +21,7 @@ export function filtersInUse({ search, kinds, stay }: Filters, total: number, in
 
 // Letters that Unicode does not take apart into a plain letter and an accent; and the quotes a phone types for an apostrophe.
 const plain: Record<string, string> = { ø: "o", æ: "ae", œ: "oe", ß: "ss", ł: "l", đ: "d", ð: "d", þ: "th", ı: "i", "’": "'", "‘": "'" };
+const notPlain = new RegExp(`[${Object.keys(plain).join("")}]`, "g");
 
 /** A text without capitals and accents. */
 const fold = (text: string) =>
@@ -28,7 +29,7 @@ const fold = (text: string) =>
     .toLowerCase()
     .normalize("NFKD")
     .replace(/\p{M}/gu, "")
-    .replace(/[øæœßłđðþı’‘]/g, (letter) => plain[letter]!);
+    .replace(notPlain, (letter) => plain[letter]!);
 
 /** Whether an item matches all the filters: each word of the search is somewhere in its name, address or notes. */
 export function matches(
