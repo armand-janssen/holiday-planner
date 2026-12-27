@@ -1,5 +1,5 @@
 import { Link } from "@chakra-ui/react";
-import { gapDates, tripAccess, type Stay, type TripWithRole } from "@holiday-planner/shared";
+import { gapDates, tripAccess, type Crossing, type Stay, type TripWithRole } from "@holiday-planner/shared";
 import NextLink from "next/link";
 import { Refused, type RefusedError } from "../../../../../components/refused.tsx";
 import { PageStack, PageTitle } from "../../../../../components/layout.tsx";
@@ -21,15 +21,19 @@ export default async function NewStayPage({
   const messages = messagesFor(locale);
   // Encoded, so an address cannot ask the API for something else.
   const path = `/trips/${encodeURIComponent((await params).id)}`;
-  const [answer, staysAnswer] = await Promise.all([requestFromApi<TripWithRole>(path), requestFromApi<Stay[]>(`${path}/stays`)]);
+  const [answer, staysAnswer, crossingsAnswer] = await Promise.all([
+    requestFromApi<TripWithRole>(path),
+    requestFromApi<Stay[]>(`${path}/stays`),
+    requestFromApi<Crossing[]>(`${path}/crossings`),
+  ]);
   const refused = (error: RefusedError) => <Refused error={error} messages={messages} />;
   // Someone else's trip and a trip that does not exist look the same, as they do in the API.
   if ("error" in answer) return refused(answer.error);
   const trip = answer.data;
   // A reader gets no form: the API would refuse what it sends.
   if (tripAccess(trip.role, "edit") !== "allowed") return refused("forbidden");
-  // Without the stays the form would start on the wrong dates: an API that is busy or down gets trying again; a refusal still gets the trip's start.
-  if ("error" in staysAnswer && staysAnswer.error === "unavailable") return refused(staysAnswer.error);
+  // Without the stays and crossings the form would start on the wrong dates: an API that is busy or down gets trying again; after a refusal it starts as if there were none.
+  if ([staysAnswer, crossingsAnswer].some((each) => "error" in each && each.error === "unavailable")) return refused("unavailable");
   // Opened from a gap of the timeline (FR-83): its dates, and back to the timeline. Anything else in the address is ignored.
   const { arrival, departure } = await searchParams;
   const gap = gapDates(arrival, departure, trip);
@@ -42,8 +46,9 @@ export default async function NewStayPage({
       <StayForm
         tripId={trip.id}
         trip={{ startDate: trip.startDate, endDate: trip.endDate }}
-        // The new stay arrives when the last of these departs; without them, when the trip starts.
+        // The new stay arrives when the last of these departs, or with the boat that departs then; without them, when the trip starts.
         stays={"error" in staysAnswer ? [] : staysAnswer.data.map(({ arrivalDate, departureDate }) => ({ arrivalDate, departureDate }))}
+        crossings={"error" in crossingsAnswer ? [] : crossingsAnswer.data.map(({ departureDate, arrivalDate }) => ({ departureDate, arrivalDate }))}
         dates={gap ?? undefined}
         back={tabAddress(trip.id, gap ? "timeline" : "stays")}
         tileUrl={tileUrl()}

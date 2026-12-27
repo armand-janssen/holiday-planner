@@ -48,7 +48,7 @@ const three: Legs = {
   totalIncomplete: true,
 };
 
-function show({ trip = summer, tripStays = stays, legs = three as Legs | null, error = null as string | null, readOnly = false, onShowOnMap = vi.fn(), crossings = undefined as Crossing[] | undefined } = {}) {
+function show({ trip = summer, tripStays = stays, legs = three as Legs | null, error = null as string | null, readOnly = false, onShowOnMap = vi.fn(), crossings = [] as Crossing[] } = {}) {
   render(
     <Provider>
       <TripTimeline trip={trip} stays={tripStays} crossings={crossings} pois={pois} legs={legs} error={error} readOnly={readOnly} locale="en" messages={en} onShowOnMap={onShowOnMap} />
@@ -63,14 +63,14 @@ test("the timeline runs from home through each stay in date order back home, wit
   show();
   expect(steps().map((item) => [item.dataset.block, item.textContent])).toEqual([
     ["step", "Thuis"],
-    ["step", "1 day not plannedJul 4, 2026 – Jul 5, 2026Add a stay here"],
+    ["step", "1 day not plannedJul 4, 2026 – Jul 5, 2026Add a stay hereAdd a crossing here"],
     ["connector", "Thuis → De Berk64.9 km43 min"],
     // "Show on map" is its icon alone in the default theme (FR-74).
     ["step", "De BerkCampingJul 5, 2026 – Jul 8, 20263 nightsJul 6, 2026RijksmuseumStrandNo dayBakker"],
-    ["step", "2 days not plannedJul 8, 2026 – Jul 10, 2026Add a stay here"],
+    ["step", "2 days not plannedJul 8, 2026 – Jul 10, 2026Add a stay hereAdd a crossing here"],
     ["connector", "De Berk → Hotel MaasNo route found"],
     ["step", "Hotel MaasHotelJul 10, 2026 – Jul 14, 20264 nightsJul 11, 2026Vrijthof"],
-    ["step", "4 days not plannedJul 14, 2026 – Jul 18, 2026Add a stay here"],
+    ["step", "4 days not plannedJul 14, 2026 – Jul 18, 2026Add a stay hereAdd a crossing here"],
     ["connector", "Hotel Maas → Thuis185.6 km2 hr 4 min"],
     ["step", "ThuisThe whole journey: at least 250.5 km"],
   ]);
@@ -108,16 +108,17 @@ test("a stay's picture that already failed before the page was ready leaves its 
   expect(card.querySelector("img")).toBeNull();
 });
 
-test("a gap's \"add a stay here\" opens the new stay with the gap's dates; \"show on map\" chooses the stay", () => {
+test("a gap's \"add a stay here\" and \"add a crossing here\" open the new stay and the new crossing with the gap's dates; \"show on map\" chooses the stay", () => {
   const onShowOnMap = show();
   expect(within(steps()[4]!).getByRole("link", { name: en.timeline.addHere }).getAttribute("href")).toBe("/trips/7/stays/new?arrival=2026-07-08&departure=2026-07-10");
+  expect(within(steps()[4]!).getByRole("link", { name: en.timeline.addCrossingHere }).getAttribute("href")).toBe("/trips/7/crossings/new?arrival=2026-07-08&departure=2026-07-10");
   fireEvent.click(within(steps()[6]!).getByRole("button", { name: `${en.timeline.showOnMap}: Hotel Maas` }));
   expect(onShowOnMap).toHaveBeenCalledWith("4");
 });
 
 test("a reader sees the whole timeline without anything to add", () => {
   show({ readOnly: true });
-  expect(within(timeline()).queryAllByRole("link", { name: en.timeline.addHere })).toEqual([]);
+  for (const name of [en.timeline.addHere, en.timeline.addCrossingHere]) expect(within(timeline()).queryAllByRole("link", { name })).toEqual([]);
   expect(steps()[1]!.textContent).toBe("1 day not plannedJul 4, 2026 – Jul 5, 2026");
   // Showing a stay on the map changes nothing: a reader has it too.
   expect(within(timeline()).getAllByRole("button", { name: new RegExp(`^${en.timeline.showOnMap}: `) })).toHaveLength(2);
@@ -164,13 +165,13 @@ test("a crossing is a card between its drives: both harbours as the link to its 
     ["step", "Kiel → GöteborgCrossingJul 4, 2026 18:45 – Jul 5, 20261 night on board"],
     ["connector", "Göteborg → De Berk……"],
     ["step", "De BerkCampingJul 5, 2026 – Jul 8, 20263 nightsJul 6, 2026RijksmuseumStrandNo dayBakker"],
-    ["step", "1 day not plannedJul 8, 2026 – Jul 9, 2026Add a stay here"],
+    ["step", "1 day not plannedJul 8, 2026 – Jul 9, 2026Add a stay hereAdd a crossing here"],
     ["connector", "De Berk → Puttgarden……"],
     ["step", "Puttgarden → RødbyCrossingJul 9, 2026 – Jul 9, 2026"],
-    ["step", "1 day not plannedJul 9, 2026 – Jul 10, 2026Add a stay here"],
+    ["step", "1 day not plannedJul 9, 2026 – Jul 10, 2026Add a stay hereAdd a crossing here"],
     ["connector", "Rødby → Hotel Maas……"],
     ["step", "Hotel MaasHotelJul 10, 2026 – Jul 14, 20264 nightsJul 11, 2026Vrijthof"],
-    ["step", "4 days not plannedJul 14, 2026 – Jul 18, 2026Add a stay here"],
+    ["step", "4 days not plannedJul 14, 2026 – Jul 18, 2026Add a stay hereAdd a crossing here"],
     ["connector", "Hotel Maas → Thuis……"],
     ["step", "ThuisCalculating the routes…"],
   ]);

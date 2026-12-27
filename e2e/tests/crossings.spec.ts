@@ -301,3 +301,92 @@ test("a reader sees the crossings and their page, with nothing to add, change or
   await expect(main(page).getByRole("alert")).toHaveText(en.errors.forbidden);
   await expect(button(page, t.next)).toHaveCount(0);
 });
+
+const timeline = (page: Page) => main(page).getByRole("list", { name: en.timeline.label });
+const setHome = async (page: Page) => expect((await page.request.put(`/api${tripUrl}/home`, { data: { name: "Thuis", lat: 52, lon: 5 } })).status()).toBe(200);
+const vik = { name: "Camping Vik", lat: 58.5, lon: 12.3 };
+/** The new stay starts on `arrival`; it is given the departure `departure`. */
+const chooseStayDates = async (page: Page, arrival: string, departure: string) => {
+  await expect(field(page, en.stays.arrivalDate)).toHaveValue(arrival);
+  await field(page, en.stays.departureDate).fill(departure);
+};
+/** The whole journey: home, the drive to Kiel, the night boat, the drive to the first stay on day 2, its nights, and home. */
+async function expectJourney(page: Page) {
+  await expect(timeline(page).locator(":scope > li")).toHaveText([
+    "Thuis",
+    /^Thuis → Kiel[\d,.]+ km/,
+    `${boatName}${t.crossing}Jul 4, 2026 – Jul 5, 20261 night on board`,
+    /^Göteborg → Camping Vik[\d,.]+ km/,
+    /^Camping Vik.*Jul 5, 2026 – Jul 18, 202613 nights$/,
+    /^Camping Vik → Thuis[\d,.]+ km/,
+    /^Thuis/,
+  ]);
+  await expectNoSidewaysScroll(page);
+}
+
+test("stay first: the first stay on day 2, then the boat from the gap of day 1; Cancel and saving open the timeline, and the harbours can be chosen in the route tool", async ({ page }) => {
+  await setHome(page);
+  await page.goto(`${tripUrl}/stays/new`);
+  await fillHarbour(page, vik);
+  await field(page, en.stays.arrivalDate).fill("2026-07-05");
+  await chooseStayDates(page, "2026-07-05", "2026-07-18");
+  await button(page, en.places.save).click();
+  await expect(page).toHaveURL(`${tripUrl}?tab=stays`);
+
+  await openTab(page, en.timeline.title);
+  const addHere = timeline(page).getByRole("link", { name: en.timeline.addCrossingHere, exact: true });
+  await expect(addHere).toHaveCount(1);
+  await expectNoSidewaysScroll(page);
+  await addHere.click();
+  await expect(page).toHaveURL(`${tripUrl}/crossings/new?arrival=2026-07-04&departure=2026-07-05`);
+  await button(page, en.places.cancel).click();
+  await expect(page).toHaveURL(tripUrl);
+
+  await addHere.click();
+  await fillHarbour(page, kiel);
+  await button(page, t.next).click();
+  // The gap's first day, not the day the stay ends.
+  await expect(field(page, t.departureDate)).toHaveValue("2026-07-04");
+  await expect(field(page, t.arrivalDate)).toHaveValue("2026-07-05");
+  await fillHarbour(page, goteborg);
+  await button(page, en.places.save).click();
+  await expect(page).toHaveURL(tripUrl);
+  await expectJourney(page);
+
+  await openTab(page, en.route.title);
+  const [from, to] = [field(page, en.route.from), field(page, en.route.to)];
+  await expect(from.locator("option")).toHaveText(["Thuis", "Kiel", "Göteborg", "Camping Vik"]);
+  await from.selectOption({ label: "Göteborg" });
+  await to.selectOption({ label: "Camping Vik" });
+  await button(page, en.route.calculate).click();
+  await expect(main(page).getByRole("status")).toHaveText(/^[\d,.]+ km/);
+
+  // Dates in the address that are not inside the trip: the day the journey ends, and the Stays tab.
+  await page.goto(`${tripUrl}/crossings/new?arrival=2026-07-01&departure=2026-07-03`);
+  await fillHarbour(page, kiel);
+  await button(page, t.next).click();
+  await expect(field(page, t.departureDate)).toHaveValue("2026-07-18");
+  await button(page, en.places.cancel).click();
+  await expect(page).toHaveURL(`${tripUrl}?tab=stays`);
+});
+
+test("crossing first: the boat from the Stays tab, then a new stay that starts on day 2, when the boat arrives", async ({ page }) => {
+  await setHome(page);
+  await page.goto(`${tripUrl}?tab=stays`);
+  await main(page).getByRole("link", { name: t.add }).click();
+  await fillHarbour(page, kiel);
+  await button(page, t.next).click();
+  await fillHarbour(page, goteborg);
+  await button(page, en.places.save).click();
+  await expect(page).toHaveURL(`${tripUrl}?tab=stays`);
+  await expect(listed(page)).toHaveCount(1);
+
+  await main(page).locator(`a[href="${tripUrl}/stays/new"]`).click();
+  await fillHarbour(page, vik);
+  await expect(field(page, en.stays.departureDate)).toHaveValue("2026-07-06");
+  await chooseStayDates(page, "2026-07-05", "2026-07-18");
+  await button(page, en.places.save).click();
+  await expect(page).toHaveURL(`${tripUrl}?tab=stays`);
+  await openTab(page, en.timeline.title);
+  await expectJourney(page);
+});

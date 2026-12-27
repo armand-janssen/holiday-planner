@@ -90,7 +90,7 @@ test("a gap's dates in a new stay's address are taken only when both are dates i
   expect(gapDates(["2026-07-11", "2026-07-12"], "2026-07-14", trip)).toBeNull();
 });
 
-const boat = (id: string, departureDate: string, arrivalDate: string, departureTime: string | null = null) => ({ id, departureDate, arrivalDate, departureTime });
+const boat = (id: string, departureDate: string, arrivalDate: string, departureTime: string | null = null) => ({ id, from: "a harbour", departureDate, arrivalDate, departureTime });
 
 test("a night boat on the first day: home, the drive to the harbour, the boat with its night, the drive to the first stay; a night on board is no gap", () => {
   const there = boat("x", "2026-07-04", "2026-07-05");
@@ -134,4 +134,9 @@ test("crossings without stays have a timeline; two on one day go by departure ti
     { kind: "crossing", crossing: evening, nights: 0 },
     { kind: "gap", arrivalDate: "2026-07-04", departureDate: "2026-07-18", nights: 14 },
   ]);
+});
+
+test("the harbour it departs from makes a step a crossing: a stay with a departure time is still a stay", () => {
+  const first = { ...stay("a", "2026-07-04", "2026-07-18"), departureTime: "10:00" };
+  expect(tripTimeline(trip, [first], false)).toEqual([{ kind: "stay", stay: first, nights: 14 }]);
 });

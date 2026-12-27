@@ -56,7 +56,7 @@ export function tripTimeline<S extends StayDates, C extends OrderedCrossing = ne
 }
 
 /**
- * The dates of a gap that a new stay's address carries (`?arrival=...&departure=...`): taken only
+ * The dates of a gap that the address of a new stay or crossing carries (`?arrival=...&departure=...`): taken only
  * when both are dates inside `trip` with a night between them, else null and the address is ignored.
  */
 export function gapDates(arrival: unknown, departure: unknown, trip: TripDates): StayDates | null {

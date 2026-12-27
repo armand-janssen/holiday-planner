@@ -248,6 +248,8 @@ test("the legs go over a crossing: to its departure harbour and on from its arri
   await owner("DELETE", `${path}/crossings/${boat.body.id}`);
   expect((await legs()).legs).toEqual([leg(home, berk, 4680), leg(berk, home, 4680)]);
   const at = ({ lat, lon }: typeof kiel) => `${lat},${lon}`;
+  // The drive to the harbour was asked for, in the form the two crossings below are looked for in.
+  expect(routes).toContain(`${at(home)} > ${at(kiel)}`);
   expect(routes).not.toContain(`${at(kiel)} > ${at(goteborg)}`);
   expect(routes).not.toContain(`${at(kiel)} > ${at(maas)}`);
 });
