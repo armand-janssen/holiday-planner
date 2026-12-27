@@ -5,6 +5,7 @@ import {
   HEALTH_PATH,
   LANGUAGES,
   MAX_PHOTO_WORDS,
+  journey,
   NO_DETAILS,
   parseCoordinates,
   PERMISSIONS,
@@ -55,7 +56,7 @@ import type { PictureStore } from "./pictures.ts";
 import { listPois, poiRoute } from "./pois.ts";
 import { isochroneMaxMinutes, type Router } from "./routing.ts";
 import { acceptInvite, changeMember, createInvite, inviteInfo, listInvites, listMembers, removeMember, revokeInvite, signUp } from "./sharing.ts";
-import { crossingRoute } from "./crossings.ts";
+import { crossingRoute, listCrossings } from "./crossings.ts";
 import { listStays, stayRoute } from "./stays.ts";
 import { accessTrip, createTrip, deleteTrip, listTrips, setHome, tripInput, updateTrip } from "./trips.ts";
 import { createUser, listUsers, updateUser, type UserChanges } from "./users.ts";
@@ -599,12 +600,13 @@ export function createApp(
           return response.end();
         }
       }
-      // The trip's legs: the routes between home and the stays, for the trip's travel mode.
+      // The trip's legs: the routes between home, the stays and the crossings' harbours, for the trip's travel mode.
       if (inTrip === "/legs" && method === "GET") {
         const trip = await tripFor("view");
         if (!trip) return;
         // Always an answer: a leg whose route cannot be had says so itself.
-        return sendJson(response, 200, await tripLegs(trip, await listStays(db, tripId), router, travelFactors, session.id));
+        const [stays, crossings] = await Promise.all([listStays(db, tripId), listCrossings(db, tripId)]);
+        return sendJson(response, 200, await tripLegs(trip, journey(stays, crossings), router, travelFactors, session.id));
       }
       // The travel times from a stay to its POIs, by car, by bike and on foot.
       const travelStay = /^\/stays\/([1-9]\d{0,17})\/travel-times$/.exec(inTrip)?.[1];

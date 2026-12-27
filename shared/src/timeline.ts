@@ -1,4 +1,6 @@
+import { isCrossing, journey, type OrderedCrossing } from "./crossings.ts";
 import { addDays, type TripDates } from "./dates.ts";
+import { crossingStep, stayStep } from "./steps.ts";
 import { stayDatesProblem, stayHasNight, type StayDates } from "./stays.ts";
 
 // The timeline of a trip (FR-83). Dates are calendar dates (`2026-07-04`) and sort as text.
@@ -10,38 +12,47 @@ export const nights = (from: string, to: string) =>
 
 /**
  * An item of the timeline: home; the leg travelled there, by its place in the trip's legs (`legEnds`);
- * a stay with its nights; a gap, the nights no stay has, from its arrival to its departure date.
+ * a stay with its nights; a crossing with its nights on board; a gap, the nights no stay or crossing
+ * has, from its arrival to its departure date.
  */
-export type TimelineItem<S extends StayDates> =
+export type TimelineItem<S extends StayDates, C extends OrderedCrossing> =
   | { kind: "home" }
   | { kind: "leg"; index: number }
   | { kind: "stay"; stay: S; nights: number }
+  | { kind: "crossing"; crossing: C; nights: number }
   | ({ kind: "gap"; nights: number } & StayDates);
 
 /**
- * The timeline of a trip from top to bottom: with a home (`hasHome`), home, each stay in date order
- * with the leg to it before it, the leg back and home again; without one, only the legs between the
- * stays. A gap comes before the leg after it. Without stays there is no timeline.
+ * The timeline of a trip from top to bottom: with a home (`hasHome`), home, each stay and crossing in
+ * the order of the journey with the leg to it before it, the leg back and home again; without one,
+ * only the legs between the steps. A gap comes before the leg after it. Without stays and crossings
+ * there is no timeline.
  */
-export function tripTimeline<S extends StayDates>(trip: TripDates, stays: S[], hasHome: boolean): TimelineItem<S>[] {
-  if (stays.length === 0) return [];
-  const ordered = [...stays].sort((one, other) => (one.arrivalDate < other.arrivalDate ? -1 : 1));
-  const steps: TimelineItem<S>[] = hasHome ? [{ kind: "home" }] : [];
-  // Where the last step ended: the gap before the next stay starts there.
+export function tripTimeline<S extends StayDates, C extends OrderedCrossing = never>(
+  trip: TripDates,
+  stays: S[],
+  hasHome: boolean,
+  crossings: C[] = [],
+): TimelineItem<S, C>[] {
+  const ordered = journey(stays, crossings);
+  if (ordered.length === 0) return [];
+  const items: TimelineItem<S, C>[] = hasHome ? [{ kind: "home" }] : [];
+  // Where the last step ended: the gap before the next one starts there.
   let from = trip.startDate;
   const gapUntil = (date: string) => {
-    if (date > from) steps.push({ kind: "gap", arrivalDate: from, departureDate: date, nights: nights(from, date) });
+    if (date > from) items.push({ kind: "gap", arrivalDate: from, departureDate: date, nights: nights(from, date) });
   };
-  ordered.forEach((stay, index) => {
-    gapUntil(stay.arrivalDate);
-    // The legs as `legEnds` gives them: without a home the first leg goes to the second stay.
-    if (hasHome || index > 0) steps.push({ kind: "leg", index: hasHome ? index : index - 1 });
-    steps.push({ kind: "stay", stay, nights: nights(stay.arrivalDate, stay.departureDate) });
-    from = stay.departureDate;
+  ordered.forEach((step, index) => {
+    const { start, end } = isCrossing(step) ? crossingStep(step) : stayStep(step);
+    gapUntil(start);
+    // The legs as `legEnds` gives them: without a home the first leg goes to the second step.
+    if (hasHome || index > 0) items.push({ kind: "leg", index: hasHome ? index : index - 1 });
+    items.push(isCrossing(step) ? { kind: "crossing", crossing: step, nights: nights(start, end) } : { kind: "stay", stay: step, nights: nights(start, end) });
+    from = end;
   });
   gapUntil(trip.endDate);
-  if (hasHome) steps.push({ kind: "leg", index: ordered.length }, { kind: "home" });
-  return steps;
+  if (hasHome) items.push({ kind: "leg", index: ordered.length }, { kind: "home" });
+  return items;
 }
 
 /**

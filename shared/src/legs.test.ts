@@ -36,3 +36,25 @@ test("fewer than two points to connect are no legs", () => {
   expect(legEnds(home, [])).toEqual([]);
   expect(legEnds(null, [berk])).toEqual([]);
 });
+
+const kiel = { name: "Kiel", lat: 54.3233, lon: 10.1394 };
+const goteborg = { name: "Göteborg", lat: 57.7089, lon: 11.9746 };
+const there = { from: kiel, to: goteborg };
+const back = { from: goteborg, to: kiel };
+const ends = (...args: Parameters<typeof legEnds>) => legEnds(...args).map(({ from, to }) => `${from.name} > ${to.name}`);
+
+test("the legs go to a crossing's departure harbour and on from its arrival harbour; the crossing itself is no leg", () => {
+  // The trip that starts with a night boat, and the same trip with the boat back too.
+  expect(ends(home, [there, { place: berk }])).toEqual(["Thuis > Kiel", "Göteborg > De Berk", "De Berk > Thuis"]);
+  expect(ends(home, [there, { place: berk }, back])).toEqual(["Thuis > Kiel", "Göteborg > De Berk", "De Berk > Göteborg", "Kiel > Thuis"]);
+  // Between two stays, and two boats after each other.
+  expect(ends(null, [{ place: berk }, there, { place: maas }])).toEqual(["De Berk > Kiel", "Göteborg > Hotel Maas"]);
+  expect(ends(home, [{ from: berk, to: maas }, there])).toEqual(["Thuis > De Berk", "Hotel Maas > Kiel", "Göteborg > Thuis"]);
+});
+
+test("crossings without stays have legs too; without a home the journey runs from its first to its last step", () => {
+  expect(ends(home, [there])).toEqual(["Thuis > Kiel", "Göteborg > Thuis"]);
+  expect(ends(null, [there])).toEqual([]);
+  expect(ends(null, [there, back])).toEqual(["Göteborg > Göteborg"]);
+  expect(ends(null, [there, { place: berk }])).toEqual(["Göteborg > De Berk"]);
+});

@@ -89,3 +89,49 @@ test("a gap's dates in a new stay's address are taken only when both are dates i
   expect(gapDates("2026-07-11", undefined, trip)).toBeNull();
   expect(gapDates(["2026-07-11", "2026-07-12"], "2026-07-14", trip)).toBeNull();
 });
+
+const boat = (id: string, departureDate: string, arrivalDate: string, departureTime: string | null = null) => ({ id, departureDate, arrivalDate, departureTime });
+
+test("a night boat on the first day: home, the drive to the harbour, the boat with its night, the drive to the first stay; a night on board is no gap", () => {
+  const there = boat("x", "2026-07-04", "2026-07-05");
+  const first = stay("a", "2026-07-05", "2026-07-17");
+  const back = boat("y", "2026-07-17", "2026-07-18");
+  expect(tripTimeline(trip, [first], true, [back, there])).toEqual([
+    { kind: "home" },
+    { kind: "leg", index: 0 },
+    { kind: "crossing", crossing: there, nights: 1 },
+    { kind: "leg", index: 1 },
+    { kind: "stay", stay: first, nights: 12 },
+    { kind: "leg", index: 2 },
+    { kind: "crossing", crossing: back, nights: 1 },
+    { kind: "leg", index: 3 },
+    { kind: "home" },
+  ]);
+});
+
+test("a crossing within one day splits the gap it falls in, each part with its own dates", () => {
+  const first = stay("a", "2026-07-04", "2026-07-12");
+  const ferry = boat("x", "2026-07-13", "2026-07-13");
+  expect(tripTimeline({ ...trip, endDate: "2026-07-14" }, [first], true, [ferry])).toEqual([
+    { kind: "home" },
+    { kind: "leg", index: 0 },
+    { kind: "stay", stay: first, nights: 8 },
+    { kind: "gap", arrivalDate: "2026-07-12", departureDate: "2026-07-13", nights: 1 },
+    { kind: "leg", index: 1 },
+    { kind: "crossing", crossing: ferry, nights: 0 },
+    { kind: "gap", arrivalDate: "2026-07-13", departureDate: "2026-07-14", nights: 1 },
+    { kind: "leg", index: 2 },
+    { kind: "home" },
+  ]);
+});
+
+test("crossings without stays have a timeline; two on one day go by departure time, with the leg between them", () => {
+  const evening = boat("x", "2026-07-04", "2026-07-04", "18:00");
+  const morning = boat("y", "2026-07-04", "2026-07-04", "09:00");
+  expect(tripTimeline(trip, [], false, [evening, morning])).toEqual([
+    { kind: "crossing", crossing: morning, nights: 0 },
+    { kind: "leg", index: 0 },
+    { kind: "crossing", crossing: evening, nights: 0 },
+    { kind: "gap", arrivalDate: "2026-07-04", departureDate: "2026-07-18", nights: 14 },
+  ]);
+});

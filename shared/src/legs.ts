@@ -5,7 +5,8 @@ import type { TravelMode } from "./index.ts";
 export type LegRoute = { distanceMeters: number; durationSeconds: number; geometry: Coordinates[] };
 
 /**
- * A leg of a trip: from home or a stay to the next stay or back home. It has its route, or a
+ * A leg of a trip: from home, a stay or the harbour a boat arrives at to the next stay, the next boat's
+ * departure harbour or back home. It has its route, or a
  * status instead: "unavailable" when the route cannot be had right now, "no_route" when none exists.
  */
 export type Leg = { from: Place; to: Place } & (LegRoute | { status: "unavailable" | "no_route" });
@@ -28,12 +29,19 @@ export const DEFAULT_TRAVEL_FACTORS: TravelFactors = { caravan: 1.3, camper: 1.1
 export const legDuration = (carSeconds: number, travelMode: TravelMode, factors: TravelFactors = DEFAULT_TRAVEL_FACTORS) =>
   Math.round(carSeconds * (travelMode === "car" ? 1 : factors[travelMode]));
 
+/** Where a step of the journey is: a place, a stay at its place, or a crossing between its two harbours. */
+type LegStep = Place | { place: Place } | { from: Place; to: Place };
+
+const arriveAt = (step: LegStep) => ("place" in step ? step.place : "from" in step ? step.from : step);
+const leaveFrom = (step: LegStep) => ("place" in step ? step.place : "to" in step ? step.to : step);
+
 /**
- * Where each leg of a trip starts and ends, given its home and the places of its stays in order
- * of arrival: with a home, home to the first stay, stay to stay and the last stay back home;
- * without one, only stay to stay. A home without stays is one point: nothing to connect.
+ * Where each leg of a trip starts and ends, given its home and its steps in the order of the journey
+ * (`journey`): from where a step ends to where the next one starts, so a crossing itself is no leg.
+ * With a home the first leg starts and the last one ends there. A home without steps is one point:
+ * nothing to connect.
  */
-export function legEnds(home: Place | null, stays: Place[]): Pick<Leg, "from" | "to">[] {
-  const points = home && stays.length > 0 ? [home, ...stays, home] : stays;
-  return points.slice(1).map((to, index) => ({ from: points[index]!, to }));
+export function legEnds(home: Place | null, steps: LegStep[]): Pick<Leg, "from" | "to">[] {
+  const points = home && steps.length > 0 ? [home, ...steps, home] : steps;
+  return points.slice(1).map((step, index) => ({ from: leaveFrom(points[index]!), to: arriveAt(step) }));
 }

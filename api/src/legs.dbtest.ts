@@ -19,6 +19,7 @@ let url: string;
 // An OpenRouteService of the test's own: every route is 100 km and an hour, and it counts what it is asked.
 let ors: Server;
 let asked: number;
+let routes: string[];
 let orsStatus: number;
 // The latitude of a starting point that OpenRouteService finds no route from.
 let noRouteFrom: number | null;
@@ -32,6 +33,7 @@ beforeEach(async () => {
   db = new Pool({ ...connection, database: name });
   await migrate(db);
   asked = 0;
+  routes = [];
   orsStatus = 200;
   noRouteFrom = null;
   ors = createServer(async (request, response) => {
@@ -39,6 +41,7 @@ beforeEach(async () => {
     for await (const chunk of request) chunks.push(chunk as Buffer);
     const { coordinates } = JSON.parse(Buffer.concat(chunks).toString()) as { coordinates: [number, number][] };
     asked++;
+    routes.push(coordinates.map(([lon, lat]) => `${lat},${lon}`).join(" > "));
     if (coordinates[0]![1] === noRouteFrom) {
       return void response.writeHead(404, { "content-type": "application/json" }).end(JSON.stringify({ error: { code: 2009, message: "Route could not be found" } }));
     }
@@ -215,4 +218,54 @@ test("a leg without a route says no_route, is cached as that, and leaves the tot
   orsStatus = 500;
   expect(await owner("GET", `${path}/legs`)).toEqual(answer);
   expect(asked).toBe(3);
+});
+
+const kiel = { name: "Kiel", lat: 54.3233, lon: 10.1394 };
+const goteborg = { name: "Göteborg", lat: 57.7089, lon: 11.9746 };
+const tour = { name: "Tour Eiffel", lat: 48.8584, lon: 2.2945 };
+const crossing = (from: typeof kiel, to: typeof kiel, departureDate: string, arrivalDate: string, departureTime?: string) => ({ from, to, departureDate, arrivalDate, departureTime });
+
+test("the legs go over a crossing: to its departure harbour and on from its arrival harbour, with new legs after each change and never a route for the crossing itself", async () => {
+  const owner = await userWithSession("owner");
+  const path = `/trips/${(await owner("POST", "/trips", { ...summer, travelMode: "caravan" })).body.id}`;
+  await owner("PUT", `${path}/home`, home);
+  const legs = async () => (await owner("GET", `${path}/legs`)).body;
+  // Crossings without stays have legs too.
+  const boat = await owner("POST", `${path}/crossings`, crossing({ ...kiel, address: "Kai 1" } as typeof kiel, goteborg, "2026-07-04", "2026-07-05"));
+  expect(await legs()).toEqual({ legs: [leg(home, kiel, 4680), leg(goteborg, home, 4680)], totalDistanceMeters: 200000, totalIncomplete: false });
+  const first = await owner("POST", `${path}/stays`, stay(berk, "2026-07-05", "2026-07-08"));
+  const answer = { legs: [leg(home, kiel, 4680), leg(goteborg, berk, 4680), leg(berk, home, 4680)], totalDistanceMeters: 300000, totalIncomplete: false };
+  expect(await legs()).toEqual(answer);
+  // From the cache the second time: four routes were asked for, each once.
+  expect(await legs()).toEqual(answer);
+  expect(asked).toBe(4);
+
+  // Moved to after the stay, and with another arrival harbour.
+  await owner("PUT", `${path}/crossings/${boat.body.id}`, crossing(kiel, maas, "2026-07-08", "2026-07-09"));
+  expect((await legs()).legs).toEqual([leg(home, berk, 4680), leg(berk, kiel, 4680), leg(maas, home, 4680)]);
+  await owner("PUT", `${path}/stays/${first.body.id}`, stay(berk, "2026-07-09", "2026-07-12"));
+  expect((await legs()).legs).toEqual([leg(home, kiel, 4680), leg(maas, berk, 4680), leg(berk, home, 4680)]);
+  await owner("DELETE", `${path}/crossings/${boat.body.id}`);
+  expect((await legs()).legs).toEqual([leg(home, berk, 4680), leg(berk, home, 4680)]);
+  const at = ({ lat, lon }: typeof kiel) => `${lat},${lon}`;
+  expect(routes).not.toContain(`${at(kiel)} > ${at(goteborg)}`);
+  expect(routes).not.toContain(`${at(kiel)} > ${at(maas)}`);
+});
+
+test("two crossings on one day go by departure time, one without a time last; a drive from a harbour without a route says so and is cached as that", async () => {
+  const owner = await userWithSession("owner");
+  const path = `/trips/${(await owner("POST", "/trips", summer)).body.id}`;
+  const day = "2026-07-08";
+  await owner("POST", `${path}/crossings`, crossing(maas, kiel, day, day));
+  await owner("POST", `${path}/crossings`, crossing(goteborg, tour, day, day, "18:00"));
+  await owner("POST", `${path}/crossings`, crossing(kiel, maas, day, day, "09:00"));
+  await owner("POST", `${path}/stays`, stay(berk, "2026-07-05", day));
+  const answer = { legs: [leg(berk, kiel), leg(maas, goteborg), leg(tour, maas)], totalDistanceMeters: 300000, totalIncomplete: false };
+  expect((await owner("GET", `${path}/legs`)).body).toEqual(answer);
+  noRouteFrom = kiel.lat;
+  await owner("PUT", `${path}/home`, home);
+  const last = async () => (await owner("GET", `${path}/legs`)).body.legs.at(-1);
+  expect(await last()).toEqual({ from: kiel, to: home, status: "no_route" });
+  noRouteFrom = null;
+  expect(await last()).toEqual({ from: kiel, to: home, status: "no_route" });
 });

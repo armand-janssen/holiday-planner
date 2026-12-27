@@ -1,4 +1,4 @@
-import type { Coordinates, Stay } from "@holiday-planner/shared";
+import type { Coordinates, Crossing, Stay } from "@holiday-planner/shared";
 import { expect, test } from "vitest";
 import { travelFactors, tripLegs } from "./legs.ts";
 import type { Router } from "./routing.ts";
@@ -175,4 +175,28 @@ test("the routes are asked for the user the legs are for, so they count for that
   };
   await tripLegs({ home, travelMode: "car" }, [berk, maas], router, undefined, "7");
   expect(users).toEqual(["7", "7", "7"]);
+});
+
+test("a crossing gives the drives to and from its harbours, for the travel mode; its own route is never asked for and is in no distance or time", async () => {
+  const harbour = (name: string, lat: number, lon: number) => ({ name, lat, lon, osm: { type: "W" as const, id: 2 }, address: "Kai 1", mapsQuery: `${name}, Kai 1` });
+  const boat: Crossing = {
+    id: "9", from: harbour("Kiel", 54, 10), to: harbour("Göteborg", 58, 12),
+    departureDate: "2026-07-04", arrivalDate: "2026-07-05", departureTime: null, arrivalTime: null,
+  };
+  const { router, asked } = fakeRouter((from) => (from.lat === 52 ? "no_route" : undefined));
+  const first = stayAt("1", "Noord", 48, 5);
+  const start = { name: "Thuis", lat: 52, lon: 4 };
+  const kiel = { name: "Kiel", lat: 54, lon: 10 };
+  const goteborg = { name: "Göteborg", lat: 58, lon: 12 };
+  // The ends are the places as such, as those of a stay.
+  expect(await tripLegs({ home: start, travelMode: "caravan" }, [boat, first], router)).toEqual({
+    legs: [
+      { from: start, to: kiel, status: "no_route" },
+      { from: goteborg, to: end(first), distanceMeters: 10000, durationSeconds: 780, geometry: [goteborg, end(first)] },
+      { from: end(first), to: start, distanceMeters: 4000, durationSeconds: 312, geometry: [end(first), start] },
+    ],
+    totalDistanceMeters: 14000,
+    totalIncomplete: true,
+  });
+  expect([...asked].sort()).toEqual(["driving-car 48,5 > 52,4", "driving-car 52,4 > 54,10", "driving-car 58,12 > 48,5"]);
 });
