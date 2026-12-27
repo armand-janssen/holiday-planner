@@ -202,7 +202,10 @@ points of interest (museum, other city, village, winery etc.), and by assigning 
 - FR-32: Clicking a marker shows details (name, category, notes, travel times); of a harbour its name as the link to the
   crossing's page (no link on that page itself), its date, and its time when known.
 - FR-33: The map can zoom to the full trip, harbours included, or to a single stay. A crossing chosen to be shown on
-  the map has both harbours in view, with the popup of its departure harbour open.
+  the map has both harbours in view, with the popup of its departure harbour open. A stay or POI chosen that way (from
+  the timeline, FR-83, or its row on the Stays or POIs tab, FR-80 and FR-42) is zoomed in on, with its marker in the middle
+  (lower where its popup needs the room) and its popup open; a map that is already closer keeps its zoom. One place is
+  chosen at a time, and choosing it again shows it again.
 - FR-34: OpenStreetMap attribution is always visible.
 - FR-35: Every place (home, stay, harbour of a crossing, POI) has an "Open in Google Maps" action that shows
   that place in Google Maps (the app on a phone), without a route to it, via the Google Maps
@@ -229,7 +232,7 @@ points of interest (museum, other city, village, winery etc.), and by assigning 
 - FR-42: The trip's POIs tab lists every POI of the trip, grouped per stay. Each stay that has POIs
   is a group, in date order, with its name as the link to its page and its dates; the POIs without
   a stay are the last group, there only when there are any. Each POI shows its category's icon, its
-  name as the link to its page, its category, its link to Google Maps, and its day when it has one
+  name as the link to its page, its category, its "show on map" button (FR-80), its link to Google Maps, and its day when it has one
   (FR-50); one without a stay also its distances of FR-23. Within a stay the POIs are by day in the
   day's order (FR-51), then those without a day. Each group has a heading and a list with a name.
   Opening the tab asks no outside service anything.
@@ -297,7 +300,8 @@ points of interest (museum, other city, village, winery etc.), and by assigning 
   Maps) stays a link but has the frame of the row's buttons, in both styles. In a list (stays, POIs, a stay's
   POIs) "open in Google Maps" is the icon alone in every theme, at the right edge of the row and level with the
   name, so these buttons are exactly under each other; its frame and icon have neutral colours there, quieter than
-  the name. A main action and a form's buttons always show
+  the name. "Show on map" on the Stays and POIs tabs is a button with that same look, in a column of its own before it.
+  A main action and a form's buttons always show
   their text, and every action without an icon its text in every theme. The icons are Lucide's,
   bundled with the app: for edit, delete, remove, add, refresh, close, search, open in Google Maps,
   whole trip and the four tabs of the trip page (next to their text), and in lists for each kind of
@@ -375,6 +379,9 @@ points of interest (museum, other city, village, winery etc.), and by assigning 
   the journey (FR-08): each with its harbours ("Kiel → Göteborg") as the link to its page, its dates, the times when known and
   the nights on board, with "add a crossing" for someone who may edit; a reader of a trip without
   crossings does not see that card.
+  Each stay on the Stays tab and each POI on the POIs tab has a "show on map" button for everyone who sees the trip: it
+  shows the place on the map as FR-33 says, and on a phone scrolls the page to the map. The open tab stays open, on a wide
+  screen the list stays where it is, and while selecting POIs (FR-12) it does not select the row.
   A crossing's page shows its harbours as the title, the dates, the times when known and the nights on
   board, then each harbour in a card of its own (next to each other on a wide screen) with its name,
   "Open in Google Maps" (FR-35) and its address to copy (FR-36), and a map with both harbours and the line between them (FR-30, FR-31). Someone who

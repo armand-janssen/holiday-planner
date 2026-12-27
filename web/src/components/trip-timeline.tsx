@@ -31,7 +31,7 @@ type Props = {
   locale: Locale;
   messages: Pick<Messages, "timeline" | "legs" | "stays" | "days" | "crossings">;
   /** Chooses the stay, or the crossing, with this id on the map. */
-  onShowOnMap: (id: string, kind?: ShownKind) => void;
+  onShowOnMap: (id: string, kind: ShownKind) => void;
   /** A stay or crossing to scroll to, counted, so choosing it again scrolls to it again (the strip, FR-83). */
   scrollTo?: Pick<ShownPlace, "kind" | "id" | "count">;
 };
@@ -114,7 +114,7 @@ export function TripTimeline({ trip, stays, crossings, pois, legs, error, readOn
             {...cardStrip}
           />
         )}
-        {cardTitle(stay.place.name, `stays/${stay.id}`, () => onShowOnMap(stay.id))}
+        {cardTitle(stay.place.name, `stays/${stay.id}`, () => onShowOnMap(stay.id, "stay"))}
         <RowFacts columnGap="2" rowGap="1">
           <Chip>{messages.stays.types[stay.type]}</Chip>
           <Chip>{dates(stay.arrivalDate, stay.departureDate)}</Chip>

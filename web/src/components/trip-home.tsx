@@ -35,6 +35,7 @@ export function TripHome({
   route,
   selectedStay,
   selectedCrossing,
+  selectedPoi,
   readOnly = false,
 }: {
   trip: Trip;
@@ -48,8 +49,9 @@ export function TripHome({
   route?: PlaceMapProps["route"];
   /** The stay chosen elsewhere (the timeline's "show on map"), and how often: shown on the map each time. */
   selectedStay?: { id: string; count: number };
-  /** The same for a crossing: one place is chosen at a time, so only one of the two is given. */
+  /** The same for a crossing and a POI: one place is chosen at a time, so only one of the three is given. */
   selectedCrossing?: { id: string; count: number };
+  selectedPoi?: { id: string; count: number };
   readOnly?: boolean;
 }) {
   const t = messages.home;
@@ -63,7 +65,7 @@ export function TripHome({
   // The choices of a place to show (counted) that the map has had: the map the picker's Cancel brings back must not show them again.
   const [chosenBefore, setChosenBefore] = useState(0);
   const chosen = (selected: typeof selectedStay, id: string) => (selected?.id === id && selected.count > chosenBefore ? selected.count : undefined);
-  const { markers, moveFailed } = usePoiMarkers(trip.id, pois, messages, locale, !readOnly);
+  const { markers, moveFailed } = usePoiMarkers(trip.id, pois, messages, locale, !readOnly, (id) => chosen(selectedPoi, id));
 
   // Home's line takes the focus once the picker or the Remove button that had it is gone.
   const line = useRef<HTMLDivElement>(null);
@@ -79,7 +81,7 @@ export function TripHome({
     toFocus.current = true;
     setPicking(false);
     setError(null);
-    setChosenBefore((selectedStay ?? selectedCrossing)?.count ?? 0);
+    setChosenBefore((selectedStay ?? selectedCrossing ?? selectedPoi)?.count ?? 0);
   }
 
   /** Saves `home` as the trip's home, or removes home with null. */

@@ -43,7 +43,7 @@ export function TripLegs({
   tabs = [],
   tabsLabel = "",
   ...props
-}: Omit<TripHomeProps, "messages" | "lines" | "route" | "stays" | "crossings" | "selectedStay" | "selectedCrossing"> & {
+}: Omit<TripHomeProps, "messages" | "lines" | "route" | "stays" | "crossings" | "selectedStay" | "selectedCrossing" | "selectedPoi"> & {
   stays: ListedStay[];
   /** The trip's crossings, in the order the API gives them. */
   crossings: Crossing[];
@@ -66,7 +66,7 @@ export function TripLegs({
   const places = [...(trip.home ? [trip.home] : []), ...stops.flat(), ...pois.map((poi) => poi.place)];
   const placesKey = JSON.stringify(places);
   const [route, setRoute] = useState<{ key: string; line: Coordinates[] } | null>(null);
-  // The stay or crossing chosen with "show on map" or on the strip.
+  // The stay, crossing or POI chosen with "show on map" or on the strip.
   const { shown, show } = useShownPlace();
   const opened = shown?.open ? shown : undefined;
 
@@ -98,6 +98,7 @@ export function TripLegs({
       route={route?.key === placesKey ? route.line : undefined}
       selectedStay={shown?.kind === "stay" ? shown : undefined}
       selectedCrossing={shown?.kind === "crossing" ? shown : undefined}
+      selectedPoi={shown?.kind === "poi" ? shown : undefined}
     />
   );
   const timelineTab = (
@@ -112,7 +113,7 @@ export function TripLegs({
       locale={locale}
       messages={messages}
       scrollTo={opened}
-      onShowOnMap={(id, kind = "stay") => show(kind, id, false)}
+      onShowOnMap={(id, kind) => show(kind, id, false)}
     />
   );
   const routeTab = (

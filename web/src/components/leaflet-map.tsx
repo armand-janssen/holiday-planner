@@ -133,6 +133,8 @@ export default function LeafletMap({ tileUrl, messages, markers, lines = [], rou
   const placed = useRef(new Map<string, L.Marker>());
   const chosen = markers.filter(({ selected }) => selected !== undefined);
   const choice = chosen[0]?.selected;
+  // The choice that was shown last.
+  const lastChoice = useRef<number>(undefined);
   const chosenKeys = JSON.stringify(chosen.map(markerKey));
 
   // A marker that appears out of sight is brought into view; a click on the map leaves the view
@@ -178,13 +180,32 @@ export default function LeafletMap({ tileUrl, messages, markers, lines = [], rou
     return () => observer.disconnect();
   }, [map]);
 
+  // Leaflet measures a popup as it opens. When it grows after that (a POI's travel times arrive), it is measured
+  // again, which also brings it whole into view.
+  useEffect(() => {
+    if (!map || typeof ResizeObserver === "undefined") return;
+    let observer: ResizeObserver | undefined;
+    const observe = ({ popup }: L.PopupEvent) => {
+      observer?.disconnect();
+      observer = new ResizeObserver(() => popup.update());
+      observer.observe(popup.getElement()!);
+    };
+    map.on("popupopen", observe);
+    return () => {
+      map.off("popupopen", observe);
+      observer?.disconnect();
+    };
+  }, [map]);
+
   // A marker chosen elsewhere is shown, close enough to see its streets, with its popup; of several
   // (a crossing's harbours) all are brought into view, with the popup of the first. On a phone
   // the map is above what it was chosen in, so the page scrolls to it (a map in sight stays).
   useEffect(() => {
     const chosen = (JSON.parse(chosenKeys) as string[]).flatMap((key) => placed.current.get(key) ?? []);
     const marker = chosen[0];
-    if (!map || !marker) return;
+    // Once per choice: a chosen marker that is dropped somewhere else leaves the view alone.
+    if (!map || !marker || choice === lastChoice.current) return;
+    lastChoice.current = choice;
     const at = marker.getLatLng();
     if (chosen.length === 1) map.setView(at, Math.max(map.getZoom(), placeZoom), { animate: false });
     else {

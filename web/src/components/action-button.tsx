@@ -26,14 +26,18 @@ type Action = {
   children: string;
 };
 
+/** An outline button without the theme's accent and fill, until it is pointed at: its edge and its icon in neutral colours. */
+const quiet = { color: "fg.muted", borderColor: "border.control", bg: "transparent", _hover: { bg: "colorPalette.subtle", color: "colorPalette.fg" } } as const;
+
 /**
  * A button with its icon. A `row` action (one that belongs to one item of a list or card) shows
  * the icon alone where the theme's action label style is `icon` (FR-74): named by its text,
  * unless it has a name of its own, and with that text as tooltip; it is then the button's height
- * square. Any other button shows its text in every theme, after the icon.
+ * square. `inList` for one in every row of a list: its icon alone in every theme, and in quiet
+ * colours, so it draws less attention than the row's name (#211). Any other button shows its text in every theme, after the icon.
  */
-export function ActionButton({ icon: Icon, row, children, ...props }: Action & { row?: boolean } & Omit<ButtonProps, "children"> & RefAttributes<HTMLButtonElement>) {
-  const iconOnly = useActionLabels() === "icon" && row;
+export function ActionButton({ icon: Icon, row, inList, children, ...props }: Action & { row?: boolean; inList?: boolean } & Omit<ButtonProps, "children"> & RefAttributes<HTMLButtonElement>) {
+  const iconOnly = (useActionLabels() === "icon" && row) || inList;
   if (!iconOnly)
     return (
       <Button {...props}>
@@ -43,20 +47,17 @@ export function ActionButton({ icon: Icon, row, children, ...props }: Action & {
     );
   return (
     <WithTooltip text={children}>
-      <Button aria-label={children} {...props} px="0">
+      <Button aria-label={children} {...props} {...(inList && { variant: "outline", ...quiet })} px="0">
         <Icon />
       </Button>
     </WithTooltip>
   );
 }
 
-/** An outline button without the theme's accent and fill, until it is pointed at: its edge and its icon in neutral colours. */
-const quiet = { color: "fg.muted", borderColor: "border.control", bg: "transparent", _hover: { bg: "colorPalette.subtle", color: "colorPalette.fg" } } as const;
-
 /**
  * A row action that is a link (open in Google Maps): framed as a row's `ActionButton` (an outline
- * button, #116), its icon alone or with its text as the theme says. `inList` for one in every row of
- * a list: its icon alone in every theme, and in quiet colours, so it draws less attention than the row's name (#211).
+ * button, #116), its icon alone or with its text as the theme says. `inList` as for
+ * `ActionButton`.
  */
 export function ActionLink({
   icon: Icon,
