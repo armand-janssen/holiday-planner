@@ -1,0 +1,21 @@
+meta {
+  name: The reader and the other user changed nothing
+  type: http
+  seq: 45
+}
+
+get {
+  url: {{apiUrl}}/trips/{{assignTripId}}/pois
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("each POI where it was", function () {
+    expect(res.getBody().map((poi) => [poi.id, poi.stayId, poi.day, poi.dayOrder])).to.eql([[bru.getVar("assignPoiA"), bru.getVar("assignStayId"), "2026-07-06", 1], [bru.getVar("assignPoiB"), bru.getVar("assignLaterStayId"), "2026-07-11", 1], [bru.getVar("assignPoiC"), null, null, null]]);
+  });
+}

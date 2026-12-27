@@ -1,0 +1,22 @@
+meta {
+  name: A stay of another trip of the same owner
+  type: http
+  seq: 31
+}
+
+put {
+  url: {{apiUrl}}/trips/{{assignTripId}}/pois/stay
+  body: json
+  auth: none
+}
+
+body:json {
+  {"poiIds": ["{{assignPoiA}}", "{{assignPoiC}}"], "stayId": "{{assignOtherStayId}}"}
+}
+
+assert {
+  res.status: eq 400
+  res.body.code: eq validation_failed
+  res.body.field: eq stayId
+  res.body.reason: eq invalid
+}

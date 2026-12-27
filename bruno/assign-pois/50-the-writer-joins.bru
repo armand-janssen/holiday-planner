@@ -1,0 +1,19 @@
+meta {
+  name: The writer joins
+  type: http
+  seq: 50
+}
+
+post {
+  url: {{apiUrl}}/invites/{{assignWriterToken}}/accept
+  body: json
+  auth: none
+}
+
+body:json {
+  {}
+}
+
+assert {
+  res.status: eq 200
+}

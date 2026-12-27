@@ -135,9 +135,10 @@ function RowIcon({ icon: Icon }: { icon: LucideIcon }) {
  * One item of a `CompactList`; with `icon`, that icon first, beside the item's first line, and
  * the parts of the item (`children`) under each other beside it. Its `actions` (icon buttons) are at the
  * right edge, level with the item's first line whatever is under it, and make the row no higher: they are
- * taller than a line by what their margin takes back, for which the row has a little more padding.
+ * taller than a line by what their margin takes back, for which the row has a little more padding. Its
+ * `checkbox`, while several rows can be selected, comes before the icon.
  */
-export function ListRow({ icon, actions, children, ...props }: BoxProps & ({ icon: LucideIcon; actions?: ReactNode } | { icon?: undefined; actions?: undefined })) {
+export function ListRow({ icon, actions, checkbox, children, ...props }: BoxProps & ({ icon: LucideIcon; actions?: ReactNode; checkbox?: ReactNode } | { icon?: undefined; actions?: undefined; checkbox?: undefined })) {
   if (!icon)
     return (
       <Box as="li" {...listRowStyle} {...props}>
@@ -157,7 +158,14 @@ export function ListRow({ icon, actions, children, ...props }: BoxProps & ({ ico
       {...(actions && { py: "2" })}
       {...props}
     >
-      <RowIcon icon={icon} />
+      {checkbox ? (
+        <Flex as="span" align="center">
+          {checkbox}
+          <RowIcon icon={icon} />
+        </Flex>
+      ) : (
+        <RowIcon icon={icon} />
+      )}
       {children}
       {actions && (
         <Flex as="span" data-actions="" alignSelf="start" my="-1.5" gap="1">

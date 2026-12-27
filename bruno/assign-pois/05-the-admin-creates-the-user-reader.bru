@@ -1,0 +1,19 @@
+meta {
+  name: The admin creates the user reader
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{apiUrl}}/users
+  body: json
+  auth: none
+}
+
+body:json {
+  {"username": "assign-reader-{{runId}}", "name": "Assign Reader", "password": "reader-password-1"}
+}
+
+assert {
+  res.status: eq 201
+}

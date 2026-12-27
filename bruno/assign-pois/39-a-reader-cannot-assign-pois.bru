@@ -1,0 +1,20 @@
+meta {
+  name: A reader cannot assign POIs
+  type: http
+  seq: 39
+}
+
+put {
+  url: {{apiUrl}}/trips/{{assignTripId}}/pois/stay
+  body: json
+  auth: none
+}
+
+body:json {
+  {"poiIds": ["{{assignPoiA}}"], "stayId": null}
+}
+
+assert {
+  res.status: eq 403
+  res.body.code: eq forbidden
+}

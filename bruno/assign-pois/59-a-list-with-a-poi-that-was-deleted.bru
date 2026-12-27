@@ -1,0 +1,22 @@
+meta {
+  name: A list with a POI that was deleted
+  type: http
+  seq: 59
+}
+
+put {
+  url: {{apiUrl}}/trips/{{assignTripId}}/pois/stay
+  body: json
+  auth: none
+}
+
+body:json {
+  {"poiIds": ["{{assignPoiB}}", "{{assignPoiC}}"], "stayId": "{{assignStayId}}"}
+}
+
+assert {
+  res.status: eq 400
+  res.body.code: eq validation_failed
+  res.body.field: eq poiIds
+  res.body.reason: eq invalid
+}

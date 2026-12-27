@@ -1,0 +1,20 @@
+meta {
+  name: A reader is not told what is wrong with a request
+  type: http
+  seq: 40
+}
+
+put {
+  url: {{apiUrl}}/trips/{{assignTripId}}/pois/stay
+  body: json
+  auth: none
+}
+
+body:json {
+  {"poiIds": "x"}
+}
+
+assert {
+  res.status: eq 403
+  res.body.code: eq forbidden
+}

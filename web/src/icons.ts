@@ -12,6 +12,7 @@ import {
   LocateFixed,
   Luggage,
   House,
+  ListChecks,
   GitCommitVertical,
   Info,
   Landmark,
@@ -55,6 +56,7 @@ export const actionIcons = {
   openInGoogleMaps: Navigation,
   wholeTrip: Maximize,
   showOnMap: LocateFixed,
+  select: ListChecks,
 } satisfies Record<string, LucideIcon>;
 
 export const tabIcons: Record<TripTab, LucideIcon> = { timeline: GitCommitVertical, route: Route, stays: BedDouble, pois: MapPin, sharing: Users };

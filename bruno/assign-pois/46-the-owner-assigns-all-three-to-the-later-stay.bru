@@ -1,0 +1,19 @@
+meta {
+  name: The owner assigns all three to the later stay
+  type: http
+  seq: 46
+}
+
+put {
+  url: {{apiUrl}}/trips/{{assignTripId}}/pois/stay
+  body: json
+  auth: none
+}
+
+body:json {
+  {"poiIds": ["{{assignPoiC}}", "{{assignPoiA}}", "{{assignPoiB}}"], "stayId": "{{assignLaterStayId}}"}
+}
+
+assert {
+  res.status: eq 204
+}

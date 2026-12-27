@@ -296,11 +296,24 @@
     "deleteConfirmed": "POI verwijderen",
     "cancel": "Annuleren",
     "moveFailed": "De POI is niet verplaatst.",
+    "select": "Selecteren",
+    "selectGroup": "Alles selecteren: {group}",
+    "selected": "{count} geselecteerd",
+    "assignTo": "Verblijf om aan toe te wijzen",
+    "chooseStay": "Kies een verblijf",
+    "assign": "Toewijzen",
+    "assignedPoi": "1 POI toegewezen aan {stay}.",
+    "assignedPois": "{count} POI's toegewezen aan {stay}.",
+    "unassignedPoi": "1 POI is nu niet toegewezen aan een verblijf.",
+    "unassignedPois": "{count} POI's zijn nu niet toegewezen aan een verblijf.",
+    "assignFailed": "De POI's zijn niet toegewezen.",
+    "tooMany": "Selecteer hoogstens 1.000 POI's tegelijk.",
     "invalid": {
       "category": "Kies een categorie.",
       "url": "Vul een volledig webadres in van hoogstens 500 tekens dat begint met http:// of https://",
       "notes": "Notities zijn hoogstens 2.000 tekens.",
-      "stayId": "Dit verblijf bestaat niet meer. Kies een ander verblijf of geen."
+      "stayId": "Dit verblijf bestaat niet meer. Kies een ander verblijf of geen.",
+      "poiIds": "Een geselecteerde POI bestaat niet meer en staat niet meer in de lijst. Controleer je selectie en probeer het opnieuw."
     }
   },
   "days": {
