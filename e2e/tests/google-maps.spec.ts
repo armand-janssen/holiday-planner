@@ -100,3 +100,95 @@ test("home, every stay and every POI have a link that shows that place in Google
   await expectLocation(popup(page), unassigned, to.unassigned);
   await expectNoSidewaysScroll(page);
 });
+
+/** Where an element is on the page, and where the middle of its first line of text is. */
+const place = (element: Locator) =>
+  element.evaluate((node) => {
+    const range = document.createRange();
+    range.selectNodeContents(node);
+    const line = range.getClientRects()[0]!;
+    const { left, right, top, bottom, width, height } = node.getBoundingClientRect();
+    return { left, right, top, bottom, width, height, middle: (top + bottom) / 2, firstLine: (line.top + line.bottom) / 2 };
+  });
+
+// #211: a theme that shows its row actions with their text, and one that shows the icon alone.
+for (const theme of ["beach", "default"]) {
+  test(`in the ${theme} theme the links to Google Maps of a list are icons exactly under each other at the right edge, level with the name, in light and dark mode`, async ({ page, request }, testInfo) => {
+    const user = await createUser(request, testInfo, "maps-list");
+    await logIn(page, user.username, user.password);
+    await expect(page).toHaveURL("/");
+    expect((await page.request.put("/api/auth/me", { data: { theme } })).status()).toBe(200);
+    const tripUrl = await createTrip(page, "Zomer");
+    const add = async (kind: "stays" | "pois", data: object) => {
+      const added = await page.request.post(`/api${tripUrl}/${kind}`, { data });
+      expect(added.status()).toBe(201);
+      return (await added.json()).id as string;
+    };
+    const long = "Een heel lange naam van een plek aan het water met-een-woord-dat-nergens-afgebroken-kan-worden";
+    const stayId = await add("stays", { type: "camping", place: stay, arrivalDate: "2026-07-05", departureDate: "2026-07-08" });
+    await add("stays", { type: "hotel", place: { ...home, name: long }, arrivalDate: "2026-07-08", departureDate: "2026-07-12" });
+    const poi = { category: "museum", url: null, notes: null, source: "coordinates" };
+    for (const at of [null, stayId]) for (const name of ["Brug", long, "Museum Zwolle"]) await add("pois", { ...poi, place: { ...assigned, name }, stayId: at });
+
+    /** The rows of this list have their link where it belongs. */
+    const expectInLine = async (rows: Locator, count: number) => {
+      await expect(rows).toHaveCount(count);
+      const edges: number[] = [];
+      for (const row of await rows.all()) {
+        const [name, link] = [row.getByRole("link").first(), row.getByRole("link", { name: new RegExp(`^${en.map.openInGoogleMaps}: `) })];
+        await expect(link).toHaveText("");
+        const [rowAt, nameAt, linkAt] = [await place(row), await place(name), await place(link)];
+        edges.push(linkAt.left);
+        // The one button size, square, inside its row.
+        expect([linkAt.width, linkAt.height]).toEqual([36, 36]);
+        expect(linkAt.top).toBeGreaterThanOrEqual(rowAt.top);
+        expect(linkAt.bottom).toBeLessThanOrEqual(rowAt.bottom);
+        expect(rowAt.right - linkAt.right).toBeLessThanOrEqual(8);
+        // Beside the name's first line, however many lines it has.
+        expect(nameAt.right).toBeLessThanOrEqual(linkAt.left);
+        expect(Math.abs(linkAt.middle - nameAt.firstLine)).toBeLessThanOrEqual(2);
+      }
+      expect(new Set(edges).size).toBe(1);
+      await expectNoSidewaysScroll(page);
+    };
+
+    for (const colorScheme of ["light", "dark"] as const) {
+      await page.emulateMedia({ colorScheme });
+      await page.goto(`${tripUrl}?tab=stays`);
+      await expectInLine(listed(page, en.stays.title), 2);
+      // The link makes a row no higher than its facts, with the row's own padding and line.
+      for (const row of await listed(page, en.stays.title).all())
+        expect((await place(row)).height - (await place(row.locator("> div"))).height).toBeLessThanOrEqual(17);
+      await openTab(page, en.pois.title);
+      await expectInLine(listed(page, en.pois.unassigned), 3);
+      await expectInLine(main(page).getByRole("list", { name: new RegExp(`^${stay.name} `) }).locator("> li"), 3);
+      await expect(main(page).getByText(en.pois.straightLine, { exact: true })).toBeVisible();
+
+      // Quieter than the name's link and the button to add a POI, but with an edge.
+      const link = toGoogleMaps(listed(page, en.pois.unassigned), { ...assigned, name: "Brug" });
+      const css = (element: Locator, name: string) => element.evaluate((node, name) => getComputedStyle(node).getPropertyValue(name), name);
+      expect(await css(link, "border-top-width")).toBe("1px");
+      expect(await css(link, "background-color")).toBe("rgba(0, 0, 0, 0)");
+      expect(await css(link, "color")).toBe(await css(main(page).getByText(en.pois.straightLine, { exact: true }), "color"));
+    }
+
+    if (testInfo.project.name === "desktop") {
+      // What it does is its tooltip, for the mouse and the keyboard.
+      const link = toGoogleMaps(listed(page, en.pois.unassigned), { ...assigned, name: "Brug" });
+      const tooltip = page.getByRole("tooltip", { name: en.map.openInGoogleMaps, exact: true });
+      await link.hover();
+      await expect(tooltip).toBeVisible();
+      await page.mouse.move(0, 0);
+      await expect(tooltip).toBeHidden();
+      await listed(page, en.pois.unassigned).getByRole("link", { name: "Brug", exact: true }).focus();
+      await page.keyboard.press("Tab");
+      await expect(link).toBeFocused();
+      await expect(tooltip).toBeVisible();
+    }
+
+    // On the stay's page the list is the same, and the stay's own link has the theme's style.
+    await page.goto(`${tripUrl}/stays/${stayId}`);
+    await expectInLine(listed(page, en.pois.title), 3);
+    await expect(toGoogleMaps(main(page), stay)).toHaveText(theme === "beach" ? en.map.openInGoogleMaps : "");
+  });
+}

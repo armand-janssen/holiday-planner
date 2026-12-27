@@ -1,4 +1,4 @@
-import { Link, Stack } from "@chakra-ui/react";
+import { Link, Stack, Text } from "@chakra-ui/react";
 import { poisByDay, type Poi, type Stay } from "@holiday-planner/shared";
 import NextLink from "next/link";
 import { formatDate } from "../format.ts";
@@ -56,6 +56,11 @@ export function TripPois({
       {unassigned.length > 0 && (
         <Stack gap="1" alignSelf="stretch">
           <SectionHeading inCard>{t.unassigned}</SectionHeading>
+          {stays.length > 0 && (
+            <Text textStyle="sm" color="fg.muted">
+              {t.straightLine}
+            </Text>
+          )}
           <PoiList {...list} pois={unassigned} stays={stays} label={t.unassigned} />
         </Stack>
       )}

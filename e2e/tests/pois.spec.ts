@@ -407,9 +407,12 @@ test("the POIs tab lists every POI: per stay in date order, by day and in the da
   const maasId = (await add(page, tripUrl, "stays", maas)).id;
   const berkId = (await add(page, tripUrl, "stays", berk)).id;
   await add(page, tripUrl, "stays", { ...berk, place: { ...berk.place, name: "Leeg verblijf" }, arrivalDate: "2026-07-14", departureDate: "2026-07-16" });
+  const longStay = "Camping met een heel lange naam aan het water met-een-woord-dat-nergens-afgebroken-kan-worden";
+  const longStayId = (await add(page, tripUrl, "stays", { ...berk, place: { ...berk.place, name: longStay }, arrivalDate: "2026-07-16", departureDate: "2026-07-18" })).id;
   const poi = (name: string, stayId: string | null) => add(page, tripUrl, "pois", { ...museum, place: { ...museum.place, name }, stayId });
   await poi("Los", null);
   await poi("Brug", maasId);
+  await poi("Molen", longStayId);
   await poi("Zonder dag", berkId);
   const onDay = async (name: string, day: string) => {
     const { id } = await poi(name, berkId);
@@ -428,16 +431,17 @@ test("the POIs tab lists every POI: per stay in date order, by day and in the da
   await openTab(page, t.title);
 
   const panel = main(page).getByRole("tabpanel", { name: t.title, exact: true });
-  await expect(panel.getByRole("heading", { level: 2 })).toHaveText([berk.place.name, maas.place.name, t.unassigned]);
+  await expect(panel.getByRole("heading", { level: 2 })).toHaveText([berk.place.name, maas.place.name, longStay, t.unassigned]);
   await expect(panel.getByText(berkDates, { exact: true })).toBeVisible();
   await expect(panel.getByText(maasDates, { exact: true })).toBeVisible();
   const { museum: category } = t.categories;
   await expect(atBerk(page)).toHaveText([`Dag eerder${category}Jul 5, 2026`, `${long}${category}Jul 6, 2026`, `Tweede${category}Jul 6, 2026`, `Zonder dag${category}`]);
   await expectGoogleMapsLinkInEachRow(atBerk(page));
   await expect(atMaas(page)).toHaveText([`Brug${category}`]);
+  await expect(listed(page, `${longStay} (Jul 16, 2026 – Jul 18, 2026)`)).toHaveText([`Molen${category}`]);
   // Only a POI without a stay shows how far it is from each stay, one without POIs included.
   await expect(unassigned(page)).toHaveCount(1);
-  await expect(unassigned(page).getByRole("listitem")).toHaveCount(3);
+  await expect(unassigned(page).getByRole("listitem")).toHaveCount(4);
   await expectNoSidewaysScroll(page);
   expect(asked).toEqual([]);
 
@@ -477,7 +481,7 @@ test("removing a stay that has POIs says how many are kept, and they become unas
   await expect(atBerk(page)).toHaveCount(0);
   await expect(atMaas(page)).toHaveText([`Parkeerplaats Maas${t.categories.parking}`]);
   await expect(unassigned(page).locator("> div")).toHaveText([`${museum.place.name}${t.categories.museum}`, `Bakker${t.categories.shop}`]);
-  await expectGoogleMapsLinkInEachRow(unassigned(page).locator("> div"));
+  await expectGoogleMapsLinkInEachRow(unassigned(page));
   await expect(unassigned(page).first().getByRole("listitem")).toHaveText([new RegExp(`^${maas.place.name}: \\d+\\.\\d km$`)]);
   expect((await pois(page, tripUrl)).map((poi) => poi.stayId)).toEqual([null, null, maasId]);
   await expectNoSidewaysScroll(page);

@@ -98,6 +98,26 @@ test("a row action that is a link: its icon alone under `icon`, with its own nam
   expect(screen.getByRole("link", { name: "Open in Google Maps: Thuis" }).textContent).toBe("Open in Google Maps");
 });
 
+test("in a list a row action that is a link is its icon alone in a theme whose row actions show their text too, with that text as its tooltip on keyboard focus", async () => {
+  inTheme(
+    "beach",
+    <ActionLink inList icon={actionIcons.openInGoogleMaps} href="https://example.com" aria-label="Open in Google Maps: Thuis">
+      Open in Google Maps
+    </ActionLink>,
+  );
+  const link = screen.getByRole("link", { name: "Open in Google Maps: Thuis" });
+  expect(link.textContent).toBe("");
+  expect(link.querySelector("svg")).not.toBeNull();
+  await act(async () => {});
+  await act(async () => {
+    fireEvent.keyDown(document.body, { key: "Tab" });
+    link.focus();
+  });
+  expect((await screen.findByRole("tooltip")).textContent).toBe("Open in Google Maps");
+  // The open tooltip places itself on the next frames: that code runs too.
+  await act(() => frames(2));
+});
+
 test("the server's HTML already has the theme's form: nothing changes once the page is in the browser", () => {
   const html = (theme: "default" | "beach") =>
     renderToString(

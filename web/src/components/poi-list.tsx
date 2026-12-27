@@ -10,7 +10,7 @@ import { Chip, CompactList, ListRow, RowFacts } from "./layout.tsx";
 
 /**
  * A list of POIs of the trip `tripId`: each with its name, as a link to its page, and its
- * category, and the link that opens it in Google Maps. With `stays`, each also shows its straight-line distance to every one of them, in
+ * category, and at the right edge the link that opens it in Google Maps. With `stays`, each also shows its straight-line distance to every one of them, in
  * km with one decimal: computed here, without any routing. With `showDay`, each planned on a day also shows that day. With `details`, each shows what that
  * gives for it under its name.
  */
@@ -43,14 +43,13 @@ export function PoiList({
   return (
     <CompactList aria-label={label} aria-busy={busy}>
       {pois.map((poi) => (
-        <ListRow key={poi.id} icon={poiCategoryIcons[poi.category]}>
+        <ListRow key={poi.id} icon={poiCategoryIcons[poi.category]} actions={<GoogleMapsLink inList place={poi.place} messages={mapMessages} />}>
           <RowFacts>
             <Link asChild fontWeight="bold" minW="0" overflowWrap="anywhere">
               <NextLink href={`/trips/${tripId}/pois/${poi.id}`}>{poi.place.name}</NextLink>
             </Link>
             <Chip>{t.categories[poi.category]}</Chip>
             {showDay && poi.day && <Chip>{formatDate(new Date(poi.day), locale)}</Chip>}
-            <GoogleMapsLink place={poi.place} messages={mapMessages} />
           </RowFacts>
           {details?.(poi)}
           {stays.length > 0 && (

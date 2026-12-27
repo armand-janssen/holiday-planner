@@ -192,6 +192,22 @@ test("a row with an icon has the icon first, then its content; a row that is a b
   expect(button.firstElementChild!.querySelector("svg")).toBeTruthy();
 });
 
+test("a row's actions come after everything it says, for a keyboard and a screen reader", () => {
+  render(
+    <Provider>
+      <CompactList aria-label="POIs">
+        <ListRow icon={Milestone} actions={<a href="#map">Map</a>}>
+          <RowFacts>Museum</RowFacts>
+          <div>35.8 km</div>
+        </ListRow>
+      </CompactList>
+    </Provider>,
+  );
+  const row = screen.getByRole("listitem");
+  expect(row.textContent).toBe("Museum35.8 kmMap");
+  expect(row.lastElementChild!.contains(screen.getByRole("link", { name: "Map" }))).toBe(true);
+});
+
 test("a chip shows its fact, after its icon when it has one", () => {
   render(
     <Provider>

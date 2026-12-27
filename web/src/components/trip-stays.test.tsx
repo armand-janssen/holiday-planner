@@ -8,9 +8,9 @@ import { TripStays } from "./trip-stays.tsx";
 afterEach(cleanup);
 
 const stay = (id: string, name: string, type: Stay["type"]): Stay => ({ id, type, place: { name, lat: 52, lon: 4.5, osm: null, address: null, mapsQuery: null }, arrivalDate: "2026-07-05", departureDate: "2026-07-08" });
-const show = (stays: Stay[], readOnly = false) =>
+const show = (stays: Stay[], readOnly = false, theme: "default" | "beach" = "default") =>
   render(
-    <Provider>
+    <Provider theme={theme}>
       <TripStays tripId="7" stays={stays} readOnly={readOnly} locale="en" messages={en} />
     </Provider>,
   );
@@ -33,6 +33,11 @@ test("the stays are a section card without a title (the tab names it), each the 
   expect(within(rows[0]!).getByRole("link", { name: "Open in Google Maps: De Berk" })).toBeTruthy();
   expect([block(within(rows[0]!).getByText("Camping")), block(within(rows[0]!).getByText("Jul 5, 2026 – Jul 8, 2026"))]).toEqual(["chip", "chip"]);
   expect(screen.getByRole("link", { name: en.stays.add }).getAttribute("href")).toBe("/trips/7/stays/new");
+});
+
+test("a stay's link to Google Maps is its icon alone in a theme whose row actions show their text too (#211)", () => {
+  show([stay("3", "De Berk", "camping")], true, "beach");
+  expect(screen.getByRole("link", { name: "Open in Google Maps: De Berk" }).textContent).toBe("");
 });
 
 test("no stays is the shared empty state, with the first stay to add; a reader is offered nothing to add", () => {

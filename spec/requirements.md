@@ -176,7 +176,7 @@ points of interest (museum, other city, village, winery etc.), and by assigning 
   routing service is unavailable, or there is no car route) walking and cycling are
   calculated as usual.
 - FR-23: For unassigned POIs, the app shows the straight-line distance from each stay in
-  the trip (no routing call). Real travel times are calculated only on request (FR-24).
+  the trip (no routing call), and one line above their list says that these distances are in a straight line. Real travel times are calculated only on request (FR-24).
 - FR-24: The user can calculate a route between any two places (e.g. parking → museum)
   for a chosen mode (car, bike, foot): home, the stays, the harbours of the crossings (FR-08) and the POIs.
 - FR-25: Distances are shown in km (1 decimal), durations in hours and minutes.
@@ -282,7 +282,10 @@ points of interest (museum, other city, village, winery etc.), and by assigning 
   shows its icon alone or its icon and its text. An icon-only action is a button of the one button
   size, square, named for a screen reader by the same text it shows in the other style, with that
   text as a tooltip on hover and on keyboard focus. A row action that is a link (open in Google
-  Maps) stays a link but has the frame of the row's buttons, in both styles. A main action and a form's buttons always show
+  Maps) stays a link but has the frame of the row's buttons, in both styles. In a list (stays, POIs, a stay's
+  POIs) "open in Google Maps" is the icon alone in every theme, at the right edge of the row and level with the
+  name, so these buttons are exactly under each other; its frame and icon have neutral colours there, quieter than
+  the name. A main action and a form's buttons always show
   their text, and every action without an icon its text in every theme. The icons are Lucide's,
   bundled with the app: for edit, delete, remove, add, refresh, close, search, open in Google Maps,
   whole trip and the four tabs of the trip page (next to their text), and in lists for each kind of
