@@ -1,3 +1,4 @@
+import type { CrossingDates } from "./crossings.ts";
 import type { StayDates } from "./stays.ts";
 
 // The rules of the date fields. Dates are calendar dates (`2026-07-04`) and sort as text.
@@ -64,4 +65,29 @@ export function stayDateLimits(trip: TripDates | undefined, arrival: string) {
 export function newStayArrival(trip: TripDates | undefined, stays: StayDates[]) {
   const arrival = stays.reduce((last, stay) => (stay.departureDate > last ? stay.departureDate : last), "") || (trip?.startDate ?? "");
   return trip?.endDate && arrival >= trip.endDate ? "" : arrival;
+}
+
+/**
+ * The departure a new crossing starts with: the day the journey's last stay or crossing ends, else
+ * when the trip starts.
+ */
+export const newCrossingDeparture = (trip: TripDates | undefined, stays: StayDates[], crossings: CrossingDates[]) =>
+  [...stays.map((stay) => stay.departureDate), ...crossings.map((crossing) => crossing.arrivalDate)].sort().at(-1) ?? trip?.startDate ?? "";
+
+/**
+ * A crossing's arrival once its departure is `departure`: an empty or earlier one becomes the day
+ * after, or the same day when that lies beyond the end of `trip`; the same day or a later one stays.
+ */
+export function followArrival(departure: string, arrival: string, trip?: TripDates): string {
+  if (!departure || arrival >= departure) return arrival;
+  const next = addDays(departure, 1);
+  return !next || (trip?.endDate && next > trip.endDate) ? departure : next;
+}
+
+/** The dates a crossing's fields offer: the trip's days, the arrival from the departure on. A trip without dates gives no limits. */
+export function crossingDateLimits(trip: TripDates | undefined, departure: string) {
+  const min = trip?.startDate || undefined;
+  const max = trip?.endDate || undefined;
+  const inTrip = departure && (!min || departure >= min) && (!max || departure <= max);
+  return { departureDate: { min, max }, arrivalDate: { min: inTrip ? departure : min, max } };
 }

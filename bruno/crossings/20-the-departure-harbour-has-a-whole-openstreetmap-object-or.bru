@@ -1,0 +1,22 @@
+meta {
+  name: The departure harbour has a whole OpenStreetMap object or none
+  type: http
+  seq: 20
+}
+
+post {
+  url: {{apiUrl}}/trips/{{crossingsTripId}}/crossings
+  body: json
+  auth: none
+}
+
+body:json {
+  {"from": {"name": "Kiel", "lat": 54.3233, "lon": 10.1394, "osm": {"type": "W"}}, "to": {"name": "Göteborg", "lat": 57.7089, "lon": 11.9746}, "departureDate": "2026-07-04", "arrivalDate": "2026-07-05", "departureTime": "18:45", "arrivalTime": "09:15"}
+}
+
+assert {
+  res.status: eq 400
+  res.body.code: eq validation_failed
+  res.body.field: eq from.osm
+  res.body.reason: eq invalid
+}

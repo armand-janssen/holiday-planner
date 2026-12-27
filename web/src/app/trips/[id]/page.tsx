@@ -1,7 +1,8 @@
-import { tripAccess, type ExamplePhotoState, type Invite, type ListedStay, type Member, type Poi, type TripWithRole } from "@holiday-planner/shared";
+import { tripAccess, type Crossing, type ExamplePhotoState, type Invite, type ListedStay, type Member, type Poi, type TripWithRole } from "@holiday-planner/shared";
 import { Chip, PageStack, PageTitle } from "../../../components/layout.tsx";
 import { Refused, type RefusedError } from "../../../components/refused.tsx";
 import { TripActions } from "../../../components/trip-actions.tsx";
+import { TripCrossings } from "../../../components/trip-crossings.tsx";
 import { TripEditing } from "../../../components/trip-editing.tsx";
 import { TripHeader } from "../../../components/trip-header.tsx";
 import { TripLegs } from "../../../components/trip-legs.tsx";
@@ -24,9 +25,10 @@ export default async function TripPage({ params }: { params: Promise<{ id: strin
   const t = messages.trips;
   // Encoded, so an address like /trips/..%2Fusers cannot ask the API for something else.
   const path = `/trips/${encodeURIComponent((await params).id)}`;
-  const [answer, staysAnswer, poisAnswer, membersAnswer, headerAnswer, user] = await Promise.all([
+  const [answer, staysAnswer, crossingsAnswer, poisAnswer, membersAnswer, headerAnswer, user] = await Promise.all([
     requestFromApi<TripWithRole>(path),
     requestFromApi<ListedStay[]>(`${path}/stays`),
+    requestFromApi<Crossing[]>(`${path}/crossings`),
     requestFromApi<Poi[]>(`${path}/pois`),
     requestFromApi<Member[]>(`${path}/members`),
     // With the page, so it does not move when the photo is there. Without an answer, the theme's photo.
@@ -37,6 +39,7 @@ export default async function TripPage({ params }: { params: Promise<{ id: strin
   const refused = (error: RefusedError) => <Refused error={error} messages={messages} />;
   if ("error" in answer) return refused(answer.error);
   if ("error" in staysAnswer) return refused(staysAnswer.error);
+  if ("error" in crossingsAnswer) return refused(crossingsAnswer.error);
   if ("error" in poisAnswer) return refused(poisAnswer.error);
   if ("error" in membersAnswer) return refused(membersAnswer.error);
   const trip = answer.data;
@@ -50,7 +53,12 @@ export default async function TripPage({ params }: { params: Promise<{ id: strin
   const stays = staysAnswer.data;
   const pois = poisAnswer.data;
   // Every role that sees the trip sees its members, so every role gets every tab; the one shown is the address's (TripWorkspace).
-  const staysTab = <TripStays tripId={trip.id} stays={stays} readOnly={readOnly} locale={locale} messages={messages} />;
+  const staysTab = (
+    <>
+      <TripStays tripId={trip.id} stays={stays} readOnly={readOnly} locale={locale} messages={messages} />
+      <TripCrossings tripId={trip.id} crossings={crossingsAnswer.data} readOnly={readOnly} locale={locale} messages={messages} />
+    </>
+  );
   const poisTab = <TripPois tripId={trip.id} pois={pois} stays={stays} readOnly={readOnly} locale={locale} messages={messages} />;
   const sharingTab = (
     <TripSharing

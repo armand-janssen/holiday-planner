@@ -1,0 +1,23 @@
+meta {
+  name: A stay from the day the boat arrives
+  type: http
+  seq: 39
+}
+
+post {
+  url: {{apiUrl}}/trips/{{crossingsTripId}}/stays
+  body: json
+  auth: none
+}
+
+body:json {
+  {"type": "camping", "place": {"name": "De Berk", "lat": 58, "lon": 12}, "arrivalDate": "2026-07-05", "departureDate": "2026-07-09"}
+}
+
+assert {
+  res.status: eq 201
+}
+
+script:post-response {
+  bru.setVar("crossingsStayId", res.getBody().id);
+}

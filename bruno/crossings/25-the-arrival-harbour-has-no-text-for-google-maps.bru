@@ -1,0 +1,22 @@
+meta {
+  name: The arrival harbour has no text for Google Maps without an OpenStreetMap object
+  type: http
+  seq: 25
+}
+
+post {
+  url: {{apiUrl}}/trips/{{crossingsTripId}}/crossings
+  body: json
+  auth: none
+}
+
+body:json {
+  {"from": {"name": "Kiel", "lat": 54.3233, "lon": 10.1394}, "to": {"name": "Göteborg", "lat": 57.7089, "lon": 11.9746, "mapsQuery": "Göteborg"}, "departureDate": "2026-07-04", "arrivalDate": "2026-07-05", "departureTime": "18:45", "arrivalTime": "09:15"}
+}
+
+assert {
+  res.status: eq 400
+  res.body.code: eq validation_failed
+  res.body.field: eq to.mapsQuery
+  res.body.reason: eq invalid
+}

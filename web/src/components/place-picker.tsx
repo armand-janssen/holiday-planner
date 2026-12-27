@@ -26,6 +26,17 @@ const MIN_SEARCH_LENGTH = 2;
 /** The OpenStreetMap object of a place with the text Google Maps looks it up by: the one never without the other. */
 const foundObject = (place?: Partial<MappedPlace>) => (place?.osm ? { osm: place.osm, mapsQuery: place.mapsQuery } : null);
 
+/** What is filled in in a picker: opened again with it, the picker is as it was, without a search that led to no choice. */
+export type PlaceDraft = {
+  text: string;
+  typedName?: string;
+  suggestedName?: string;
+  typedAddress?: string;
+  suggestedAddress?: string | null;
+  object: ReturnType<typeof foundObject>;
+  source?: PoiSource;
+};
+
 /**
  * Picks a place: a search result, a click on the map or typed coordinates give the location.
  * The place is named by the search result or, after a click, by the address there; without
@@ -35,17 +46,21 @@ const foundObject = (place?: Partial<MappedPlace>) => (place?.osm ? { osm: place
  * types here stays until a search result is chosen, which brings its own. `onPick` gets the name,
  * latitude and longitude, the address when asked for, the OpenStreetMap object of a search result
  * with its text for Google Maps (gone when the location moves elsewhere), and how the location was
- * chosen; saving them is up to whoever asked for the place.
+ * chosen; saving them is up to whoever asked for the place. In a form of more steps the picker is one
+ * of them: `submitLabel` names its button, `onBack` adds "Back", and `draft` opens it as it was left.
  */
 export function PlacePicker({
   tileUrl,
   messages,
   locale,
   initial,
+  draft,
   withAddress,
   busy,
   error,
+  submitLabel = messages.places.save,
   onPick,
+  onBack,
   onCancel,
   children,
 }: {
@@ -55,32 +70,44 @@ export function PlacePicker({
   locale: Locale;
   /** The place to start from, when one is being changed. */
   initial?: Place & Partial<MappedPlace>;
+  /** What was filled in here before, as `onPick` and `onBack` gave it. */
+  draft?: PlaceDraft;
   /** The place has an address: that of a stay or a POI, not of home. */
   withAddress?: boolean;
   /** The picked place is being saved. */
   busy?: boolean;
   /** Why the picked place could not be saved. */
   error?: string | null;
+  /** The text of the button that picks the place, "Save" unless given. */
+  submitLabel?: string;
   /** `source` is the last way the location was chosen here; undefined when it was left as it was. */
-  onPick: (place: Place & Partial<MappedPlace>, source?: PoiSource) => void;
+  onPick: (place: Place & Partial<MappedPlace>, source: PoiSource | undefined, draft: PlaceDraft) => void;
+  /** Called when the user goes back to the step before this one, with what is filled in, a place or not yet. */
+  onBack?: (draft: PlaceDraft) => void;
   onCancel: () => void;
   /** More fields of what the place is picked for (a stay's type and dates), saved with the same button. */
   children?: ReactNode;
 }) {
   const t = messages.places;
+  const start: PlaceDraft = draft ?? {
+    text: initial ? coordinatesName(initial) : "",
+    suggestedName: initial?.name,
+    suggestedAddress: initial?.address,
+    object: foundObject(initial),
+  };
   // The coordinates field is the location: a click on the map writes it there.
-  const [text, setText] = useState(initial ? coordinatesName(initial) : "");
+  const [text, setText] = useState(start.text);
   // Undefined until the user types a name here. Only that name stays whatever happens to the location.
-  const [typedName, setTypedName] = useState<string>();
+  const [typedName, setTypedName] = useState(start.typedName);
   // The name that belongs to the location: the one the place was saved with, the chosen search
   // result's, or the address at the clicked spot. Gone when the location changes.
-  const [suggestedName, setSuggestedName] = useState(initial?.name);
+  const [suggestedName, setSuggestedName] = useState(start.suggestedName);
   // As for the name: the address the user types here, and the one that belongs to the location.
-  const [typedAddress, setTypedAddress] = useState<string>();
-  const [suggestedAddress, setSuggestedAddress] = useState(initial?.address);
+  const [typedAddress, setTypedAddress] = useState(start.typedAddress);
+  const [suggestedAddress, setSuggestedAddress] = useState(start.suggestedAddress);
   // The OpenStreetMap object the location is, with its text for Google Maps: the saved one's or the chosen search result's. Null after any other move.
-  const [object, setObject] = useState(foundObject(initial));
-  const [source, setSource] = useState<PoiSource>();
+  const [object, setObject] = useState(start.object);
+  const [source, setSource] = useState(start.source);
   const [refused, setRefused] = useState(false);
   // Coordinates are being typed: the map holds its view until the typing pauses, not jumping to every half number.
   const [typing, setTyping] = useState(false);
@@ -175,10 +202,12 @@ export function PlacePicker({
     }
   }
 
+  const filledIn: PlaceDraft = { text, typedName, suggestedName, typedAddress, suggestedAddress, object, source };
+
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!spot) return setRefused(true);
-    onPick({ name: name.trim() || coordinatesName(spot), ...spot, ...object, ...(withAddress && { address: address.trim() || null }) }, source);
+    onPick({ name: name.trim() || coordinatesName(spot), ...spot, ...object, ...(withAddress && { address: address.trim() || null }) }, source, filledIn);
   }
 
   return (
@@ -284,10 +313,15 @@ export function PlacePicker({
               {error}
             </Text>
           )}
-          <Flex gap="2">
+          <Flex gap="2" wrap="wrap">
             <Button type="submit" loading={busy}>
-              {t.save}
+              {submitLabel}
             </Button>
+            {onBack && (
+              <Button variant="outline" disabled={busy} onClick={() => onBack(filledIn)}>
+                {t.back}
+              </Button>
+            )}
             <Button variant="outline" disabled={busy} onClick={onCancel}>
               {t.cancel}
             </Button>

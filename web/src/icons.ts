@@ -25,6 +25,7 @@ import {
   RefreshCw,
   Route,
   Search,
+  Ship,
   ShoppingBag,
   SquareParking,
   Star,
@@ -79,6 +80,7 @@ export const sectionIcons = {
   route: tabIcons.route,
   legs: Milestone,
   stays: tabIcons.stays,
+  crossings: Ship,
   pois: tabIcons.pois,
   members: tabIcons.sharing,
   links: Link2,
@@ -89,4 +91,4 @@ export const sectionIcons = {
 } satisfies Record<string, LucideIcon>;
 
 // The leading icon of a row whose item is not a kind of place (a stay or a POI has its type's or category's).
-export const rowIcons = { leg: Milestone, member: UserRound, invite: Link2, trip: Luggage, user: User, day: CalendarDays, gap: CalendarOff } satisfies Record<string, LucideIcon>;
+export const rowIcons = { leg: Milestone, crossing: Ship, member: UserRound, invite: Link2, trip: Luggage, user: User, day: CalendarDays, gap: CalendarOff } satisfies Record<string, LucideIcon>;
