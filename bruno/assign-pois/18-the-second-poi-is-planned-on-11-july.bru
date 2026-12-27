@@ -1,0 +1,19 @@
+meta {
+  name: The second POI is planned on 11 July
+  type: http
+  seq: 18
+}
+
+put {
+  url: {{apiUrl}}/trips/{{assignTripId}}/pois/{{assignPoiB}}/day
+  body: json
+  auth: none
+}
+
+body:json {
+  {"day": "2026-07-11"}
+}
+
+assert {
+  res.status: eq 200
+}

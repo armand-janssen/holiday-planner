@@ -1,0 +1,26 @@
+meta {
+  name: Assigning POIs of someone else's trip
+  type: http
+  seq: 42
+}
+
+put {
+  url: {{apiUrl}}/trips/{{assignTripId}}/pois/stay
+  body: json
+  auth: none
+}
+
+body:json {
+  {"poiIds": ["{{assignPoiA}}"], "stayId": null}
+}
+
+assert {
+  res.status: eq 404
+  res.body.code: eq not_found
+}
+
+tests {
+  test("the answer says nothing about the trip", function () {
+    expect(res.getBody()).to.eql({ code: "not_found" });
+  });
+}

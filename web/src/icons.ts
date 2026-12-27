@@ -13,6 +13,7 @@ import {
   LocateFixed,
   Luggage,
   House,
+  ListChecks,
   GitCommitVertical,
   Info,
   Landmark,
@@ -57,6 +58,7 @@ export const actionIcons = {
   wholeTrip: Maximize,
   showOnMap: LocateFixed,
   back: ArrowLeft,
+  select: ListChecks,
 } satisfies Record<string, LucideIcon>;
 
 export const tabIcons: Record<TripTab, LucideIcon> = { timeline: GitCommitVertical, route: Route, stays: BedDouble, pois: MapPin, sharing: Users };

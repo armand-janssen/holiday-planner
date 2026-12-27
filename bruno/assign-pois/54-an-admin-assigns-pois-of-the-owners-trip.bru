@@ -1,0 +1,19 @@
+meta {
+  name: An admin assigns POIs of the owner's trip
+  type: http
+  seq: 54
+}
+
+put {
+  url: {{apiUrl}}/trips/{{assignTripId}}/pois/stay
+  body: json
+  auth: none
+}
+
+body:json {
+  {"poiIds": ["{{assignPoiA}}"], "stayId": "{{assignStayId}}"}
+}
+
+assert {
+  res.status: eq 204
+}

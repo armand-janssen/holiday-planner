@@ -1,0 +1,23 @@
+meta {
+  name: A POI of the second trip
+  type: http
+  seq: 16
+}
+
+post {
+  url: {{apiUrl}}/trips/{{assignOtherTripId}}/pois
+  body: json
+  auth: none
+}
+
+body:json {
+  {"place": {"name": "Rijksmuseum", "lat": 52.36, "lon": 4.8852}, "category": "museum", "url": "https://www.rijksmuseum.nl/nl", "notes": "Nachtwacht.", "source": "search", "stayId": null}
+}
+
+assert {
+  res.status: eq 201
+}
+
+script:post-response {
+  bru.setVar("assignForeignPoi", res.getBody().id);
+}

@@ -1,0 +1,20 @@
+meta {
+  name: Assigning is a put not a post
+  type: http
+  seq: 35
+}
+
+post {
+  url: {{apiUrl}}/trips/{{assignTripId}}/pois/stay
+  body: json
+  auth: none
+}
+
+body:json {
+  {"poiIds": ["{{assignPoiA}}"], "stayId": null}
+}
+
+assert {
+  res.status: eq 404
+  res.body.code: eq not_found
+}

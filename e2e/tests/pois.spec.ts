@@ -450,6 +450,143 @@ test("the POIs tab lists every POI: per stay in date order, by day and in the da
   await expect(page).toHaveURL(`${tripUrl}/stays/${maasId}`);
 });
 
+test("several POIs are selected in a long list and assigned to a stay in one go; the bar stays in view and the list then shows them in their new group", async ({ page }, testInfo) => {
+  test.setTimeout(60_000);
+  const tripUrl = await newTrip(page);
+  const berkId = (await add(page, tripUrl, "stays", berk)).id;
+  const maasId = (await add(page, tripUrl, "stays", maas)).id;
+  // De Berk has the first one, planned on a day, and Hotel Maas one; 40 have no stay.
+  const long = "Een heel lange naam van een plek aan het water met-een-woord-dat-nergens-afgebroken-kan-worden";
+  const names = Array.from({ length: 40 }, (_, index) => (index === 0 ? long : `Plek ${index + 1}`));
+  const poi = (name: string, stayId: string | null) => add(page, tripUrl, "pois", { ...museum, place: { ...museum.place, name }, stayId });
+  const strand = await poi("Strand", berkId);
+  expect((await page.request.put(`/api${tripUrl}/pois/${strand.id}/day`, { data: { day: "2026-07-06" } })).status()).toBe(200);
+  await poi("Brug", maasId);
+  for (const name of names) await poi(name, null);
+  await page.goto(`${tripUrl}?tab=pois`);
+
+  const checkbox = (name: string) => main(page).getByRole("checkbox", { name, exact: true });
+  const groupOf = (name: string) => checkbox(t.selectGroup.replace("{group}", name));
+  const bar = main(page).locator("[data-assign-bar]");
+  const assign = button(page, t.assign);
+  await button(page, t.select).click();
+  await expect(groupOf(`${berk.place.name} (${berkDates})`)).toBeFocused();
+  await expect(assign).toBeDisabled();
+  await expectNoSidewaysScroll(page);
+
+  // By keyboard: the next stops are the group's name, then the first POI's checkbox.
+  if (testInfo.project.name === "desktop") {
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("Tab");
+    await expect(checkbox("Strand")).toBeFocused();
+    await page.keyboard.press("Space");
+  } else await checkbox("Strand").locator("..").tap();
+  await expect(checkbox("Strand")).toBeChecked();
+  // A thumb's target, as large as a button.
+  const target = (await checkbox("Strand").locator("..").boundingBox())!;
+  expect([target.width, target.height]).toEqual([36, 36]);
+
+  // Halfway the list the bar is in view, and covers nothing at its end.
+  const row = (name: string) => unassigned(page).filter({ has: page.getByRole("checkbox", { name, exact: true }) });
+  await row("Plek 20").scrollIntoViewIfNeeded();
+  await expect(bar).toBeInViewport({ ratio: 1 });
+  // A tap on the row, beside its link, selects it.
+  await row("Plek 20").getByText(t.categories.museum).click();
+  await expect(checkbox("Plek 20")).toBeChecked();
+  await expect(groupOf(t.unassigned)).toBeChecked({ indeterminate: true });
+  await expect(bar).toContainText("2 selected");
+  await page.evaluate(() => document.querySelector("[data-assign-bar]")!.closest("section")!.scrollIntoView({ block: "end" }));
+  const [last, atEnd] = [(await row("Plek 40").boundingBox())!, (await bar.boundingBox())!];
+  expect(last.y + last.height).toBeLessThanOrEqual(atEnd.y);
+  // What gets the focus is not under the bar.
+  await page.evaluate(() => document.querySelector("[data-assign-bar]")!.closest("section")!.scrollIntoView());
+  if (testInfo.project.name === "desktop") {
+    for (let step = 0; step < 30; step++) {
+      await page.keyboard.press("Tab");
+      const [focused, top] = await page.evaluate(() => [document.activeElement!.getBoundingClientRect().bottom, document.querySelector("[data-assign-bar]")!.getBoundingClientRect().top]);
+      if (await bar.evaluate((element) => element.contains(document.activeElement))) break;
+      expect(focused).toBeLessThanOrEqual(top!);
+    }
+  }
+
+  // The whole group, and the one that is at De Berk already is left out.
+  await groupOf(t.unassigned).locator("..").click();
+  await checkbox("Strand").locator("..").click();
+  await expect(checkbox("Strand")).not.toBeChecked();
+  await expect(bar).toContainText("40 selected");
+  await page.getByLabel(t.assignTo).selectOption({ label: `${berk.place.name} (${berkDates})` });
+  await expectNoSidewaysScroll(page);
+  // One request to the app, and nothing that works out travel times.
+  const asked: string[] = [];
+  page.on("request", (request) => new URL(request.url()).pathname.startsWith("/api/") && asked.push(`${request.method()} ${new URL(request.url()).pathname}`));
+  await assign.click();
+  const message = main(page).getByRole("status").filter({ hasText: t.assignedPois.replace("{count}", "40").replace("{stay}", `${berk.place.name} (${berkDates})`) });
+  await expect(message).toBeInViewport();
+  await expect(main(page).getByRole("checkbox")).toHaveCount(0);
+  await expect(button(page, t.select)).toBeFocused();
+  await expect(atBerk(page)).toHaveCount(41);
+  await expect(atMaas(page)).toHaveCount(1);
+  await expect(unassigned(page)).toHaveCount(0);
+  await expectNoSidewaysScroll(page);
+  expect(asked).toEqual([`PUT /api${tripUrl}/pois/stay`]);
+  // The one that was there keeps its day.
+  await expect(atBerk(page).first()).toHaveText(`Strand${t.categories.museum}Jul 6, 2026`);
+
+  // The stay's page has them all, with the travel times that are worked out there.
+  await page.goto(`${tripUrl}/stays/${berkId}`);
+  await expect(listed(page, t.title)).toHaveCount(41);
+  await expect(listed(page, t.title).filter({ hasText: toMuseum })).toHaveCount(41);
+  // Without them it still has them all, with a message.
+  await page.route(/\/travel-times$/, (route) => route.abort());
+  await page.reload();
+  await expect(main(page).getByRole("alert")).toHaveText(en.travelTimes.someUnavailable);
+  await expect(listed(page, t.title)).toHaveCount(41);
+});
+
+test("POIs that have a stay are moved together to another or to none; when one is gone nothing changes, a message says so and the selection is kept", async ({ page }) => {
+  const tripUrl = await newTrip(page);
+  const berkId = (await add(page, tripUrl, "stays", berk)).id;
+  const maasId = (await add(page, tripUrl, "stays", maas)).id;
+  const poi = (name: string) => add(page, tripUrl, "pois", { ...museum, place: { ...museum.place, name }, stayId: berkId });
+  const added = [await poi("Strand"), await poi("Molen"), await poi("Kasteel")];
+  await page.goto(`${tripUrl}?tab=pois`);
+  const checkbox = (name: string) => main(page).getByRole("checkbox", { name, exact: true });
+  const tick = (name: string) => checkbox(name).locator("..").click();
+  const stays = async () => (await pois(page, tripUrl)).map((each) => each.stayId);
+
+  // Cancel changes nothing.
+  await button(page, t.select).click();
+  await tick("Strand");
+  await button(page, t.cancel).click();
+  await expect(main(page).getByRole("checkbox")).toHaveCount(0);
+  expect(await stays()).toEqual([berkId, berkId, berkId]);
+
+  await button(page, t.select).click();
+  for (const name of ["Strand", "Molen"]) await tick(name);
+  await page.getByLabel(t.assignTo).selectOption(maasId);
+  // Someone else deletes one of them.
+  expect((await page.request.delete(`/api${tripUrl}/pois/${added[1]!.id}`, { data: {} })).status()).toBe(204);
+  await button(page, t.assign).click();
+  await expect(main(page).getByRole("alert")).toHaveText(`${t.assignFailed} ${t.invalid.poiIds}`);
+  expect(await stays()).toEqual([berkId, berkId]);
+  await expect(checkbox("Molen")).toHaveCount(0);
+  await expect(checkbox("Strand")).toBeChecked();
+  await expectNoSidewaysScroll(page);
+
+  await button(page, t.assign).click();
+  await expect(main(page).getByRole("status").filter({ hasText: t.assignedPoi.replace("{stay}", `${maas.place.name} (${maasDates})`) })).toBeVisible();
+  await expect(atMaas(page)).toHaveText([`Strand${t.categories.museum}`]);
+  await expect(atBerk(page)).toHaveText([`Kasteel${t.categories.museum}`]);
+
+  await button(page, t.select).click();
+  for (const name of ["Strand", "Kasteel"]) await tick(name);
+  await page.getByLabel(t.assignTo).selectOption({ label: t.unassigned });
+  await button(page, t.assign).click();
+  await expect(main(page).getByRole("status").filter({ hasText: t.unassignedPois.replace("{count}", "2") })).toBeVisible();
+  await expect(unassigned(page)).toHaveCount(2);
+  expect(await stays()).toEqual([null, null]);
+});
+
 test("removing a stay that has POIs says how many are kept, and they become unassigned", async ({ page }) => {
   const tripUrl = await newTrip(page);
   const berkId = (await add(page, tripUrl, "stays", berk)).id;

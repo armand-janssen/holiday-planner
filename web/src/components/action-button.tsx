@@ -2,7 +2,7 @@
 
 import { Portal, Tooltip, type ButtonProps } from "@chakra-ui/react";
 import type { LucideIcon } from "lucide-react";
-import type { ComponentProps, ReactElement } from "react";
+import type { ComponentProps, ReactElement, RefAttributes } from "react";
 import { Button } from "./button.tsx";
 import { useActionLabels } from "./provider.tsx";
 
@@ -32,7 +32,7 @@ type Action = {
  * unless it has a name of its own, and with that text as tooltip; it is then the button's height
  * square. Any other button shows its text in every theme, after the icon.
  */
-export function ActionButton({ icon: Icon, row, children, ...props }: Action & { row?: boolean } & Omit<ButtonProps, "children">) {
+export function ActionButton({ icon: Icon, row, children, ...props }: Action & { row?: boolean } & Omit<ButtonProps, "children"> & RefAttributes<HTMLButtonElement>) {
   const iconOnly = useActionLabels() === "icon" && row;
   if (!iconOnly)
     return (

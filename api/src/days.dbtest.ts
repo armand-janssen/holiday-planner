@@ -173,6 +173,18 @@ test("a POI that gets another stay or none, through its own save or because its 
   expect(await days()).toEqual({ [moved]: [null, null], [unassigned]: [null, null], [kept]: ["2026-07-06", 3], [removed]: [null, null] });
 });
 
+test("POIs assigned to a stay together lose their day as when each gets another stay in its own save; one that has that stay already keeps its day and place", async () => {
+  const { owner, path, stayId, laterStayId, addPoi, days } = await ownerWithStays();
+  const [moved, kept, other, loose] = [await addPoi(stayId), await addPoi(laterStayId), await addPoi(laterStayId), await addPoi(null)];
+  await owner("PUT", `${path}/pois/${moved}/day`, { day: "2026-07-06" });
+  for (const poi of [other, kept]) await owner("PUT", `${path}/pois/${poi}/day`, { day: "2026-07-11" });
+  expect(await owner("PUT", `${path}/pois/stay`, { poiIds: [moved, kept, loose], stayId: laterStayId })).toEqual({ status: 204, body: null });
+  expect(await days()).toEqual({ [moved]: [null, null], [kept]: ["2026-07-11", 2], [other]: ["2026-07-11", 1], [loose]: [null, null] });
+  // To no stay: no day either.
+  expect((await owner("PUT", `${path}/pois/stay`, { poiIds: [kept], stayId: null })).status).toBe(204);
+  expect((await days())[kept]).toEqual([null, null]);
+});
+
 test("when a stay's dates change, the POIs planned on a day it no longer has go to no day; the others keep theirs", async () => {
   const { owner, path, stayId, addPoi, days } = await ownerWithStays();
   const [first, last, middle] = [await addPoi(stayId), await addPoi(stayId), await addPoi(stayId)];

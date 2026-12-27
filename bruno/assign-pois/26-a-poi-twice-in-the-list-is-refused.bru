@@ -1,0 +1,22 @@
+meta {
+  name: A POI twice in the list is refused
+  type: http
+  seq: 26
+}
+
+put {
+  url: {{apiUrl}}/trips/{{assignTripId}}/pois/stay
+  body: json
+  auth: none
+}
+
+body:json {
+  {"poiIds": ["{{assignPoiA}}", "{{assignPoiC}}", "{{assignPoiA}}"], "stayId": "{{assignLaterStayId}}"}
+}
+
+assert {
+  res.status: eq 400
+  res.body.code: eq validation_failed
+  res.body.field: eq poiIds
+  res.body.reason: eq invalid
+}

@@ -1,5 +1,6 @@
+import { MAX_POIS_AT_ONCE } from "@holiday-planner/shared";
 import { expect, test } from "vitest";
-import { poiInput } from "./pois.ts";
+import { assignInput, poiInput } from "./pois.ts";
 
 const museum = {
   place: { name: "Rijksmuseum", lat: 52.36, lon: 4.8852, osm: { type: "W", id: 29989787 }, address: "Museumstraat 1, 1071 XX Amsterdam", mapsQuery: "Rijksmuseum, Museumstraat 1, 1071 XX Amsterdam" },
@@ -119,4 +120,29 @@ test("what is wrong is reported in the order category, place, url, notes, stay, 
   expect(poiInput({ ...allWrong, category: "shop", place: museum.place, url: "" })).toEqual(refused("notes", "invalid"));
   expect(poiInput({ ...allWrong, category: "shop", place: museum.place, url: "", notes: "" })).toEqual(refused("stayId", "invalid"));
   expect(poiInput({ ...allWrong, category: "shop", place: museum.place, url: "", notes: "", stayId: null })).toEqual(refused("source", "invalid"));
+});
+
+test("POIs to assign are a list of ids with the stay they go to, or null for no stay; what else the body holds is left out", () => {
+  expect(assignInput({ poiIds: ["3", "12"], stayId: "7", day: "2026-07-05" })).toEqual({ poiIds: ["3", "12"], stayId: "7" });
+  expect(assignInput({ poiIds: ["3"], stayId: null })).toEqual({ poiIds: ["3"], stayId: null });
+});
+
+test("a list of POIs to assign that is left out, empty, not a list of ids, or has one twice is refused", () => {
+  expect(assignInput({ stayId: "7" })).toEqual(refused("poiIds", "required"));
+  expect(assignInput({ poiIds: [], stayId: "7" })).toEqual(refused("poiIds", "required"));
+  for (const poiIds of [null, "3", { 0: "3" }, [3], ["03"], ["3", null], ["-1"], ["3 or 1=1"], ["1".repeat(19)], [["3"]], ["3", "4", "3"]]) {
+    expect(assignInput({ poiIds, stayId: "7" }), JSON.stringify(poiIds)).toEqual(refused("poiIds", "invalid"));
+  }
+});
+
+test("at most 1,000 POIs are assigned in one request", () => {
+  expect(MAX_POIS_AT_ONCE).toBe(1000);
+  const ids = Array.from({ length: 1001 }, (_, index) => String(index + 1));
+  expect(assignInput({ poiIds: ids.slice(1), stayId: null })).toEqual({ poiIds: ids.slice(1), stayId: null });
+  expect(assignInput({ poiIds: ids, stayId: null })).toEqual(refused("poiIds", "too_many"));
+});
+
+test("the stay to assign to must be said: left out is not 'no stay'; anything but an id or null is refused", () => {
+  expect(assignInput({ poiIds: ["3"] })).toEqual(refused("stayId", "required"));
+  for (const stayId of ["", 7, "07", "x", ["7"], {}, false]) expect(assignInput({ poiIds: ["3"], stayId }), JSON.stringify(stayId)).toEqual(refused("stayId", "invalid"));
 });

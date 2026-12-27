@@ -1,0 +1,21 @@
+meta {
+  name: The first is where the admin put it and the second still without a stay
+  type: http
+  seq: 60
+}
+
+get {
+  url: {{apiUrl}}/trips/{{assignTripId}}/pois
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("nothing changed", function () {
+    expect(res.getBody().map((poi) => [poi.id, poi.stayId, poi.day, poi.dayOrder])).to.eql([[bru.getVar("assignPoiA"), bru.getVar("assignStayId"), null, null], [bru.getVar("assignPoiB"), null, null, null]]);
+  });
+}

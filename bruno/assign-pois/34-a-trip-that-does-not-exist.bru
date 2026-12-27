@@ -1,0 +1,20 @@
+meta {
+  name: A trip that does not exist
+  type: http
+  seq: 34
+}
+
+put {
+  url: {{apiUrl}}/trips/999999999999/pois/stay
+  body: json
+  auth: none
+}
+
+body:json {
+  {"poiIds": ["{{assignPoiA}}"], "stayId": null}
+}
+
+assert {
+  res.status: eq 404
+  res.body.code: eq not_found
+}

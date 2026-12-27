@@ -633,11 +633,13 @@ test("the POIs of a trip go through the trip access: what it forbids is not done
     ["POST", "/trips/5/pois", "{"],
     ["PUT", "/trips/5/pois/1", poi],
     ["DELETE", "/trips/5/pois/1", "{}"],
+    ["PUT", "/trips/5/pois/stay", JSON.stringify({ poiIds: ["1"], stayId: null })],
+    ["PUT", "/trips/5/pois/stay", "{"],
   ] as const) {
     vi.mocked(accessTrip).mockResolvedValueOnce("forbidden");
     expect(await send(method, path, asUserSeven, body, db)).toMatchObject({ status: 403, body: { code: "forbidden" } });
   }
-  expect(vi.mocked(accessTrip).mock.calls.map(([, , , action]) => action)).toEqual(["view", "edit", "edit", "edit", "edit"]);
+  expect(vi.mocked(accessTrip).mock.calls.map(([, , , action]) => action)).toEqual(["view", "edit", "edit", "edit", "edit", "edit", "edit"]);
   expect(query.mock.calls.map(([sql]) => sql).filter((sql) => /pois|trips/.test(sql))).toEqual([]);
 });
 

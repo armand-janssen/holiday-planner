@@ -1,0 +1,21 @@
+meta {
+  name: Two have no stay and no day
+  type: http
+  seq: 52
+}
+
+get {
+  url: {{apiUrl}}/trips/{{assignTripId}}/pois
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("the third is where it was", function () {
+    expect(res.getBody().map((poi) => [poi.id, poi.stayId, poi.day, poi.dayOrder])).to.eql([[bru.getVar("assignPoiA"), null, null, null], [bru.getVar("assignPoiB"), null, null, null], [bru.getVar("assignPoiC"), bru.getVar("assignLaterStayId"), null, null]]);
+  });
+}
