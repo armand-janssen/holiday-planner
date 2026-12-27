@@ -4,6 +4,7 @@ import {
   Anchor,
   Building2,
   Castle,
+  ChevronDown,
   Church,
   Coffee,
   Croissant,
@@ -77,6 +78,7 @@ export const actionIcons = {
   showOnMap: LocateFixed,
   back: ArrowLeft,
   select: ListChecks,
+  choose: ChevronDown,
 } satisfies Record<string, LucideIcon>;
 
 export const tabIcons: Record<TripTab, LucideIcon> = { timeline: GitCommitVertical, route: Route, stays: BedDouble, pois: MapPin, sharing: Users };

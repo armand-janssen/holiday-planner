@@ -55,7 +55,7 @@ function EditMode() {
 /** The trip's page, as the page itself puts it together, open on this tab. */
 async function open(tab: "stays" | "pois", { locale = "en" as Locale, theme = "default" as "default" | "beach", readOnly = false } = {}) {
   const messages = { en, nl }[locale];
-  const props = { stays, readOnly, locale, messages };
+  const props = { stays, readOnly, locale, showOnMap: messages.timeline.showOnMap, messages };
   render(
     <Provider theme={theme}>
       <TripSelection>

@@ -234,6 +234,10 @@
     "datesConfirmPois": "With these dates the stay no longer has the days {count} POIs are planned on. They are kept and get no day.",
     "datesConfirmed": "Save stay",
     "cancel": "Cancel",
+    "search": "Search stays",
+    "matching": "{count} of {total} stays",
+    "noMatch": "No stays match your search and filters.",
+    "clearFilters": "Clear filters",
     "invalid": {
       "type": "Choose a type.",
       "arrivalDate": "Enter an arrival date.",
@@ -303,6 +307,12 @@
     "unassignedPois": "{count} POIs are now not assigned to a stay.",
     "assignFailed": "The POIs were not assigned.",
     "tooMany": "Select at most 1,000 POIs at a time.",
+    "search": "Search POIs",
+    "matching": "{count} of {total} POIs",
+    "noMatch": "No POIs match your search and filters.",
+    "clearFilters": "Clear filters",
+    "allStays": "All stays",
+    "selectedHidden": "{count} selected, {hidden} hidden",
     "invalid": {
       "category": "Choose a category.",
       "url": "Enter a full web address of at most 500 characters that starts with http:// or https://",

@@ -234,6 +234,10 @@
     "datesConfirmPois": "Met deze datums heeft het verblijf de dagen niet meer waarop {count} POI's gepland zijn. Die blijven bewaard en krijgen geen dag.",
     "datesConfirmed": "Verblijf opslaan",
     "cancel": "Annuleren",
+    "search": "Verblijven zoeken",
+    "matching": "{count} van {total} verblijven",
+    "noMatch": "Geen verblijven gevonden met deze zoektekst en filters.",
+    "clearFilters": "Filters wissen",
     "invalid": {
       "type": "Kies een type.",
       "arrivalDate": "Vul een aankomstdatum in.",
@@ -303,6 +307,12 @@
     "unassignedPois": "{count} POI's zijn nu niet toegewezen aan een verblijf.",
     "assignFailed": "De POI's zijn niet toegewezen.",
     "tooMany": "Selecteer hoogstens 1.000 POI's tegelijk.",
+    "search": "POI's zoeken",
+    "matching": "{count} van {total} POI's",
+    "noMatch": "Geen POI's gevonden met deze zoektekst en filters.",
+    "clearFilters": "Filters wissen",
+    "allStays": "Alle verblijven",
+    "selectedHidden": "{count} geselecteerd, {hidden} verborgen",
     "invalid": {
       "category": "Kies een categorie.",
       "url": "Vul een volledig webadres in van hoogstens 500 tekens dat begint met http:// of https://",

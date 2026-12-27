@@ -555,7 +555,7 @@ test("several POIs are selected in a long list and assigned to a stay in one go;
   await row("Plek 20").getByText(poiCategories.museum.en).click();
   await expect(checkbox("Plek 20")).toBeChecked();
   await expect(groupOf(t.unassigned)).toBeChecked({ indeterminate: true });
-  await expect(bar).toContainText("2 selected");
+  await expect(bar).toContainText(t.selected.replace("{count}", "2"));
   await page.evaluate(() => document.querySelector("[data-assign-bar]")!.closest("section")!.scrollIntoView({ block: "end" }));
   const [last, atEnd] = [(await row("Plek 40").boundingBox())!, (await bar.boundingBox())!];
   expect(last.y + last.height).toBeLessThanOrEqual(atEnd.y);
@@ -570,11 +570,37 @@ test("several POIs are selected in a long list and assigned to a stay in one go;
     }
   }
 
+  // Nor while the bar is higher, with a message; on a phone too, where the bar's parts are under each other.
+  await page.getByLabel(t.assignTo).selectOption({ label: t.unassigned });
+  await page.route(/\/pois\/stay$/, (route) => route.fulfill({ status: 400, json: { code: "validation_failed", field: "poiIds", reason: "invalid" } }), { times: 1 });
+  const height = (await bar.boundingBox())!.height;
+  await assign.click();
+  await expect(main(page).getByRole("alert")).toBeVisible();
+  // Once the page has its new data.
+  await expect(assign).toBeEnabled({ timeout: 15_000 });
+  expect((await bar.boundingBox())!.height).toBeGreaterThan(height);
+  for (const name of ["Plek 10", "Plek 20", "Plek 30"]) {
+    // Under the bar, where nobody sees it, whether the page or the tab's panel is what scrolls.
+    const target = checkbox(name).locator("..");
+    await target.evaluate((element) => {
+      const below = element.getBoundingClientRect().top - document.querySelector("[data-assign-bar]")!.getBoundingClientRect().top;
+      const panel = element.closest('[role="tabpanel"]')!;
+      (panel.scrollHeight > panel.clientHeight ? panel : document.scrollingElement!).scrollTop += below - 10;
+    });
+    const top = (await bar.boundingBox())!.y;
+    expect((await target.boundingBox())!.y).toBeGreaterThan(top);
+    await checkbox(name).focus();
+    await expect.poll(async () => {
+      const box = (await target.boundingBox())!;
+      return box.y + box.height;
+    }).toBeLessThanOrEqual(top);
+  }
+
   // The whole group, and the one that is at De Berk already is left out.
   await groupOf(t.unassigned).locator("..").click();
   await checkbox("Strand").locator("..").click();
   await expect(checkbox("Strand")).not.toBeChecked();
-  await expect(bar).toContainText("40 selected");
+  await expect(bar).toContainText(t.selected.replace("{count}", "40"));
   await page.getByLabel(t.assignTo).selectOption({ label: `${berk.place.name} (${berkDates})` });
   await expectNoSidewaysScroll(page);
   // One request to the app, and nothing that works out travel times.
