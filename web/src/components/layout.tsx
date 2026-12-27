@@ -133,9 +133,11 @@ function RowIcon({ icon: Icon }: { icon: LucideIcon }) {
 
 /**
  * One item of a `CompactList`; with `icon`, that icon first, beside the item's first line, and
- * the parts of the item (`children`) under each other beside it.
+ * the parts of the item (`children`) under each other beside it. Its `actions` (icon buttons) are at the
+ * right edge, level with the item's first line whatever is under it, and make the row no higher: they are
+ * taller than a line by what their margin takes back, for which the row has a little more padding.
  */
-export function ListRow({ icon, children, ...props }: { icon?: LucideIcon } & BoxProps) {
+export function ListRow({ icon, actions, children, ...props }: BoxProps & ({ icon: LucideIcon; actions?: ReactNode } | { icon?: undefined; actions?: undefined })) {
   if (!icon)
     return (
       <Box as="li" {...listRowStyle} {...props}>
@@ -146,16 +148,22 @@ export function ListRow({ icon, children, ...props }: { icon?: LucideIcon } & Bo
     <Box
       as="li"
       display="grid"
-      gridTemplateColumns="auto minmax(0, 1fr)"
+      gridTemplateColumns={actions ? "auto minmax(0, 1fr) auto" : "auto minmax(0, 1fr)"}
       columnGap="2"
       alignItems="center"
-      css={{ "& > :not(:first-child)": { gridColumn: "2" } }}
+      css={{ "& > :not(:first-child)": { gridColumn: "2" }, "& > [data-actions]": { gridColumn: "3", gridRow: "1" } }}
       data-block="row"
       {...listRowStyle}
+      {...(actions && { py: "2" })}
       {...props}
     >
       <RowIcon icon={icon} />
       {children}
+      {actions && (
+        <Flex as="span" data-actions="" alignSelf="start" my="-1.5" gap="1">
+          {actions}
+        </Flex>
+      )}
     </Box>
   );
 }

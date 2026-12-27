@@ -292,6 +292,7 @@
     "urlHint": "Optioneel. Een volledig adres dat begint met http:// of https://",
     "notes": "Notities",
     "distance": "{stay}: {km} km",
+    "straightLine": "Afstanden zijn hemelsbreed; over de weg is het verder.",
     "edit": "Bewerken",
     "delete": "Verwijderen",
     "deleteConfirm": "De POI “{name}” verwijderen? Dit kan niet ongedaan worden gemaakt.",

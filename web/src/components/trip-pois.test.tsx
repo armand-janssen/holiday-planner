@@ -54,6 +54,26 @@ test("a stay without POIs has no group, and without unassigned POIs there is no 
   expect(screen.getAllByRole("list")).toHaveLength(1);
 });
 
+test("the day of a POI is in the language of the UI", () => {
+  show([poi("1", "Strand", "3", "2026-07-06", 0)], { locale: "nl" });
+  expect(block(screen.getByText("6 jul 2026"))).toBe("chip");
+});
+
+test.each([
+  ["en", "Distances are in a straight line; by road it is further.", "Not assigned to a stay"],
+  ["nl", "Afstanden zijn hemelsbreed; over de weg is het verder.", "Niet toegewezen aan een verblijf"],
+] as const)("one line before the POIs without a stay says that their distances are in a straight line, only when there are distances (%s)", (locale, line, unassigned) => {
+  show([poi("5", "Rijks", null), poi("6", "Strand", "3"), poi("7", "Brug", null)], { locale });
+  expect(screen.getByText(line).compareDocumentPosition(screen.getByRole("list", { name: unassigned }))).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  cleanup();
+  // A trip without stays has no distances, and neither has a POI with a stay.
+  show([poi("5", "Rijks", null)], { locale, stays: [] });
+  expect(screen.queryByText(line)).toBeNull();
+  cleanup();
+  show([poi("6", "Strand", "3")], { locale });
+  expect(screen.queryByText(line)).toBeNull();
+});
+
 test("the POIs of a stay are by day in the day's order, each with its day, then those without a day", () => {
   show([poi("1", "No day", "3"), poi("2", "Second", "3", "2026-07-06", 1), poi("3", "First", "3", "2026-07-06", 0), poi("4", "Day before", "3", "2026-07-05", 4)]);
   expect(rows(screen.getByRole("list", { name: /^De Berk/ })).map((row) => row.textContent)).toEqual([

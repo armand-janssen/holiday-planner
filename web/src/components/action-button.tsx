@@ -50,9 +50,13 @@ export function ActionButton({ icon: Icon, row, children, ...props }: Action & {
   );
 }
 
+/** An outline button without the theme's accent and fill, until it is pointed at: its edge and its icon in neutral colours. */
+const quiet = { color: "fg.muted", borderColor: "border.control", bg: "transparent", _hover: { bg: "colorPalette.subtle", color: "colorPalette.fg" } } as const;
+
 /**
  * A row action that is a link (open in Google Maps): framed as a row's `ActionButton` (an outline
- * button, #116), its icon alone or with its text as the theme says.
+ * button, #116), its icon alone or with its text as the theme says. `inList` for one in every row of
+ * a list: its icon alone in every theme, and in quiet colours, so it draws less attention than the row's name (#211).
  */
 export function ActionLink({
   icon: Icon,
@@ -61,12 +65,13 @@ export function ActionLink({
   target,
   rel,
   "aria-label": label,
+  inList,
   ...layout
-}: Action & Pick<ComponentProps<"a">, "href" | "target" | "rel"> & Omit<ButtonProps, "children" | "asChild" | "variant">) {
-  const iconOnly = useActionLabels() === "icon";
+}: Action & { inList?: boolean } & Pick<ComponentProps<"a">, "href" | "target" | "rel"> & Omit<ButtonProps, "children" | "asChild" | "variant">) {
+  const iconOnly = useActionLabels() === "icon" || inList;
   // The link's own attributes on the link, its layout on the button it looks like, whose frame a caller does not change.
   const link = (
-    <Button asChild {...layout} variant="outline" {...(iconOnly && { px: "0" })}>
+    <Button asChild {...layout} variant="outline" {...(inList && quiet)} {...(iconOnly && { px: "0" })}>
       <a href={href} target={target} rel={rel} aria-label={label ?? children}>
         <Icon />
         {!iconOnly && children}
