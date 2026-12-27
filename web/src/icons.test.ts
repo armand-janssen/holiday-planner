@@ -26,8 +26,8 @@ test("kinds of place that look different on the map look different in a list", (
 });
 
 test("every section of the trip, stay, POI and users pages and every kind of row without a kind of place has an icon", () => {
-  for (const section of ["home", "route", "legs", "stays", "pois", "members", "links", "placeDetails", "reachability", "days", "newUser"] as const) expect(isIcon(sectionIcons[section]), section).toBe(true);
-  for (const row of ["leg", "member", "invite", "trip", "user", "day", "gap"] as const) expect(isIcon(rowIcons[row]), row).toBe(true);
+  for (const section of ["home", "route", "legs", "stays", "crossings", "pois", "members", "links", "placeDetails", "reachability", "days", "newUser"] as const) expect(isIcon(sectionIcons[section]), section).toBe(true);
+  for (const row of ["leg", "crossing", "member", "invite", "trip", "user", "day", "gap"] as const) expect(isIcon(rowIcons[row]), row).toBe(true);
   // A row's icon tells its kind: no two kinds share one.
   expect(new Set(Object.values(rowIcons)).size).toBe(Object.keys(rowIcons).length);
 });

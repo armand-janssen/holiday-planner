@@ -1,6 +1,6 @@
 import { Badge, Box, Card as ChakraCard, Flex, Heading, Image, Stack, Text, type BadgeProps, type BoxProps, type ButtonProps, type CardRootProps, type FlexProps, type HeadingProps, type ImageProps, type StackProps, type TextProps } from "@chakra-ui/react";
 import type { LucideIcon } from "lucide-react";
-import { useId, type ReactNode } from "react";
+import { useId, type ReactNode, type RefAttributes } from "react";
 import { Button } from "./button.tsx";
 
 // The density of every screen, set here once: the sizes of the headings, the gaps between the
@@ -18,7 +18,7 @@ export function PageTitle(props: HeadingProps) {
 }
 
 /** The heading of a section of a page (h2); `inCard` for the title of a card, one step smaller; with its `icon` in front. */
-export function SectionHeading({ inCard, icon: Icon, children, ...props }: { inCard?: boolean; icon?: LucideIcon } & HeadingProps) {
+export function SectionHeading({ inCard, icon: Icon, children, ...props }: { inCard?: boolean; icon?: LucideIcon } & HeadingProps & RefAttributes<HTMLHeadingElement>) {
   return (
     <Heading as="h2" size={inCard ? "sm" : "md"} display={Icon && "flex"} alignItems="center" gap="2" _icon={{ boxSize: "1.25em" }} {...props}>
       {Icon && <Icon />}

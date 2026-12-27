@@ -1,0 +1,164 @@
+import { expect, type Page } from "@playwright/test";
+import en from "../../locales/en.json" with { type: "json" };
+import { createTrip, createUser, expectFormRow, expectNoSidewaysScroll, logIn, openEditMode, openTab, test } from "../helpers.ts";
+
+test.use({ locale: "en-GB" });
+
+const t = en.crossings;
+
+// Every test has a user of its own, logged in, and a trip from 4 to 18 July.
+let tripUrl: string;
+test.beforeEach(async ({ page, request }, testInfo) => {
+  const user = await createUser(request, testInfo, "crossings");
+  await logIn(page, user.username, user.password);
+  await expect(page).toHaveURL("/");
+  tripUrl = await createTrip(page, "Noorden");
+});
+
+const main = (page: Page) => page.getByRole("main");
+const button = (page: Page, name: string) => main(page).getByRole("button", { name, exact: true });
+const field = (page: Page, label: string) => page.getByLabel(label, { exact: true });
+const step = (page: Page) => main(page).getByRole("heading", { level: 2 });
+/** The crossings in the Stays tab's list, each as one line of text. */
+const listed = (page: Page) => main(page).getByRole("list", { name: t.title }).getByRole("listitem");
+const kiel = { name: "Kiel", lat: 54.3233, lon: 10.1394 };
+const goteborg = { name: "Göteborg", lat: 57.7089, lon: 11.9746 };
+async function fillHarbour(page: Page, { name, lat, lon }: typeof kiel) {
+  await field(page, en.places.coordinates).fill(`${lat}, ${lon}`);
+  await field(page, en.places.name).fill(name);
+}
+const addThroughApi = async (page: Page, what: "stays" | "crossings", data: object) => expect((await page.request.post(`/api${tripUrl}/${what}`, { data })).status()).toBe(201);
+
+test("an editor adds a night boat in two steps, going back and forth, and a ferry within one day; both are listed on the Stays tab", async ({ page }) => {
+  await page.goto(`${tripUrl}?tab=stays`);
+  await expect(main(page).getByText(t.empty, { exact: true })).toBeVisible();
+  await expectNoSidewaysScroll(page);
+  await main(page).getByRole("link", { name: t.add }).click();
+  await expect(page).toHaveURL(`${tripUrl}/crossings/new`);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(t.newCrossing);
+
+  // The departure harbour, found by searching and given a name of the user's own.
+  await expect(step(page)).toHaveText(t.from);
+  await expect(field(page, t.departureDate)).toHaveCount(0);
+  await field(page, en.places.search).fill("museum");
+  await main(page).getByRole("list", { name: en.places.results }).getByRole("button").first().click();
+  await expect(field(page, en.places.name)).toHaveValue("Museumstraat");
+  const address = await field(page, en.places.address).inputValue();
+  await field(page, en.places.name).fill("Kiel terminal");
+  await expectNoSidewaysScroll(page);
+  await button(page, t.next).click();
+
+  // The arrival harbour with the dates: from the trip's first day to the day after.
+  await expect(step(page)).toHaveText(t.to);
+  await expect(step(page)).toBeFocused();
+  await expect(field(page, en.places.name)).toHaveValue("");
+  await expect(field(page, t.departureDate)).toHaveValue("2026-07-04");
+  await expect(field(page, t.arrivalDate)).toHaveValue("2026-07-05");
+  await expectFormRow(page, [field(page, t.departureDate), field(page, t.departureTime)]);
+  await expectFormRow(page, [field(page, t.arrivalDate), field(page, t.arrivalTime)]);
+  await fillHarbour(page, goteborg);
+  await field(page, t.departureTime).fill("18:45");
+  await field(page, t.arrivalTime).fill("09:15");
+  await expectNoSidewaysScroll(page);
+
+  // Back and forth: everything is still there.
+  await button(page, en.places.back).click();
+  await expect(step(page)).toHaveText(t.from);
+  await expect(field(page, en.places.name)).toHaveValue("Kiel terminal");
+  await expect(field(page, en.places.address)).toHaveValue(address);
+  await expect(field(page, en.places.search)).toHaveValue("");
+  await button(page, t.next).click();
+  await expect(field(page, en.places.name)).toHaveValue(goteborg.name);
+  await expect(field(page, t.departureTime)).toHaveValue("18:45");
+  await expect(field(page, t.arrivalTime)).toHaveValue("09:15");
+  await button(page, en.places.save).click();
+  await expect(page).toHaveURL(`${tripUrl}?tab=stays`);
+  const boat = "Kiel terminal → GöteborgJul 4, 2026 18:45 – Jul 5, 2026 09:151 night on board";
+  await expect(listed(page)).toHaveText([boat]);
+
+  // The next one starts when the boat arrives. A departure after the arrival moves the arrival along.
+  await main(page).getByRole("link", { name: t.add }).click();
+  await fillHarbour(page, goteborg);
+  await button(page, t.next).click();
+  await fillHarbour(page, kiel);
+  await expect(field(page, t.departureDate)).toHaveValue("2026-07-05");
+  await field(page, t.departureDate).fill("2026-07-10");
+  await expect(field(page, t.arrivalDate)).toHaveValue("2026-07-11");
+  await expect(field(page, t.arrivalDate)).toHaveAttribute("min", "2026-07-10");
+  await expect(field(page, t.arrivalDate)).toHaveAttribute("max", "2026-07-18");
+  await field(page, t.arrivalDate).fill("2026-07-10");
+  await button(page, en.places.save).click();
+  await expect(page).toHaveURL(`${tripUrl}?tab=stays`);
+  await expect(listed(page)).toHaveText([boat, "Göteborg → KielJul 10, 2026 – Jul 10, 2026"]);
+  await expectNoSidewaysScroll(page);
+  // Saved, not only shown.
+  await page.reload();
+  await expect(listed(page)).toHaveCount(2);
+});
+
+test("a crossing in a night of a stay is refused with a message, and so are a stay in a night on board and trip dates that leave a crossing outside", async ({ page }) => {
+  await addThroughApi(page, "stays", { type: "camping", place: { name: "De Berk", lat: 58, lon: 12 }, arrivalDate: "2026-07-05", departureDate: "2026-07-09" });
+  await page.goto(`${tripUrl}/crossings/new`);
+  await fillHarbour(page, kiel);
+  await button(page, t.next).click();
+  await fillHarbour(page, goteborg);
+  const alert = main(page).getByRole("alert");
+  await field(page, t.departureDate).fill("2026-07-08");
+  await button(page, en.places.save).click();
+  await expect(alert).toHaveText(en.errors.crossing_overlaps);
+  await expectNoSidewaysScroll(page);
+  // Arriving before the departure: said at the field.
+  await field(page, t.arrivalDate).fill("2026-07-07");
+  await button(page, en.places.save).click();
+  await expect(field(page, t.arrivalDate)).toHaveAccessibleDescription(t.invalid.arrivalBeforeDeparture);
+  await field(page, t.departureDate).fill("2026-07-04");
+  await field(page, t.arrivalDate).fill("2026-07-05");
+  await button(page, en.places.save).click();
+  await expect(page).toHaveURL(`${tripUrl}?tab=stays`);
+  await expect(listed(page)).toHaveCount(1);
+
+  // The other way round: a stay in the night on board.
+  await page.goto(`${tripUrl}/stays/new`);
+  await fillHarbour(page, goteborg);
+  await field(page, en.stays.arrivalDate).fill("2026-07-04");
+  await field(page, en.stays.departureDate).fill("2026-07-05");
+  await button(page, en.places.save).click();
+  await expect(alert).toHaveText(en.errors.stay_overlaps_crossing);
+
+  // And the trip's dates.
+  await page.goto(tripUrl);
+  await openEditMode(page);
+  await field(page, en.trips.startDate).fill("2026-07-05");
+  await button(page, en.trips.save).click();
+  await expect(alert).toHaveText(en.errors.crossings_outside_trip);
+});
+
+test("cancelling a new crossing in either step saves nothing and opens the Stays tab", async ({ page }) => {
+  await page.goto(`${tripUrl}/crossings/new`);
+  await button(page, en.places.cancel).click();
+  await expect(page).toHaveURL(`${tripUrl}?tab=stays`);
+  await main(page).getByRole("link", { name: t.add }).click();
+  await fillHarbour(page, kiel);
+  await button(page, t.next).click();
+  await button(page, en.places.cancel).click();
+  await expect(page).toHaveURL(`${tripUrl}?tab=stays`);
+  await expect(main(page).getByText(t.empty, { exact: true })).toBeVisible();
+});
+
+test("a reader sees the crossings, with nothing to add one", async ({ page, request }, testInfo) => {
+  await addThroughApi(page, "crossings", { from: kiel, to: goteborg, departureDate: "2026-07-04", arrivalDate: "2026-07-05" });
+  const invite = await page.request.post(`/api${tripUrl}/invites`, { data: { permission: "reader" } });
+  const reader = await createUser(request, testInfo, "crossings-reader");
+  await page.context().clearCookies();
+  await logIn(page, reader.username, reader.password);
+  await expect(page).toHaveURL("/");
+  expect((await page.request.post(`/api/invites/${(await invite.json()).token}/accept`, { data: {} })).status()).toBe(200);
+  await page.goto(tripUrl);
+  await openTab(page, en.stays.title);
+  await expect(listed(page)).toHaveText(["Kiel → GöteborgJul 4, 2026 – Jul 5, 20261 night on board"]);
+  await expect(main(page).getByRole("link", { name: t.add })).toHaveCount(0);
+  await expectNoSidewaysScroll(page);
+  await page.goto(`${tripUrl}/crossings/new`);
+  await expect(main(page).getByRole("alert")).toHaveText(en.errors.forbidden);
+  await expect(button(page, t.next)).toHaveCount(0);
+});

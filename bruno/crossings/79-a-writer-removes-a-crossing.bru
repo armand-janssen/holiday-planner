@@ -1,0 +1,19 @@
+meta {
+  name: A writer removes a crossing
+  type: http
+  seq: 79
+}
+
+delete {
+  url: {{apiUrl}}/trips/{{crossingsTripId}}/crossings/{{crossingWriterId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {}
+}
+
+assert {
+  res.status: eq 204
+}
