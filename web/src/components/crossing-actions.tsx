@@ -1,12 +1,12 @@
 "use client";
 
 import { Flex } from "@chakra-ui/react";
-import type { ApiError, Crossing, TripDates } from "@holiday-planner/shared";
+import type { Crossing, TripDates } from "@holiday-planner/shared";
 import { useState } from "react";
 import { actionIcons } from "../icons.ts";
 import type { Locale, Messages } from "../messages.ts";
-import { loadPage } from "../navigate.ts";
 import { tabAddress } from "../trip-tabs.ts";
+import { useRemoval } from "../use-removal.ts";
 import { ActionButton } from "./action-button.tsx";
 import { Button } from "./button.tsx";
 import { CrossingForm } from "./crossing-form.tsx";
@@ -39,32 +39,11 @@ export function CrossingActions({
 }) {
   const t = messages.crossings;
   const [doing, setDoing] = useState<"edit" | "remove" | null>(null);
-  // Why the removal failed, as the message to show.
-  const [failed, setFailed] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
+  const { busy, failed, remove, clearFailed } = useRemoval(`/api/trips/${tripId}/crossings/${crossing.id}`, tabAddress(tripId, "stays"), messages.errors);
   const stop = () => {
     setDoing(null);
-    setFailed(null);
+    clearFailed();
   };
-
-  async function remove() {
-    setBusy(true);
-    setFailed(null);
-    let failure: ApiError = { code: "unknown" };
-    try {
-      const response = await fetch(`/api/trips/${tripId}/crossings/${crossing.id}`, {
-        method: "DELETE",
-        headers: { "content-type": "application/json" },
-      });
-      // Not found: someone removed it already, which is what was asked for.
-      if (response.ok || response.status === 404) return loadPage(tabAddress(tripId, "stays"));
-      failure = (await response.json()) as ApiError;
-    } catch {
-      // The web app or the API did not answer as expected: the general message.
-    }
-    setFailed((messages.errors as Record<string, string>)[failure.code] ?? messages.errors.unknown);
-    setBusy(false);
-  }
 
   // The form has the place picker's map: the crossing's own map makes way for it.
   if (doing === "edit") {

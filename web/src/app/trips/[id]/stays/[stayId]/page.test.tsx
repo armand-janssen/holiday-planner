@@ -53,7 +53,7 @@ test("the stay's actions get the trip's dates, which the edit form offers", asyn
 /** The shared block an element is part of (layout.tsx). */
 const block = (element: Element) => element.closest("[data-block]")?.getAttribute("data-block");
 
-test("the stay's facts are a section card without rows: the way back to the trip, its name as the page's title, its type and dates chips", async () => {
+test("the stay's facts are a section card without rows, under the way back to the trip: its name as the page's title, its type and dates chips", async () => {
   vi.mocked(requestUser).mockResolvedValue({ name: "An", isochroneMaxMinutes: { "driving-car": 60, "cycling-regular": 60, "foot-walking": 30 } } as never);
   vi.stubGlobal("fetch", vi.fn<typeof fetch>(async () => Response.json([])));
   render(<Provider>{await StayPage({ params: Promise.resolve({ id: "7", stayId: "3" }) })}</Provider>);
@@ -62,7 +62,11 @@ test("the stay's facts are a section card without rows: the way back to the trip
   const card = title.closest("section")!;
   expect(card.dataset.block).toBe("section-card");
   expect(card.querySelector('[data-block="row"]')).toBeNull();
-  expect(within(card).getByRole("link", { name: "Zomer" }).getAttribute("href")).toBe("/trips/7?tab=stays");
+  // The one way back, first on the page and not in the card.
+  const back = screen.getByRole("link", { name: "Zomer" });
+  expect(back.getAttribute("href")).toBe("/trips/7?tab=stays");
+  expect(screen.getAllByRole("link")[0]).toBe(back);
+  expect(card.contains(back)).toBe(false);
   expect([block(within(card).getByText(en.stays.types.camping)), block(within(card).getByText("Jul 4, 2026 – Jul 8, 2026"))]).toEqual(["chip", "chip"]);
   expect(within(card).getByRole("link", { name: "Open in Google Maps: Camping Zon" })).toBeTruthy();
   expect(within(card).getByText("Dorpsstraat 1, Amsterdam")).toBeTruthy();

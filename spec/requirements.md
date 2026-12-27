@@ -304,7 +304,7 @@ points of interest (museum, other city, village, winery etc.), and by assigning 
   A main action and a form's buttons always show
   their text, and every action without an icon its text in every theme. The icons are Lucide's,
   bundled with the app: for edit, delete, remove, add, refresh, close, search, open in Google Maps,
-  whole trip and the four tabs of the trip page (next to their text), and in lists for each kind of
+  whole trip, back and the four tabs of the trip page (next to their text), and in lists for each kind of
   place (home, each stay type and POI category: the icon closest to its marker's shape) and each
   travel mode; each is chosen once, in one module.
   The look reaches every screen through the shared components and Chakra UI's tokens and recipes,
@@ -388,11 +388,17 @@ points of interest (museum, other city, village, winery etc.), and by assigning 
   may edit the trip can change the crossing there, in the form of FR-08, whose Cancel leaves it as it was, and
   remove it after a confirmation that names it; a reader sees no
   button to change anything. It has no POIs, place card, photo or travel times.
+  The way back: the header's menu starts, on every page and for whoever is logged in, with "Trips" with a house icon,
+  marked as the current page on the trip list; the app's name links there too. On a phone an admin's menu too fits
+  without sideways scrolling. Every page below the trip list starts with a link, after an arrow that is not read out, to the page above
+  it, always the same one whatever page the visitor came from: the trip's page and the page of a new trip with
+  "Trips", the pages of a stay, a POI and a crossing and of a new one with the trip's name (the "trip link"). Both links are as high
+  as a button.
   Where the trip opens after a change: saving the trip or its home fetches the page's data again
   and keeps the tab that was open. A new stay, a removed stay, a cancelled new stay and the trip link on
-  a stay's page open the Stays tab, and so do a new crossing, a cancelled new one, a removed one and the
-  trip link on a crossing's page. A new POI without a stay, a deleted POI, a cancelled new
-  POI and the trip link on a POI's page open the POIs tab; a new POI with a stay opens that
+  the page of a stay or a new stay open the Stays tab, and so do a new crossing, a cancelled new one, a removed one and the
+  trip link on the page of a crossing or a new one. A new POI without a stay, a deleted POI, a cancelled new
+  POI and the trip link on the page of a POI or a new POI open the POIs tab; a new POI with a stay opens that
   stay's page. A changed stay, crossing or POI opens its own page again. A new stay opened from a gap of
   the timeline (its address has `arrival` and `departure`, FR-83) opens the Timeline tab after
   saving and after Cancel, and so does a new crossing opened from one.
