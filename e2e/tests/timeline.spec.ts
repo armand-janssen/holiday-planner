@@ -150,7 +150,7 @@ test("a reader sees the whole timeline without anything to add", async ({ page, 
   await page.goto(tripUrl);
   await expect(steps(page)).toHaveCount(10);
   await expect(steps(page).nth(4)).toHaveText(/^2 days not plannedJul 8, 2026 – Jul 10, 2026$/);
-  await expect(main(page).getByRole("link", { name: t.addHere })).toHaveCount(0);
+  for (const name of [t.addHere, t.addCrossingHere]) await expect(main(page).getByRole("link", { name })).toHaveCount(0);
   // Showing a stay on the map changes nothing: a reader has it too.
   await expect(timeline(page).getByRole("button", { name: new RegExp(`^${t.showOnMap}: `) })).toHaveCount(2);
   await expectNoSidewaysScroll(page);
@@ -180,10 +180,10 @@ test("a boat within one day between two stays: its two drives, its card and the 
     "Thuis",
     `Thuis → Camping Zuid${drive}`,
     /^Camping Zuid.*4 nights$/,
-    `1 day not plannedJul 8, 2026 – Jul 9, 2026${t.addHere}`,
+    `1 day not plannedJul 8, 2026 – Jul 9, 2026${t.addHere}${t.addCrossingHere}`,
     `Camping Zuid → Puttgarden${drive}`,
     boat,
-    `1 day not plannedJul 9, 2026 – Jul 10, 2026${t.addHere}`,
+    `1 day not plannedJul 9, 2026 – Jul 10, 2026${t.addHere}${t.addCrossingHere}`,
     `Rødby → Hotel Noord${drive}`,
     /^Hotel Noord.*8 nights$/,
     /^Hotel Noord → Thuis500\.0 km/,
@@ -194,6 +194,9 @@ test("a boat within one day between two stays: its two drives, its card and the 
   const addHere = timeline(page).getByRole("link", { name: t.addHere });
   await expect(addHere.first()).toHaveAttribute("href", `${tripUrl}/stays/new?arrival=2026-07-08&departure=2026-07-09`);
   await expect(addHere.last()).toHaveAttribute("href", `${tripUrl}/stays/new?arrival=2026-07-09&departure=2026-07-10`);
+  const addCrossingHere = timeline(page).getByRole("link", { name: t.addCrossingHere });
+  await expect(addCrossingHere.first()).toHaveAttribute("href", `${tripUrl}/crossings/new?arrival=2026-07-08&departure=2026-07-09`);
+  await expect(addCrossingHere.last()).toHaveAttribute("href", `${tripUrl}/crossings/new?arrival=2026-07-09&departure=2026-07-10`);
   await expectNoSidewaysScroll(page);
   // The legs list has the drives only.
   await openTab(page, en.route.title);

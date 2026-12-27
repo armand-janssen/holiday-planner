@@ -36,10 +36,11 @@ export function crossingDatesProblem(
 /** Whether a trip with these dates holds all of `crossings`: none falls outside. */
 export const tripHoldsCrossings = (trip: TripDates, crossings: CrossingDates[]) => crossings.every((crossing) => insideTrip(crossingStep(crossing), trip));
 
-/** A crossing as the order of the journey needs it. Its departure time tells it from a stay. */
-export type OrderedCrossing = CrossingDates & { departureTime: string | null };
+/** A crossing as the order of the journey needs it. */
+export type OrderedCrossing = CrossingDates & { from: unknown; departureTime: string | null };
 
-export const isCrossing = <S extends StayDates, C extends OrderedCrossing>(step: S | C): step is C => "departureTime" in step;
+/** Whether a step of the journey is a crossing: the harbour it departs from tells it from a stay. */
+export const isCrossing = <C extends { from: unknown }>(step: object | C): step is C => "from" in step;
 
 /**
  * Stays, and crossings given in the order they were added, as one journey: by start date, then end

@@ -8,6 +8,7 @@ import {
   poisOutsideStay,
   stayDateLimits,
   type ApiError,
+  type CrossingDates,
   type MappedPlace,
   type Place,
   type Poi,
@@ -30,14 +31,15 @@ import { tabAddress } from "../trip-tabs.ts";
  * the stay breaks shows its message at the save button. Dates that leave POIs of the stay without
  * the day they are planned on are saved only after a confirmation that says how many. The date
  * fields offer the trip's dates; a chosen arrival moves an empty or earlier departure to the day
- * after, and a new stay starts when the trip's last stay departs, or on `dates` when given (a gap
- * of the timeline). After saving, a new stay opens `back` (the trip's Stays tab unless given) and a
+ * after, and a new stay starts when the trip's last stay departs, or when the boat arrives that departs
+ * then (`newStayArrival`), or on `dates` when given (a gap of the timeline). After saving, a new stay opens `back` (the trip's Stays tab unless given) and a
  * changed stay its own page, both loaded afresh.
  */
 export function StayForm({
   tripId,
   trip,
   stays = [],
+  crossings = [],
   stay,
   pois = [],
   tileUrl,
@@ -52,6 +54,8 @@ export function StayForm({
   trip?: TripDates;
   /** The trip's stays: a new stay arrives when the last one departs. */
   stays?: StayDates[];
+  /** The trip's crossings: a new stay arrives with the boat that departs then. */
+  crossings?: CrossingDates[];
   stay?: Stay;
   /** The POIs assigned to the stay. */
   pois?: Poi[];
@@ -67,7 +71,7 @@ export function StayForm({
 }) {
   const t = messages.stays;
   const [values, setValues] = useState(() => {
-    const arrivalDate = stay?.arrivalDate ?? dates?.arrivalDate ?? newStayArrival(trip, stays);
+    const arrivalDate = stay?.arrivalDate ?? dates?.arrivalDate ?? newStayArrival(trip, stays, crossings);
     return {
       type: stay?.type ?? STAY_TYPES[0],
       arrivalDate,

@@ -137,6 +137,7 @@
     "gapDay": "1 dag niet gepland",
     "gapDays": "{count} dagen niet gepland",
     "addHere": "Hier een verblijf toevoegen",
+    "addCrossingHere": "Hier een overtocht toevoegen",
     "showOnMap": "Op de kaart tonen",
     "empty": "Nog geen verblijven: de tijdlijn begint bij het eerste verblijf.",
     "total": "De hele reis: {distance}",

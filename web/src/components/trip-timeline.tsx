@@ -20,7 +20,7 @@ type Props = {
   /** The trip's stays, with the picture stored for each. */
   stays: ListedStay[];
   /** The trip's crossings, in the order the API gives them. */
-  crossings?: Crossing[];
+  crossings: Crossing[];
   pois: Poi[];
   /** The trip's legs as `TripLegs` fetched them; null until they are there, or when they were refused. */
   legs: Legs | null;
@@ -41,10 +41,10 @@ type Props = {
  * (`LegFacts`); each stay a card with its name as the link to its page, its type, dates and nights,
  * its stored picture and its POIs per day; each crossing a card with its harbours as the link to
  * its page and its facts (`CrossingFacts`); each gap the nights neither has, with, unless
- * `readOnly`, the way to add a stay for them. Home again last, with the total of the legs.
+ * `readOnly`, the ways to add a stay and a crossing there. Home again last, with the total of the legs.
  * Without stays and crossings, the empty state.
  */
-export function TripTimeline({ trip, stays, crossings = [], pois, legs, error, readOnly, locale, messages, onShowOnMap, scrollTo }: Props) {
+export function TripTimeline({ trip, stays, crossings, pois, legs, error, readOnly, locale, messages, onShowOnMap, scrollTo }: Props) {
   const t = messages.timeline;
   // With its text the action is wide: on a phone it goes under the name, so a long name has the card's whole width.
   const actionBelow = useActionLabels() === "icon-text";
@@ -167,14 +167,15 @@ export function TripTimeline({ trip, stays, crossings = [], pois, legs, error, r
                 <RowFacts align="center" columnGap="2" rowGap="1">
                   <Text color="fg.muted">{count(t.gapDay, t.gapDays, step.nights)}</Text>
                   <Chip>{dates(step.arrivalDate, step.departureDate)}</Chip>
-                  {!readOnly && (
-                    <Button asChild variant="outline">
-                      <NextLink href={`/trips/${trip.id}/stays/new?arrival=${step.arrivalDate}&departure=${step.departureDate}`}>
-                        <actionIcons.add />
-                        {t.addHere}
-                      </NextLink>
-                    </Button>
-                  )}
+                  {!readOnly &&
+                    ([["stays", t.addHere], ["crossings", t.addCrossingHere]] as const).map(([what, text]) => (
+                      <Button key={what} asChild variant="outline">
+                        <NextLink href={`/trips/${trip.id}/${what}/new?arrival=${step.arrivalDate}&departure=${step.departureDate}`}>
+                          <actionIcons.add />
+                          {text}
+                        </NextLink>
+                      </Button>
+                    ))}
                 </RowFacts>
               </TimelineStep>
             );

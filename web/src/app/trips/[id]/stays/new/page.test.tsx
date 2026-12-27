@@ -19,9 +19,9 @@ afterEach(() => {
 
 const trip = { id: "7", name: "Zomer", role: "owner", startDate: "2026-07-04", endDate: "2026-07-18" };
 
-/** The page, with the trip and this answer for its stays, at an address with `search`. Answers the arrival date it starts with. */
-async function open(stays: unknown, search: Record<string, string | string[] | undefined> = {}) {
-  vi.mocked(requestFromApi).mockImplementation(async (path: string) => (path.endsWith("/stays") ? stays : { data: trip }) as never);
+/** The page, with the trip and these answers for its stays and its crossings, at an address with `search`. Answers the arrival date it starts with. */
+async function open(stays: unknown, search: Record<string, string | string[] | undefined> = {}, crossings: unknown = { data: [] }) {
+  vi.mocked(requestFromApi).mockImplementation(async (path: string) => (path.endsWith("/stays") ? stays : path.endsWith("/crossings") ? crossings : { data: trip }) as never);
   render(<Provider>{await NewStayPage({ params: Promise.resolve({ id: "7" }), searchParams: Promise.resolve(search) })}</Provider>);
   return (screen.getByLabelText("Arrival date") as HTMLInputElement).value;
 }
@@ -33,17 +33,27 @@ test("a new stay arrives when the trip's last stay departs", async () => {
   expect(await open({ data: [{ id: "3", arrivalDate: "2026-07-04", departureDate: "2026-07-09" }] })).toBe("2026-07-09");
 });
 
-test("when the stays cannot be fetched, the form is still there and the new stay arrives when the trip starts", async () => {
+test("a new stay starts on the day the boat arrives that departs when it would start", async () => {
+  expect(await open({ data: [] }, {}, { data: [{ id: "8", departureDate: "2026-07-04", arrivalDate: "2026-07-05" }] })).toBe("2026-07-05");
+  expect(departure()).toBe("2026-07-06");
+});
+
+test("when the stays or the crossings cannot be fetched, the form is still there and the new stay arrives as if there were none", async () => {
+  expect(await open(stays, {}, { error: "unknown" })).toBe("2026-07-09");
+  cleanup();
   expect(await open({ error: "unknown" })).toBe("2026-07-04");
   expect(screen.queryByRole("alert")).toBeNull();
 });
 
-test("when the API is too slow or fails while giving the stays, the page says it is unavailable instead of a form with the wrong dates", async () => {
-  vi.mocked(requestFromApi).mockImplementation(async (path: string) => (path.endsWith("/stays") ? { error: "unavailable" } : { data: trip }) as never);
-  render(<Provider>{await NewStayPage({ params: Promise.resolve({ id: "7" }), searchParams: Promise.resolve({}) })}</Provider>);
-  expect(screen.getByRole("heading", { name: en.unavailable.title })).toBeTruthy();
-  expect(screen.getByRole("button", { name: en.unavailable.retry })).toBeTruthy();
-  expect(screen.queryByLabelText("Arrival date")).toBeNull();
+test("when the API is too slow or fails while giving the stays or the crossings, the page says it is unavailable instead of a form with the wrong dates", async () => {
+  for (const part of ["/stays", "/crossings"]) {
+    vi.mocked(requestFromApi).mockImplementation(async (path: string) => (path.endsWith(part) ? { error: "unavailable" } : { data: path.endsWith("/7") ? trip : [] }) as never);
+    render(<Provider>{await NewStayPage({ params: Promise.resolve({ id: "7" }), searchParams: Promise.resolve({}) })}</Provider>);
+    expect(screen.getByRole("heading", { name: en.unavailable.title })).toBeTruthy();
+    expect(screen.getByRole("button", { name: en.unavailable.retry })).toBeTruthy();
+    expect(screen.queryByLabelText("Arrival date")).toBeNull();
+    cleanup();
+  }
 });
 
 test("opened from a gap of the timeline, the form has the gap's dates and cancelling opens the trip on its timeline", async () => {

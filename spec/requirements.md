@@ -63,8 +63,9 @@ points of interest (museum, other city, village, winery etc.), and by assigning 
   The arrival and departure fields only offer dates within the trip: a stay needs a night,
   so the arrival up to the day before the trip's end, and the departure only dates after
   the arrival. A new stay starts with its arrival on the departure date of the trip's last
-  stay, else on the trip's start date; it starts without an arrival when that leaves no
-  night before the trip's end. Choosing an arrival sets an empty or earlier departure to
+  stay, else on the trip's start date; when a crossing (FR-08) departs on that day, on the day it
+  arrives, and so on along each crossing that departs on the day the one before arrives. It starts
+  without an arrival when that leaves no night before the trip's end. Choosing an arrival sets an empty or earlier departure to
   the day after, but never beyond the trip's end; a later departure is left alone. A date
   typed outside these limits is still sent, and the API's check above gives the message.
   Stays and crossings (FR-08) follow one rule: two steps conflict when each starts before the other
@@ -89,7 +90,8 @@ points of interest (museum, other city, village, winery etc.), and by assigning 
   shows in the second. The date fields offer the trip's days, the arrival none before the departure;
   choosing a departure sets an empty or earlier arrival to the day after, or the same day when
   that is beyond the trip's end. A new crossing departs on the day the journey's last stay or
-  crossing ends, else on the trip's start date, and its arrival follows in the same way.
+  crossing ends, else on the trip's start date; opened from a gap of the timeline (FR-83), on the
+  gap's first day. Its arrival follows in the same way.
   A crossing has a page of its own (FR-80), where whoever may edit the trip can change everything of
   it and remove it. Changing it opens the same form with everything filled in; only what the user
   changed changes, so a harbour left alone keeps its location, address, OpenStreetMap reference and Google
@@ -176,7 +178,7 @@ points of interest (museum, other city, village, winery etc.), and by assigning 
 - FR-23: For unassigned POIs, the app shows the straight-line distance from each stay in
   the trip (no routing call). Real travel times are calculated only on request (FR-24).
 - FR-24: The user can calculate a route between any two places (e.g. parking → museum)
-  for a chosen mode (car, bike, foot).
+  for a chosen mode (car, bike, foot): home, the stays, the harbours of the crossings (FR-08) and the POIs.
 - FR-25: Distances are shown in km (1 decimal), durations in hours and minutes.
 - FR-26: Show a reachability area around a stay
   (e.g. "within 20 min by bike") using isochrones.
@@ -371,7 +373,7 @@ points of interest (museum, other city, village, winery etc.), and by assigning 
   POI and the trip link on a POI's page open the POIs tab; a new POI with a stay opens that
   stay's page. A changed stay, crossing or POI opens its own page again. A new stay opened from a gap of
   the timeline (its address has `arrival` and `departure`, FR-83) opens the Timeline tab after
-  saving and after Cancel.
+  saving and after Cancel, and so does a new crossing opened from one.
 - FR-81: The screens are compact: the sizes of headings, the gaps between parts, the size
   of buttons and the style of list rows are set once in shared components, not per screen.
   Lists (trips, stays, POIs, legs, members, invitation links, a stay's day plan, the admin's
@@ -439,8 +441,10 @@ points of interest (museum, other city, village, winery etc.), and by assigning 
   the one before ends is no gap, and neither is a night on board. A crossing within one day splits the
   gap it falls in, each part with its own dates. A gap shows its number of days ("2 days not planned") and its
   dates, and for someone who may edit "add a stay here", which opens
-  `/trips/:id/stays/new?arrival=...&departure=...` with the gap's dates filled in; the form
-  ignores values that are not dates inside the trip with a night between them. A trip without
+  `/trips/:id/stays/new?arrival=...&departure=...` with the gap's dates filled in, and "add a crossing
+  here", which opens `/trips/:id/crossings/new` with the same two dates: the crossing departs on the gap's
+  first day and arrives the day after. Both forms
+  ignore values that are not dates inside the trip with a night between them. A trip without
   stays and crossings shows the empty state with "add the first stay" for someone who may edit; a trip without
   a home has no home steps, only the legs between the stays and crossings. The timeline and the Route tab share
   the one request for the legs: until they are there the connectors keep their place, when they

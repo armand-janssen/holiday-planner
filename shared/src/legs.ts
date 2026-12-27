@@ -1,4 +1,5 @@
 import type { Coordinates, Place } from "./coordinates.ts";
+import { isCrossing } from "./crossings.ts";
 import type { TravelMode } from "./index.ts";
 
 /** A route: of a leg, for the trip's travel mode; of directions between two places, as OpenRouteService gives it for a profile. */
@@ -32,8 +33,8 @@ export const legDuration = (carSeconds: number, travelMode: TravelMode, factors:
 /** Where a step of the journey is: a place, a stay at its place, or a crossing between its two harbours. */
 type LegStep = Place | { place: Place } | { from: Place; to: Place };
 
-const arriveAt = (step: LegStep) => ("place" in step ? step.place : "from" in step ? step.from : step);
-const leaveFrom = (step: LegStep) => ("place" in step ? step.place : "to" in step ? step.to : step);
+const arriveAt = (step: LegStep) => (isCrossing(step) ? step.from : "place" in step ? step.place : step);
+const leaveFrom = (step: LegStep) => (isCrossing(step) ? step.to : "place" in step ? step.place : step);
 
 /**
  * Where each leg of a trip starts and ends, given its home and its steps in the order of the journey
