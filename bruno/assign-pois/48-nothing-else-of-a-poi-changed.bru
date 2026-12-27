@@ -1,0 +1,22 @@
+meta {
+  name: Nothing else of a POI changed
+  type: http
+  seq: 48
+}
+
+get {
+  url: {{apiUrl}}/trips/{{assignTripId}}/pois
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("its own fields", function () {
+    const [{ place, category, url, notes, source }] = res.getBody();
+    expect([place.name, place.lat, place.lon, category, url, notes, source]).to.eql(["Rijksmuseum", 52.36, 4.8852, "museum", "https://www.rijksmuseum.nl/nl", "Nachtwacht.", "search"]);
+  });
+}

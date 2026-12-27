@@ -1,4 +1,4 @@
-import { isDayOrder, stayHasDay, type Poi } from "@holiday-planner/shared";
+import { isDayOrder, stayHasDay, type ApiError, type Poi } from "@holiday-planner/shared";
 import { idPattern } from "./answers.ts";
 import { inTransaction, type Db, type Transaction } from "./auth.ts";
 import { poiColumns, toPoi, type PoiRow } from "./poi-rows.ts";
@@ -10,7 +10,7 @@ import { isCalendarDate } from "./trips.ts";
 const outsideStay = { code: "validation_failed", field: "day", reason: "outside_stay" };
 
 /** Locks the trip `tripId` until the transaction ends. Answers whether the trip is there. */
-const lockTrip = async (transaction: Transaction, tripId: string) =>
+export const lockTrip = async (transaction: Transaction, tripId: string) =>
   ((await transaction.query("select id from trips where id = $1 for update", [tripId])).rowCount ?? 0) > 0;
 
 /** The day in a request body: a calendar date or null (no day), or the error to answer with. */
@@ -22,13 +22,13 @@ export function dayInput(body: Record<string, unknown>) {
 }
 
 /** The ordered POI ids in a request body, or the error to answer with. */
-export function poiIdsInput(body: Record<string, unknown>) {
+export function poiIdsInput(body: Record<string, unknown>): { poiIds: string[] } | ApiError {
   const { poiIds } = body;
   if (poiIds === undefined) return { code: "validation_failed", field: "poiIds", reason: "required" };
   if (!Array.isArray(poiIds) || !poiIds.every((id) => typeof id === "string" && idPattern.test(id))) {
     return { code: "validation_failed", field: "poiIds", reason: "invalid" };
   }
-  return { poiIds: poiIds as string[] };
+  return { poiIds };
 }
 
 /**

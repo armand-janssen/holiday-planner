@@ -14,6 +14,9 @@ export type PoiSource = (typeof POI_SOURCES)[number];
 export const MAX_URL_LENGTH = 500;
 export const MAX_NOTES_LENGTH = 2000;
 
+/** The most POIs one request assigns to a stay. */
+export const MAX_POIS_AT_ONCE = 1000;
+
 /**
  * A point of interest as the API gives it. `stayId` is the stay of the same trip it is assigned to, or null.
  * `day` is the day of that stay it is planned on, or null; `dayOrder` its place within that day (lowest first).

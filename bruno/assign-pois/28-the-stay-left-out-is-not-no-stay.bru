@@ -1,0 +1,22 @@
+meta {
+  name: The stay left out is not no stay
+  type: http
+  seq: 28
+}
+
+put {
+  url: {{apiUrl}}/trips/{{assignTripId}}/pois/stay
+  body: json
+  auth: none
+}
+
+body:json {
+  {"poiIds": ["{{assignPoiA}}"]}
+}
+
+assert {
+  res.status: eq 400
+  res.body.code: eq validation_failed
+  res.body.field: eq stayId
+  res.body.reason: eq required
+}

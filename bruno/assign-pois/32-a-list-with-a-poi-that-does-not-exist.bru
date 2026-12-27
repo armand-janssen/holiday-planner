@@ -1,0 +1,22 @@
+meta {
+  name: A list with a POI that does not exist
+  type: http
+  seq: 32
+}
+
+put {
+  url: {{apiUrl}}/trips/{{assignTripId}}/pois/stay
+  body: json
+  auth: none
+}
+
+body:json {
+  {"poiIds": ["{{assignPoiA}}", "{{assignPoiC}}", "999999999999"], "stayId": "{{assignLaterStayId}}"}
+}
+
+assert {
+  res.status: eq 400
+  res.body.code: eq validation_failed
+  res.body.field: eq poiIds
+  res.body.reason: eq invalid
+}

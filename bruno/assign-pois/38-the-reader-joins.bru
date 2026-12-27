@@ -1,0 +1,19 @@
+meta {
+  name: The reader joins
+  type: http
+  seq: 38
+}
+
+post {
+  url: {{apiUrl}}/invites/{{assignReaderToken}}/accept
+  body: json
+  auth: none
+}
+
+body:json {
+  {}
+}
+
+assert {
+  res.status: eq 200
+}

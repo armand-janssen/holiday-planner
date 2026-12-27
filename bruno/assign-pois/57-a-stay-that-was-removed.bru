@@ -1,0 +1,22 @@
+meta {
+  name: A stay that was removed
+  type: http
+  seq: 57
+}
+
+put {
+  url: {{apiUrl}}/trips/{{assignTripId}}/pois/stay
+  body: json
+  auth: none
+}
+
+body:json {
+  {"poiIds": ["{{assignPoiA}}", "{{assignPoiB}}"], "stayId": "{{assignLaterStayId}}"}
+}
+
+assert {
+  res.status: eq 400
+  res.body.code: eq validation_failed
+  res.body.field: eq stayId
+  res.body.reason: eq invalid
+}

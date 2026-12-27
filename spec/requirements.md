@@ -107,7 +107,15 @@ points of interest (museum, other city, village, winery etc.), and by assigning 
   - c) pasting coordinates (e.g. "52.3600, 4.8852")
 - FR-11: A POI has a name, category (museum, parking, restaurant, viewpoint, shop, other),
   coordinates, optional url and optional notes.
-- FR-12: A POI belongs to a trip and can be assigned to a stay.
+- FR-12: A POI belongs to a trip and can be assigned to a stay. Several can be assigned to one stay,
+  or to none, at once: on the POIs tab (FR-42) someone who may edit the trip chooses "Select", when it
+  has POIs and a stay. Each POI then has a checkbox, which a tap on its row also changes, and each group
+  one for all its POIs, which shows when only a part is selected. A bar that stays in view has the
+  number selected, the choice of a stay (in date order) or "Not assigned to a stay", "Assign" and
+  "Cancel". It is all or nothing: when one of the POIs or the stay is gone, nothing changes, a message
+  says so and the selection is kept. A POI that gets another stay loses its day (FR-50), as when its stay
+  is changed in its own form; one that has that stay already keeps its day and place. Afterwards a
+  message says how many POIs went where. No travel time is asked for: that waits for the stay's page (FR-22).
 - FR-13: The user can edit, move (drag marker) and delete a POI.
 - FR-14: When placing a stay, a POI or home by map click, the app suggests a name from the address
   there (reverse geocoding). For a stay, a harbour of a crossing and a POI the same lookup fills in the address (FR-36).
@@ -733,6 +741,11 @@ Fallback (future): self-host OpenRouteService or Valhalla in Docker for unlimite
   text of FR-35): text or null; search results have them too. Both texts are at most 200
   characters without control characters, and a `mapsQuery` without an `osm` is refused; left out,
   null and empty all mean none)
+- PUT /trips/:id/pois/stay       { poiIds, stayId }   (assigns 1 to 1,000 different POIs of the trip to
+  one of its stays, or with `stayId` null to none, all or nothing; 204; whoever may edit)
+  - Refusals: 400 `validation_failed` for `poiIds` (`required` when left out or empty, `too_many`,
+    `invalid` for anything but a list of ids, a POI twice, or one that is not of this trip) or `stayId`
+    (`required` when left out, `invalid` when it is not a stay of this trip)
 - GET /trips/:id/stays/:stayId/details, GET /trips/:id/pois/:poiId/details   (optional `lang`;
   `{ description, website, openingHours, picture }`, each null when unknown; `picture` is
   `{ author, licence, licenceUrl, page }`; viewers of the trip)

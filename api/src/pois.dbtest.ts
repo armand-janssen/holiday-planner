@@ -5,7 +5,7 @@ import { Pool } from "pg";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { createApp } from "./app.ts";
 import { migrate } from "./migrate.ts";
-import { savePoi } from "./pois.ts";
+import { assignPois, savePoi } from "./pois.ts";
 import { createUser } from "./users.ts";
 
 // As in auth.dbtest.ts: every test gets its own empty database on the test stack's server.
@@ -203,6 +203,8 @@ test("for someone else the trip's POIs do not exist, whatever they send, and wit
     ["PUT", `${path}/pois/${id}`, { url: "javascript:alert(1)" }],
     ["DELETE", `${path}/pois/${id}`],
     ["DELETE", `${path}/pois/999999`],
+    ["PUT", `${path}/pois/stay`, { poiIds: [id], stayId: null }],
+    ["PUT", `${path}/pois/stay`, { poiIds: "x" }],
   ];
   for (const [method, address, body] of requests) {
     expect(await other(method, address, body), `${method} ${address}`).toEqual(notFound);
@@ -210,6 +212,91 @@ test("for someone else the trip's POIs do not exist, whatever they send, and wit
     expect([anonymous.status, await anonymous.json()]).toEqual([401, { code: "not_authenticated" }]);
   }
   expect((await owner("GET", `${path}/pois`)).body).toEqual([{ id, ...museum }]);
+});
+
+test("several POIs get one stay, or none, in one request; nothing else of them and no other POI changes", async () => {
+  const { owner, path } = await ownerWithTrip();
+  const stayId = (await owner("POST", `${path}/stays`, berk)).body.id;
+  const laterId = (await owner("POST", `${path}/stays`, { ...berk, arrivalDate: "2026-07-10", departureDate: "2026-07-12" })).body.id;
+  const added = [];
+  for (const body of [museum, { ...parking, stayId: laterId }, { ...museum, stayId }, parking]) added.push((await owner("POST", `${path}/pois`, body)).body);
+  const [first, second, third, other] = added;
+  const assign = (poiIds: string[], stay: string | null) => owner("PUT", `${path}/pois/stay`, { poiIds, stayId: stay });
+
+  expect(await assign([third.id, first.id, second.id], stayId)).toEqual({ status: 204, body: null });
+  expect((await owner("GET", `${path}/pois`)).body).toEqual([{ ...first, stayId }, { ...second, stayId }, third, other]);
+  expect((await assign([second.id, first.id], null)).status).toBe(204);
+  expect((await owner("GET", `${path}/pois`)).body).toEqual([first, { ...second, stayId: null }, third, other]);
+});
+
+test("when one POI or the stay is not of the trip, or a list is refused, no POI is assigned", async () => {
+  const { owner, path } = await ownerWithTrip();
+  const otherPath = `/trips/${(await owner("POST", "/trips", summer)).body.id}`;
+  const stayId = (await owner("POST", `${path}/stays`, berk)).body.id;
+  const otherStayId = (await owner("POST", `${otherPath}/stays`, berk)).body.id;
+  const own = (await owner("POST", `${path}/pois`, museum)).body;
+  const foreign = (await owner("POST", `${otherPath}/pois`, museum)).body;
+  const refused = (field: string, reason: string) => ({ status: 400, body: { code: "validation_failed", field, reason } });
+  for (const [body, answer] of [
+    [{ poiIds: [own.id, "999999"], stayId }, refused("poiIds", "invalid")],
+    [{ poiIds: [own.id, foreign.id], stayId }, refused("poiIds", "invalid")],
+    [{ poiIds: [own.id, own.id], stayId }, refused("poiIds", "invalid")],
+    [{ poiIds: [], stayId }, refused("poiIds", "required")],
+    [{ poiIds: [own.id], stayId: "999999" }, refused("stayId", "invalid")],
+    [{ poiIds: [own.id], stayId: otherStayId }, refused("stayId", "invalid")],
+    [{ poiIds: [own.id] }, refused("stayId", "required")],
+    ["not an object", { status: 400, body: { code: "invalid_request" } }],
+  ] as const) {
+    expect(await owner("PUT", `${path}/pois/stay`, body), JSON.stringify(body)).toEqual(answer);
+  }
+  expect(await owner("POST", `${path}/pois/stay`, { poiIds: [own.id], stayId })).toEqual(notFound);
+  expect((await owner("GET", `${path}/pois`)).body).toEqual([own]);
+  expect((await owner("GET", `${otherPath}/pois`)).body).toEqual([foreign]);
+  // The trip deleted after the access check.
+  expect(await assignPois(db, "999999", { poiIds: [own.id], stayId: null })).toBe("not_found");
+});
+
+test("assigning while the stays are removed at the same moment never fails halfway: all POIs are assigned, or none", async () => {
+  const { owner, path } = await ownerWithTrip();
+  const tripId = path.split("/")[2];
+  const poiIds: string[] = [];
+  for (let index = 0; index < 20; index++) poiIds.push((await owner("POST", `${path}/pois`, museum)).body.id);
+  for (let round = 0; round < 10; round++) {
+    const from = (await owner("POST", `${path}/stays`, berk)).body.id;
+    const to = (await owner("POST", `${path}/stays`, { ...berk, arrivalDate: "2026-07-10", departureDate: "2026-07-12" })).body.id;
+    // In the other order than they were added: two that lock the POIs in another order must not wait for each other.
+    expect(await assignPois(db, tripId, { poiIds: [...poiIds].reverse(), stayId: from })).toBe("assigned");
+    const [answer, ...removed] = await Promise.all([
+      owner("PUT", `${path}/pois/stay`, { poiIds: [...poiIds].reverse(), stayId: to }),
+      owner("DELETE", `${path}/stays/${from}`),
+      owner("DELETE", `${path}/stays/${to}`),
+    ]);
+    expect(removed.map(({ status }) => status)).toEqual([204, 204]);
+    expect([204, 400]).toContain(answer.status);
+    // Both stays are gone: whichever came first, every POI is there without a stay.
+    expect((await owner("GET", `${path}/pois`)).body.map((poi: { stayId: string | null }) => poi.stayId)).toEqual(poiIds.map(() => null));
+  }
+}, 20_000);
+
+test("assigning waits for a stay or a POI that is being removed, and is then refused with nothing changed", async () => {
+  const { owner, path } = await ownerWithTrip();
+  const tripId = path.split("/")[2];
+  const stayId = (await owner("POST", `${path}/stays`, berk)).body.id;
+  const [kept, gone] = [(await owner("POST", `${path}/pois`, museum)).body, (await owner("POST", `${path}/pois`, parking)).body];
+  for (const [remove, id, answer] of [["pois", gone.id, "invalid_pois"], ["stays", stayId, "invalid_stay"]] as const) {
+    const other = await db.connect();
+    try {
+      await other.query("begin");
+      await other.query(`delete from ${remove} where id = $1`, [id]);
+      const assigning = assignPois(db, tripId, { poiIds: remove === "pois" ? [kept.id, gone.id] : [kept.id], stayId });
+      await vi.waitFor(async () => expect((await db.query("select 1 from pg_stat_activity where datname = $1 and wait_event_type = 'Lock'", [name])).rowCount).toBe(1));
+      await other.query("commit");
+      expect(await assigning).toBe(answer);
+    } finally {
+      other.release();
+    }
+    expect((await owner("GET", `${path}/pois`)).body[0]).toEqual(kept);
+  }
 });
 
 test("deleting a trip removes its POIs and stays, and leaves those of other trips", async () => {

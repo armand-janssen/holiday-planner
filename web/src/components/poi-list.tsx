@@ -6,13 +6,14 @@ import { formatDate, formatNumber } from "../format.ts";
 import type { Locale, Messages } from "../messages.ts";
 import { GoogleMapsLink } from "./google-maps-link.tsx";
 import { poiCategoryIcons } from "../icons.ts";
-import { Chip, CompactList, ListRow, RowFacts } from "./layout.tsx";
+import { Checkbox } from "./checkbox.tsx";
+import { Chip, CompactList, ListRow, RowFacts, selectedFill } from "./layout.tsx";
 
 /**
  * A list of POIs of the trip `tripId`: each with its name, as a link to its page, and its
  * category, and at the right edge the link that opens it in Google Maps. With `stays`, each also shows its straight-line distance to every one of them, in
  * km with one decimal: computed here, without any routing. With `showDay`, each planned on a day also shows that day. With `details`, each shows what that
- * gives for it under its name.
+ * gives for it under its name. With `selection`, each has a checkbox, and a tap on its row, but not on a link or button in it, selects it too.
  */
 export function PoiList({
   tripId,
@@ -22,6 +23,7 @@ export function PoiList({
   label,
   busy,
   details,
+  selection,
   mapMessages,
   messages: t,
   locale,
@@ -35,6 +37,8 @@ export function PoiList({
   /** Whether what `details` shows is still on its way. */
   busy?: boolean;
   details?: (poi: Poi) => ReactNode;
+  /** The ids of the POIs that are selected, and what selects or clears one. */
+  selection?: { selected: ReadonlySet<string>; toggle: (id: string) => void };
   /** The texts of each POI's link to Google Maps. */
   mapMessages: Pick<Messages["map"], "openInGoogleMaps" | "openPlaceInGoogleMaps">;
   messages: Messages["pois"];
@@ -43,7 +47,18 @@ export function PoiList({
   return (
     <CompactList aria-label={label} aria-busy={busy}>
       {pois.map((poi) => (
-        <ListRow key={poi.id} icon={poiCategoryIcons[poi.category]} actions={<GoogleMapsLink inList place={poi.place} messages={mapMessages} />}>
+        <ListRow
+          key={poi.id}
+          icon={poiCategoryIcons[poi.category]}
+          actions={<GoogleMapsLink inList place={poi.place} messages={mapMessages} />}
+          {...(selection && {
+            checkbox: <Checkbox label={poi.place.name} checked={selection.selected.has(poi.id)} onChange={() => selection.toggle(poi.id)} />,
+            cursor: "pointer",
+            bg: selection.selected.has(poi.id) ? selectedFill : undefined,
+            // The label is the checkbox's own, which already does it.
+            onClick: ({ target }) => (target as Element).closest("a, button, label") || selection.toggle(poi.id),
+          })}
+        >
           <RowFacts>
             <Link asChild fontWeight="bold" minW="0" overflowWrap="anywhere">
               <NextLink href={`/trips/${tripId}/pois/${poi.id}`}>{poi.place.name}</NextLink>

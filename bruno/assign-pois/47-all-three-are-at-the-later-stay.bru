@@ -1,0 +1,21 @@
+meta {
+  name: All three are at the later stay
+  type: http
+  seq: 47
+}
+
+get {
+  url: {{apiUrl}}/trips/{{assignTripId}}/pois
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("the one that was there keeps its day, the others have none", function () {
+    expect(res.getBody().map((poi) => [poi.id, poi.stayId, poi.day, poi.dayOrder])).to.eql([[bru.getVar("assignPoiA"), bru.getVar("assignLaterStayId"), null, null], [bru.getVar("assignPoiB"), bru.getVar("assignLaterStayId"), "2026-07-11", 1], [bru.getVar("assignPoiC"), bru.getVar("assignLaterStayId"), null, null]]);
+  });
+}
