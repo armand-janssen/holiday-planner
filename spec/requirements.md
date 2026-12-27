@@ -212,6 +212,13 @@ points of interest (museum, other city, village, winery etc.), and by assigning 
 - FR-40: A trip overview lists all legs with distance and duration and the total trip distance: the
   drives only, a crossing is not in the list or the total.
 - FR-41: A stay overview lists its POIs, sortable by distance or travel time.
+- FR-42: The trip's POIs tab lists every POI of the trip, grouped per stay. Each stay that has POIs
+  is a group, in date order, with its name as the link to its page and its dates; the POIs without
+  a stay are the last group, there only when there are any. Each POI shows its category's icon, its
+  name as the link to its page, its category, its link to Google Maps, and its day when it has one
+  (FR-50); one without a stay also its distances of FR-23. Within a stay the POIs are by day in the
+  day's order (FR-51), then those without a day. Each group has a heading and a list with a name.
+  Opening the tab asks no outside service anything.
 
 ### 4.6 Day planning
 - FR-50: A POI assigned to a stay can be assigned to a specific day within that stay's
@@ -329,7 +336,7 @@ points of interest (museum, other city, village, winery etc.), and by assigning 
 ### 4.9 Layout
 - FR-80: The trip page shows the trip's name, dates, travel mode and actions on top, with
   home and the map, and the rest of the trip in tabs: Timeline (FR-83), Route (the route tool
-  and the legs), Stays, POIs and Sharing. On a phone the map is above the tabs; on a wide screen (from
+  and the legs), Stays, POIs (FR-42) and Sharing. On a phone the map is above the tabs; on a wide screen (from
   1024 px) the map is on the left and the tabs on the right, both filling the window's
   height without the page itself scrolling, each part scrolling inside itself; the map
   follows its box when that changes size. The tab shown is the one in the page's address
@@ -379,7 +386,7 @@ points of interest (museum, other city, village, winery etc.), and by assigning 
   only a card's corners, shadow, border and tint (FR-74).
   The sections of a screen are built from a few shared blocks: a section card (a card with a title
   and its icon; never a title that repeats the tab it is in, FR-80, so the route tool and the stays
-  have none and the POIs card is titled by its list, the POIs without a stay, and the crossings card by "Crossings"), a list row with a leading icon (the icon of
+  have none, nor has the POIs card, whose groups each have a heading, FR-42; the crossings card is titled "Crossings"), a list row with a leading icon (the icon of
   the item's kind: a stay's type, a crossing, a POI's category, a leg, a member, an invitation link, a trip, a user), a chip
   for a fact (a distance, a time, a date range, a role, a category or a state), an empty state (an
   icon and one sentence), a summary line for a total, and a confirm box (a card with the question

@@ -16,6 +16,12 @@ export function stayDays(stay: StayDates): string[] {
 export const poisOfDay = <T extends { day: string | null; dayOrder: number | null }>(pois: T[], day: string) =>
   pois.filter((poi) => poi.day === day).sort((a, b) => a.dayOrder! - b.dayOrder!);
 
+/** The POIs of a stay by day and in each day's order, then those without a day as they were given. */
+export const poisByDay = <T extends { day: string | null; dayOrder: number | null }>(pois: T[]) => {
+  const days = [...new Set(pois.flatMap(({ day }) => day ?? []))].sort();
+  return [...days.flatMap((day) => poisOfDay(pois, day)), ...pois.filter(({ day }) => day === null)];
+};
+
 /** Whether `day` is one of the days of the stay. */
 export const stayHasDay = (stay: StayDates, day: string) => day >= stay.arrivalDate && day <= stay.departureDate;
 
