@@ -166,6 +166,18 @@ test.each([
   await waitFor(() => expect(screen.queryByText(en.headerPhoto.broken)).toBeNull());
 });
 
+test("the message that the trip's own photo cannot be loaded goes when another is chosen", async () => {
+  api();
+  show({ state: { available: true, photo: anna } });
+  fireEvent.error(document.querySelector("img")!);
+  expect(screen.getByText(en.headerPhoto.broken)).toBeTruthy();
+  editMode();
+  fireEvent.click(screen.getByRole("button", { name: en.headerPhoto.another }));
+  fireEvent.click(await screen.findByRole("button", { name: "Photo by Anna de Vries" }));
+  await waitFor(() => expect(image()).toBe(`${path}/file?v=1`));
+  expect(screen.queryByText(en.headerPhoto.broken)).toBeNull();
+});
+
 test("a theme photo that cannot be loaded is no message: there is nothing to replace", () => {
   show({ theme: "beach" });
   fireEvent.error(document.querySelector("img")!);
