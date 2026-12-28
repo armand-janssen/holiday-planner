@@ -1,0 +1,29 @@
+meta {
+  name: A website in a body that is not JSON
+  type: http
+  seq: 36
+}
+
+put {
+  url: {{apiUrl}}/trips/{{websiteTripId}}/stays/{{websiteStayId}}/options/{{websiteFirstId}}/url
+  body: text
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:text {
+  {"url": 
+}
+
+assert {
+  res.status: eq 400
+}
+
+tests {
+  test("only the refusal", function () {
+    expect(res.getBody()).to.eql({ code: "invalid_request" });
+  });
+}

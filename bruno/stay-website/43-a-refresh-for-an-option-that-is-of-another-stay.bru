@@ -1,0 +1,25 @@
+meta {
+  name: A refresh for an option that is of another stay
+  type: http
+  seq: 43
+}
+
+post {
+  url: {{apiUrl}}/trips/{{websiteTripId}}/stays/{{websiteStayId}}/details/refresh?lang=en
+  body: json
+  auth: none
+}
+
+body:json {
+  {"optionId": "{{websiteSecondOptionId}}"}
+}
+
+assert {
+  res.status: eq 404
+}
+
+tests {
+  test("only the refusal", function () {
+    expect(res.getBody()).to.eql({ code: "not_found" });
+  });
+}

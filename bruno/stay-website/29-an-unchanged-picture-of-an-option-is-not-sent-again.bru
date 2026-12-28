@@ -1,0 +1,19 @@
+meta {
+  name: An unchanged picture of an option is not sent again
+  type: http
+  seq: 29
+}
+
+get {
+  url: {{apiUrl}}/trips/{{websiteTripId}}/stays/{{websiteSecondStayId}}/picture?optionId={{websiteMuseumId}}&v=1
+  body: none
+  auth: none
+}
+
+headers {
+  If-None-Match: {{websitePictureEtag}}
+}
+
+assert {
+  res.status: eq 304
+}

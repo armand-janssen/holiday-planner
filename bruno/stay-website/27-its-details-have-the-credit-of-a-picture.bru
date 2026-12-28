@@ -1,0 +1,21 @@
+meta {
+  name: Its details have the credit of a picture
+  type: http
+  seq: 27
+}
+
+get {
+  url: {{apiUrl}}/trips/{{websiteTripId}}/stays/{{websiteSecondStayId}}/details?lang=en&optionId={{websiteMuseumId}}
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("the author", function () {
+    expect(res.getBody().picture.author).to.equal("Jan & Fotograaf");
+  });
+}

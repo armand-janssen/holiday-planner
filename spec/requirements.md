@@ -951,6 +951,7 @@ Fallback (future): self-host OpenRouteService or Valhalla in Docker for unlimite
     option of this stay: 404 `not_found`, and nothing is asked of outside services
 - GET /trips/:id/stays/:stayId/picture, GET /trips/:id/pois/:poiId/picture   (the picture's
   bytes with its type, `nosniff` and private caching; 404 when there is none; viewers of the trip)
+  - Of a stay it takes the same optional `optionId` in the query, with the same meaning and 404
 - POST /trips/:id/stays/:stayId/details/refresh, POST /trips/:id/pois/:poiId/details/refresh
   (fetched anew; whoever may edit the trip)
   - Of a stay it takes `optionId` in its body, with the same meaning and 404; without a body, the chosen one. A body that
