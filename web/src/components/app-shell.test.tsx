@@ -47,3 +47,13 @@ test("the menu starts with Trips and a house that is not read out, marked as the
     cleanup();
   }
 });
+
+test("the header's link to the start page has the pin mark, not read out, in front of the app name", () => {
+  for (const user of [null, { isAdmin: false }]) {
+    show(user);
+    const link = within(screen.getByRole("banner")).getByRole("link", { name: en.app.name });
+    expect(link.getAttribute("href")).toBe("/");
+    expect(link.firstElementChild!.matches('svg[data-block="app-logo"][aria-hidden="true"]')).toBe(true);
+    cleanup();
+  }
+});

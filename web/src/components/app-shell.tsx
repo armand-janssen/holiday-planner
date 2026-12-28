@@ -3,6 +3,7 @@ import type { CurrentUser } from "@holiday-planner/shared";
 import NextLink from "next/link";
 import type { ReactNode } from "react";
 import type { Messages } from "../messages.ts";
+import { AppLogo } from "./app-logo.tsx";
 import { LogoutButton } from "./logout-button.tsx";
 import { TripsLink } from "./trips-link.tsx";
 
@@ -35,19 +36,22 @@ export function AppShell({
         wrap="wrap"
         // On a phone smaller and closer together, so the name and the menu stay on one line, and an admin's menu under it.
         // Its links are as high as a button, to tap.
-        columnGap={{ base: "2", md: "4" }}
+        columnGap={{ base: "1.5", md: "4" }}
         rowGap="1"
         px="4"
         py="2"
         bg="bg.subtle"
         borderBottomWidth="1px"
       >
-        <Link asChild fontWeight="bold" fontSize={{ base: "md", md: "lg" }}>
-          <NextLink href="/">{messages.app.name}</NextLink>
+        <Link asChild fontWeight="bold" gap={{ base: "1", md: "1.5" }} fontSize={{ base: "sm", md: "lg" }}>
+          <NextLink href="/">
+            <AppLogo size={24} />
+            {messages.app.name}
+          </NextLink>
         </Link>
         {/* A visitor who is not logged in has nowhere to go but the page he is on. */}
         {user && (
-          <Flex as="nav" aria-label={messages.shell.navigation} align="center" wrap="wrap" columnGap={{ base: "2", md: "4" }} rowGap="1" css={{ "& a": { minH: "9", textStyle: { base: "sm", md: "md" } } }}>
+          <Flex as="nav" aria-label={messages.shell.navigation} align="center" wrap="wrap" columnGap={{ base: "1.5", md: "4" }} rowGap="1" css={{ "& a": { minH: "9", textStyle: { base: "sm", md: "md" } }, "& button": { mdDown: { px: "3" } } }}>
             <TripsLink label={messages.trips.title} />
             <Link asChild>
               <NextLink href="/profile">{messages.profile.title}</NextLink>

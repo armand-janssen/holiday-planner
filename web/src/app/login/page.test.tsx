@@ -26,6 +26,14 @@ test("a visitor without a session gets the login form", async () => {
   expect(screen.getByRole("button", { name: en.login.submit })).toBeTruthy();
 });
 
+test("the pin mark, not read out, and the app name are above the page title and the form", async () => {
+  vi.mocked(requestUser).mockResolvedValue(null);
+  const { container } = render(<Provider>{await LoginPage()}</Provider>);
+  const mark = container.querySelector('svg[data-block="app-logo"][aria-hidden="true"]')!;
+  const inOrder = [mark, screen.getByText(en.app.name), screen.getByRole("heading", { level: 1, name: en.login.title }), screen.getByRole("button", { name: en.login.submit })];
+  for (const [index, element] of inOrder.slice(1).entries()) expect(inOrder[index]!.compareDocumentPosition(element)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+});
+
 test("a logged-in user goes to the trip list", async () => {
   vi.mocked(requestUser).mockResolvedValue({ name: "Someone", isAdmin: false, language: null, colorMode: null } as never);
   await expect(LoginPage()).rejects.toThrow("redirected");

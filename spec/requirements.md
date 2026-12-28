@@ -527,6 +527,11 @@ points of interest (museum, other city, village, winery etc.), and by assigning 
   answer carries the dates of each trip's stays and crossings, so no request per trip is needed. While the trip runs a
   marker shows today, from the device's date; it is placed once the page is ready, over the line,
   so nothing moves. A phone shows neither strip.
+- FR-84: The app has a mark: a white map pin with a sun over the sea, on a teal rounded square. It is in
+  the header of every page, in front of the app's name, and large above the login form, next to the
+  name. The browser tab shows the same pin with only the sun, also without a login. The mark is decoration
+  (screen readers skip it; the name is translated text) and keeps its own colours in every theme and
+  in light and dark mode.
 
 ## 5. Non-functional requirements
 
