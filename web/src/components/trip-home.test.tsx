@@ -5,6 +5,7 @@ import en from "../../../locales/en.json";
 import nl from "../../../locales/nl.json";
 import type { PlaceMap } from "./place-map.tsx";
 import { Provider } from "../test/poi-categories.tsx";
+import { withOption } from "../test/with-option.ts";
 import { TripEditing, useTripEditing } from "./trip-editing.tsx";
 import { TripHome } from "./trip-home.tsx";
 
@@ -109,10 +110,10 @@ test("home is shown by name, exactly as entered, with its own marker on the map"
 
 test("the trip's stays are on the map next to home, each with the marker of its type and the address of its page", () => {
   const stays: Stay[] = [
-    { id: "3", type: "hotel", place: { name: "Hotel", lat: 51.9, lon: 4.5, osm: null, address: null, mapsQuery: null }, arrivalDate: "2026-07-04", departureDate: "2026-07-08" },
-    { id: "4", type: "camping", place: { name: "De Berk", lat: 50.9, lon: 5.7, osm: null, address: null, mapsQuery: null }, arrivalDate: "2026-07-08", departureDate: "2026-07-12" },
-    { id: "5", type: "bnb", place: { name: "B&B", lat: 50.8, lon: 5.6, osm: null, address: null, mapsQuery: null }, arrivalDate: "2026-07-12", departureDate: "2026-07-14" },
-    { id: "6", type: "other", place: { name: "Oma", lat: 53.2, lon: 6.6, osm: null, address: null, mapsQuery: null }, arrivalDate: "2026-07-14", departureDate: "2026-07-16" },
+    withOption({ id: "3", type: "hotel", place: { name: "Hotel", lat: 51.9, lon: 4.5, osm: null, address: null, mapsQuery: null }, arrivalDate: "2026-07-04", departureDate: "2026-07-08" }),
+    withOption({ id: "4", type: "camping", place: { name: "De Berk", lat: 50.9, lon: 5.7, osm: null, address: null, mapsQuery: null }, arrivalDate: "2026-07-08", departureDate: "2026-07-12" }),
+    withOption({ id: "5", type: "bnb", place: { name: "B&B", lat: 50.8, lon: 5.6, osm: null, address: null, mapsQuery: null }, arrivalDate: "2026-07-12", departureDate: "2026-07-14" }),
+    withOption({ id: "6", type: "other", place: { name: "Oma", lat: 53.2, lon: 6.6, osm: null, address: null, mapsQuery: null }, arrivalDate: "2026-07-14", departureDate: "2026-07-16" }),
   ];
   open({ ...summer, home }, undefined, en, stays);
   expect(markers()).toEqual([
@@ -132,8 +133,8 @@ test("the trip's stays are on the map next to home, each with the marker of its 
 test("the same place twice in a trip, on the way out and on the way back, is two markers, each to its own stay", () => {
   const berk = { type: "camping" as const, place: { name: "De Berk", lat: 50.9, lon: 5.7, osm: null, address: null, mapsQuery: null } };
   open(summer, undefined, en, [
-    { ...berk, id: "3", arrivalDate: "2026-07-04", departureDate: "2026-07-06" },
-    { ...berk, id: "4", arrivalDate: "2026-07-16", departureDate: "2026-07-18" },
+    withOption({ ...berk, id: "3", arrivalDate: "2026-07-04", departureDate: "2026-07-06" }),
+    withOption({ ...berk, id: "4", arrivalDate: "2026-07-16", departureDate: "2026-07-18" }),
   ]);
   expect(markers()).toEqual([
     "camping marker “De Berk” at 50.9, 5.7 to /trips/7/stays/3",
@@ -259,7 +260,7 @@ const museum: Poi = {
   dayOrder: null,
 };
 const parking: Poi = { id: "10", place: { name: "P+R", lat: 52.3, lon: 4.9, osm: null, address: null, mapsQuery: null }, category: "parking", url: null, notes: null, source: "coordinates", stayId: null, day: null, dayOrder: null };
-const berk: Stay = { id: "3", type: "camping", place: { name: "De Berk", lat: 52.4, lon: 4.9, osm: null, address: null, mapsQuery: null }, arrivalDate: "2026-07-08", departureDate: "2026-07-12" };
+const berk: Stay = withOption({ id: "3", type: "camping", place: { name: "De Berk", lat: 52.4, lon: 4.9, osm: null, address: null, mapsQuery: null }, arrivalDate: "2026-07-08", departureDate: "2026-07-12" });
 
 test("the trip's POIs are on the map, assigned or not, each with the marker of its category, its page and its details with the category in the UI's language", () => {
   open({ ...summer, home }, undefined, nl, [berk], [museum, parking, { ...parking, id: "11", category: "sight" }]);
@@ -366,7 +367,7 @@ test("home's icon is on its title only, once: not again before the name of home 
 });
 
 test("a stay chosen to show on the map is chosen on it; after the picker is cancelled the map comes back without choosing it again", () => {
-  const berk: Stay = { id: "3", type: "camping", place: { name: "De Berk", lat: 52.36, lon: 4.8852, osm: null, address: null, mapsQuery: null }, arrivalDate: "2026-07-05", departureDate: "2026-07-08" };
+  const berk: Stay = withOption({ id: "3", type: "camping", place: { name: "De Berk", lat: 52.36, lon: 4.8852, osm: null, address: null, mapsQuery: null }, arrivalDate: "2026-07-05", departureDate: "2026-07-08" });
   const page = (count: number) => (
     <Provider>
       <TripEditing>
@@ -396,7 +397,7 @@ test("a trip's crossings are on its map: both harbours with their date and known
   const harbour = (name: string, lat: number) => ({ name, lat, lon: 11, osm: null, address: null, mapsQuery: null });
   const boat: Crossing = { id: "3", from: harbour("Kiel", 54), to: harbour("Göteborg", 57), departureDate: "2026-07-04", arrivalDate: "2026-07-05", departureTime: "18:45", arrivalTime: null };
   // A stay with the same id is not chosen with it.
-  const berk: Stay = { id: "3", type: "camping", place: harbour("De Berk", 58), arrivalDate: "2026-07-05", departureDate: "2026-07-08" };
+  const berk: Stay = withOption({ id: "3", type: "camping", place: harbour("De Berk", 58), arrivalDate: "2026-07-05", departureDate: "2026-07-08" });
   render(
     <Provider>
       <TripEditing>

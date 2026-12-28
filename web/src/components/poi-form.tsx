@@ -1,22 +1,14 @@
 "use client";
 
-import { Field, Input, Textarea } from "@chakra-ui/react";
-import {
-  MAX_NOTES_LENGTH,
-  MAX_URL_LENGTH,
-  type ApiError,
-  type MappedPlace,
-  type Place,
-  type Poi,
-  type PoiSource,
-  type Stay,
-} from "@holiday-planner/shared";
+import { Field } from "@chakra-ui/react";
+import type { ApiError, MappedPlace, Place, Poi, PoiSource, Stay } from "@holiday-planner/shared";
 import { useState } from "react";
 import { formatDateRange } from "../format.ts";
 import type { Locale, Messages } from "../messages.ts";
 import { loadPage } from "../navigate.ts";
 import { usePoiCategories } from "./poi-categories.tsx";
 import { NativeSelect } from "./native-select.tsx";
+import { NotesAndUrlFields } from "./notes-and-url.tsx";
 import { PlacePicker } from "./place-picker.tsx";
 import { FormRow } from "./layout.tsx";
 import { tabAddress } from "../trip-tabs.ts";
@@ -143,18 +135,7 @@ export function PoiForm({
           <Field.ErrorText>{fieldMessage("stayId")}</Field.ErrorText>
         </Field.Root>
       </FormRow>
-      <Field.Root invalid={!!fieldMessage("url")}>
-        <Field.Label>{t.url}</Field.Label>
-        {/* Not type="url": the browser would refuse some addresses itself, in its own words. */}
-        <Input inputMode="url" value={values.url} maxLength={MAX_URL_LENGTH} autoComplete="off" onChange={set("url")} />
-        <Field.HelperText>{t.urlHint}</Field.HelperText>
-        <Field.ErrorText>{fieldMessage("url")}</Field.ErrorText>
-      </Field.Root>
-      <Field.Root invalid={!!fieldMessage("notes")}>
-        <Field.Label>{t.notes}</Field.Label>
-        <Textarea value={values.notes} maxLength={MAX_NOTES_LENGTH} rows={4} onChange={set("notes")} />
-        <Field.ErrorText>{fieldMessage("notes")}</Field.ErrorText>
-      </Field.Root>
+      <NotesAndUrlFields values={values} set={set} messageFor={fieldMessage} messages={t} />
     </PlacePicker>
   );
 }

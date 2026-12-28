@@ -1,0 +1,25 @@
+meta {
+  name: A change without the four empties them
+  type: http
+  seq: 15
+}
+
+put {
+  url: {{apiUrl}}/trips/{{factsTripId}}/stays/{{factsStayId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {"type": "camping", "place": {"name": "De Berk", "lat": 52.36, "lon": 4.8852}, "arrivalDate": "2026-07-05", "departureDate": "2026-07-08"}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("all four are null", function () {
+    expect(res.getBody()).to.eql({ id: bru.getVar("factsStayId"), type: "camping", place: { name: "De Berk", lat: 52.36, lon: 4.8852, osm: null, address: null, mapsQuery: null }, arrivalDate: "2026-07-05", departureDate: "2026-07-08", options: [{ id: bru.getVar("factsOptionId"), chosen: true, type: "camping", place: { name: "De Berk", lat: 52.36, lon: 4.8852, osm: null, address: null, mapsQuery: null }, priceCents: null, notes: null, url: null, availability: null }] });
+  });
+}

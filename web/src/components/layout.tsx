@@ -1,6 +1,7 @@
 import { Badge, Box, Card as ChakraCard, Flex, Heading, Image, Stack, Text, type BadgeProps, type BoxProps, type ButtonProps, type CardRootProps, type FlexProps, type HeadingProps, type ImageProps, type StackProps, type TextProps } from "@chakra-ui/react";
 import type { LucideIcon } from "lucide-react";
 import { useId, type ReactNode, type RefAttributes } from "react";
+import { noticeIcon } from "../icons.ts";
 import { Button } from "./button.tsx";
 
 // The density of every screen, set here once: the sizes of the headings, the gaps between the
@@ -229,6 +230,17 @@ export function EmptyState({ icon: Icon, children, ...props }: { icon?: LucideIc
     <Flex data-block="empty" align="center" gap="2" color="fg.muted" _icon={{ boxSize: "4", flexShrink: "0" }} {...props}>
       {Icon && <Icon />}
       <Text>{children}</Text>
+    </Flex>
+  );
+}
+
+/** Something that needs attention, in words after a warning sign. */
+export function Notice({ children, ...props }: FlexProps) {
+  const Icon = noticeIcon;
+  return (
+    <Flex data-block="notice" align="center" gap="2" _icon={{ boxSize: "4", flexShrink: "0", color: "fg.warning" }} {...props}>
+      <Icon />
+      <Text fontWeight="medium">{children}</Text>
     </Flex>
   );
 }

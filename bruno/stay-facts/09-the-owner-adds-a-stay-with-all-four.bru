@@ -1,0 +1,31 @@
+meta {
+  name: The owner adds a stay with all four
+  type: http
+  seq: 9
+}
+
+post {
+  url: {{apiUrl}}/trips/{{factsTripId}}/stays
+  body: json
+  auth: none
+}
+
+body:json {
+  {"type": "camping", "place": {"name": "De Berk", "lat": 52.36, "lon": 4.8852}, "arrivalDate": "2026-07-05", "departureDate": "2026-07-08", "priceCents": 123450, "notes": "  Pitch 12\nCall first ", "url": " https://example.com/book ", "availability": "asked"}
+}
+
+assert {
+  res.status: eq 201
+}
+
+script:post-response {
+  bru.setVar("factsStayId", res.getBody().id);
+  bru.setVar("factsOptionId", res.getBody().options[0].id);
+}
+
+tests {
+  test("the answer is the stay with its one option, the chosen one, the texts trimmed", function () {
+    expect(res.getBody().options[0].id).to.be.a("string");
+    expect(res.getBody()).to.eql({ id: bru.getVar("factsStayId"), type: "camping", place: { name: "De Berk", lat: 52.36, lon: 4.8852, osm: null, address: null, mapsQuery: null }, arrivalDate: "2026-07-05", departureDate: "2026-07-08", options: [{ id: bru.getVar("factsOptionId"), chosen: true, type: "camping", place: { name: "De Berk", lat: 52.36, lon: 4.8852, osm: null, address: null, mapsQuery: null }, priceCents: 123450, notes: "Pitch 12\nCall first", url: "https://example.com/book", availability: "asked" }] });
+  });
+}

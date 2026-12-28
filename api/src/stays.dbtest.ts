@@ -63,6 +63,13 @@ const stay = (arrivalDate: string, departureDate: string, name = "De Berk") => (
   departureDate,
 });
 
+/** What the API answers for the stay `id` with this in it: its one option has its type and place, and `facts` or none. */
+const answer = (id: string, sent: Omit<ReturnType<typeof stay>, "place"> & { place: object }, facts: object = {}) => ({
+  id,
+  ...sent,
+  options: [{ id: expect.any(String), chosen: true, type: sent.type, place: sent.place, priceCents: null, notes: null, url: null, availability: null, ...facts }],
+});
+
 /** Stays as the list gives them: with the picture stored for each, none in these tests. */
 const listed = (...stays: object[]) => stays.map((each) => ({ ...each, picture: null }));
 
@@ -77,14 +84,14 @@ test("a trip starts without stays; stays are added, and listed by arrival date w
   expect(await owner("GET", `${path}/stays`)).toEqual({ status: 200, body: [] });
 
   const later = await owner("POST", `${path}/stays`, stay("2026-07-10", "2026-07-14", "  Later "));
-  expect(later).toEqual({ status: 201, body: { id: later.body.id, ...stay("2026-07-10", "2026-07-14", "Later") } });
+  expect(later).toEqual({ status: 201, body: answer(later.body.id, stay("2026-07-10", "2026-07-14", "Later")) });
   const earlier = await owner("POST", `${path}/stays`, { ...stay("2026-07-05", "2026-07-10", "Earlier"), type: "bnb" });
   expect(earlier.status).toBe(201);
 
   expect((await owner("GET", `${path}/stays`)).body).toEqual(listed(earlier.body, later.body));
   // Moved to the end of the trip, the earlier one is listed last.
   const moved = await owner("PUT", `${path}/stays/${earlier.body.id}`, { ...stay("2026-07-14", "2026-07-18", "Earlier"), type: "hotel" });
-  expect(moved).toEqual({ status: 200, body: { id: earlier.body.id, ...stay("2026-07-14", "2026-07-18", "Earlier"), type: "hotel" } });
+  expect(moved).toEqual({ status: 200, body: answer(earlier.body.id, { ...stay("2026-07-14", "2026-07-18", "Earlier"), type: "hotel" }) });
   expect((await owner("GET", `${path}/stays`)).body).toEqual(listed(later.body, moved.body));
 
   expect(await owner("DELETE", `${path}/stays/${later.body.id}`)).toEqual({ status: 204, body: null });
@@ -97,12 +104,29 @@ test("a stay keeps its address and its text for Google Maps through a save, and 
   const plain = stay("2026-07-05", "2026-07-08");
   const found = { ...plain, place: { ...plain.place, osm: { type: "N", id: 1000000001 }, address: `Dorpsstraat 1, 't Zand`, mapsQuery: `Camping "De Berk" & zo, Dorpsstraat 1, 't Zand` } };
   const added = await owner("POST", `${path}/stays`, found);
-  expect(added).toEqual({ status: 201, body: { id: added.body.id, ...found } });
-  expect((await owner("GET", `${path}/stays`)).body).toEqual(listed({ id: added.body.id, ...found }));
+  expect(added).toEqual({ status: 201, body: answer(added.body.id, found) });
+  expect((await owner("GET", `${path}/stays`)).body).toEqual(listed(answer(added.body.id, found)));
   const address = `${path}/stays/${added.body.id}`;
   expect(await owner("PUT", address, { ...found, place: { ...found.place, osm: null } })).toEqual({ status: 400, body: { code: "validation_failed", field: "mapsQuery", reason: "invalid" } });
-  expect(await owner("PUT", address, plain)).toEqual({ status: 200, body: { id: added.body.id, ...plain } });
+  expect(await owner("PUT", address, plain)).toEqual({ status: 200, body: answer(added.body.id, plain) });
   await expect(db.query("update stay_options set maps_query = 'x'")).rejects.toMatchObject({ constraint: "stay_options_maps_query_found" });
+});
+
+test("the price, note, website and availability are kept with the stay's option, and a change without them empties them", async () => {
+  const { owner, path } = await ownerWithTrip();
+  const sent = stay("2026-07-05", "2026-07-08");
+  const facts = { priceCents: 9_999_999, notes: "Pitch 12\nCall first", url: "https://example.com/book", availability: "asked" };
+  const added = await owner("POST", `${path}/stays`, { ...sent, ...facts });
+  expect(added).toEqual({ status: 201, body: answer(added.body.id, sent, facts) });
+  expect((await owner("GET", `${path}/stays`)).body).toEqual(listed(added.body));
+  const address = `${path}/stays/${added.body.id}`;
+  const free = { priceCents: 0, notes: null, url: null, availability: "full" };
+  const changed = await owner("PUT", address, { ...sent, ...free });
+  expect(changed).toEqual({ status: 200, body: answer(added.body.id, sent, free) });
+  // The same option, not a new one.
+  expect(changed.body.options[0].id).toBe(added.body.options[0].id);
+  expect(await owner("PUT", address, sent)).toEqual({ status: 200, body: answer(added.body.id, sent) });
+  await expect(db.query("update stay_options set price_cents = -1")).rejects.toMatchObject({ constraint: "stay_options_price_in_range" });
 });
 
 test("a listed stay says which picture is stored for it: its place's own, else an example photo, else none", async () => {
@@ -167,7 +191,7 @@ test("a stay needs a type, a place and two real dates with at least one night be
     expect(await owner("POST", `${path}/stays`, body)).toEqual(refusal);
     expect(await owner("PUT", `${path}/stays/${id}`, body)).toEqual(refusal);
   }
-  expect((await owner("GET", `${path}/stays`)).body).toEqual(listed({ id, ...stay("2026-07-10", "2026-07-12") }));
+  expect((await owner("GET", `${path}/stays`)).body).toEqual(listed(answer(id, stay("2026-07-10", "2026-07-12"))));
   // One night is enough.
   expect((await owner("POST", `${path}/stays`, good)).status).toBe(201);
 });
@@ -233,7 +257,7 @@ test("a stay belongs to the trip in the address: through another trip it does no
   expect(await owner("PUT", `${otherPath}/stays/${id}`, stay("2026-06-01", "2026-06-02"))).toEqual(notFound);
   expect(await owner("POST", `${path}/stays/${id}`, stay("2026-07-10", "2026-07-12"))).toEqual(notFound);
   expect(await owner("GET", `${path}/stays/`)).toEqual(notFound);
-  expect((await owner("GET", `${path}/stays`)).body).toEqual(listed({ id, ...stay("2026-07-06", "2026-07-08") }));
+  expect((await owner("GET", `${path}/stays`)).body).toEqual(listed(answer(id, stay("2026-07-06", "2026-07-08"))));
   expect((await owner("GET", `${otherPath}/stays`)).body).toEqual([]);
 });
 
@@ -252,7 +276,7 @@ test("for someone else the trip's stays do not exist, whatever they send, and wi
     const anonymous = await fetch(url + address, { method, headers: { "content-type": "application/json" }, body: method === "GET" ? undefined : "{}" });
     expect([anonymous.status, await anonymous.json()]).toEqual([401, { code: "not_authenticated" }]);
   }
-  expect((await owner("GET", `${path}/stays`)).body).toEqual(listed({ id, ...stay("2026-07-06", "2026-07-08") }));
+  expect((await owner("GET", `${path}/stays`)).body).toEqual(listed(answer(id, stay("2026-07-06", "2026-07-08"))));
 });
 
 test("deleting a trip removes its stays, and leaves those of other trips", async () => {

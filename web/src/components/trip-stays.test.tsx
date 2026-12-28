@@ -2,12 +2,13 @@ import { act, cleanup, fireEvent, render, screen, within } from "@testing-librar
 import type { Stay } from "@holiday-planner/shared";
 import { afterEach, expect, test } from "vitest";
 import en from "../../../locales/en.json";
+import { withOption } from "../test/with-option.ts";
 import { Provider } from "./provider.tsx";
 import { TripStays } from "./trip-stays.tsx";
 
 afterEach(cleanup);
 
-const stay = (id: string, name: string, type: Stay["type"]): Stay => ({ id, type, place: { name, lat: 52, lon: 4.5, osm: null, address: null, mapsQuery: null }, arrivalDate: "2026-07-05", departureDate: "2026-07-08" });
+const stay = (id: string, name: string, type: Stay["type"]): Stay => withOption({ id, type, place: { name, lat: 52, lon: 4.5, osm: null, address: null, mapsQuery: null }, arrivalDate: "2026-07-05", departureDate: "2026-07-08" });
 const show = (stays: Stay[], readOnly = false, theme: "default" | "beach" = "default") =>
   render(
     <Provider theme={theme}>

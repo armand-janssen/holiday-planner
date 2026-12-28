@@ -1,7 +1,8 @@
-import { tripAccess, type ExamplePhotoState, type Poi, type PoiCategory, type Stay, type TripWithRole } from "@holiday-planner/shared";
+import { chosenIsFull, chosenOption, formatPrice, pricePerNight, tripAccess, type ExamplePhotoState, type Poi, type PoiCategory, type Stay, type TripWithRole } from "@holiday-planner/shared";
 import { BackLink } from "../../../../../components/back-link.tsx";
 import { GoogleMapsLink } from "../../../../../components/google-maps-link.tsx";
-import { Chip, PageStack, PageTitle, RowFacts, SectionCard } from "../../../../../components/layout.tsx";
+import { Chip, Notice, PageStack, PageTitle, RowFacts, SectionCard } from "../../../../../components/layout.tsx";
+import { NotesAndUrl } from "../../../../../components/notes-and-url.tsx";
 import { PoiCategories } from "../../../../../components/poi-categories.tsx";
 import { Refused, type RefusedError } from "../../../../../components/refused.tsx";
 import { PlaceAddress } from "../../../../../components/place-address.tsx";
@@ -19,7 +20,7 @@ import { requestLocale, requestUser } from "../../../../../request-locale.ts";
 import { tileUrl } from "../../../../../tile-url.ts";
 import { tabAddress } from "../../../../../trip-tabs.ts";
 
-// A stay's own page: what it is, where and when, on a map with the POIs assigned to it, and those
+// A stay's own page: what it is, where and when, what was written down about it, on a map with the POIs assigned to it, and those
 // POIs as a list with their travel times from the stay, and under it the day planning of those POIs.
 export default async function StayPage({ params }: { params: Promise<{ id: string; stayId: string }> }) {
   const locale = await requestLocale();
@@ -50,6 +51,8 @@ export default async function StayPage({ params }: { params: Promise<{ id: strin
   // Only a logged-in user gets this far: without the answer the API is not there.
   if (!user) return refused("unknown");
   const trip = answer.data;
+  const t = messages.stays;
+  const { priceCents, notes, url, availability } = chosenOption(stay);
   const readOnly = tripAccess(trip.role, "edit") !== "allowed";
   const pois = poisAnswer.data.filter((poi) => poi.stayId === stay.id);
   return (
@@ -59,11 +62,17 @@ export default async function StayPage({ params }: { params: Promise<{ id: strin
       <SectionCard alignItems="start">
         <PageTitle>{stay.place.name}</PageTitle>
         <RowFacts align="center" rowGap="1">
-          <Chip icon={stayTypeIcons[stay.type]}>{messages.stays.types[stay.type]}</Chip>
+          <Chip icon={stayTypeIcons[stay.type]}>{t.types[stay.type]}</Chip>
           <Chip>{formatDateRange(stay.arrivalDate, stay.departureDate, locale)}</Chip>
+          {availability && <Chip>{t.availabilities[availability]}</Chip>}
+          {priceCents !== null && (
+            <Chip>{t.priceWithNight.replace("{price}", formatPrice(priceCents, locale)).replace("{perNight}", formatPrice(pricePerNight(priceCents, stay), locale))}</Chip>
+          )}
           <GoogleMapsLink place={stay.place} messages={messages.map} />
         </RowFacts>
+        {chosenIsFull(stay) && <Notice>{t.chosenFull}</Notice>}
         <PlaceAddress address={stay.place.address} messages={messages.places} />
+        <NotesAndUrl notes={notes} url={url} />
       </SectionCard>
       <PoiCategories categories={shownCategories(categoriesAnswer.data, locale)}>
         <StayActions

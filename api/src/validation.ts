@@ -1,4 +1,4 @@
-import { MAX_ADDRESS_LENGTH, OSM_TYPES, validCoordinates, type ApiError, type MappedPlace, type OsmRef, type Place } from "@holiday-planner/shared";
+import { MAX_ADDRESS_LENGTH, MAX_NOTES_LENGTH, MAX_URL_LENGTH, OSM_TYPES, isWebUrl, validCoordinates, type ApiError, type MappedPlace, type OsmRef, type Place } from "@holiday-planner/shared";
 import { normalizeUsername } from "./auth.ts";
 
 // PostgreSQL refuses a NUL byte, and no username or name has control characters.
@@ -63,6 +63,22 @@ export function mappedPlaceInput(sent: unknown): MappedPlace | ApiError {
   if (mapsQuery && !osm) return { code: "validation_failed", field: "mapsQuery", reason: "invalid" };
   return { ...place, osm, address, mapsQuery };
 }
+
+/** An optional text of a POI or an option of a stay in a request body: trimmed, and null when left out, null or empty; or the error to answer with. */
+function textInput(body: Record<string, unknown>, field: "url" | "notes", maxLength: number, valid: (text: string) => boolean): string | null | ApiError {
+  const value = body[field] ?? "";
+  const refused = (reason: string) => ({ code: "validation_failed", field, reason });
+  if (typeof value !== "string") return refused("invalid");
+  const text = value.trim();
+  if (text.length > maxLength) return refused("too_long");
+  return text === "" || valid(text) ? text || null : refused("invalid");
+}
+
+/** The website of a POI or an option of a stay in a request body, or the error to answer with. */
+export const urlInput = (body: Record<string, unknown>) => textInput(body, "url", MAX_URL_LENGTH, (url) => !controlCharacters.test(url) && isWebUrl(url));
+
+/** The notes of a POI or an option of a stay in a request body, or the error to answer with. Notes have line breaks; PostgreSQL refuses a NUL byte. */
+export const notesInput = (body: Record<string, unknown>) => textInput(body, "notes", MAX_NOTES_LENGTH, (notes) => !notes.includes("\u0000"));
 
 /** Why a new password is refused, or null when it is fine. */
 export const passwordProblem = (password: unknown) =>

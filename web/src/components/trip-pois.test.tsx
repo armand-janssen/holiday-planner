@@ -5,6 +5,7 @@ import en from "../../../locales/en.json";
 import nl from "../../../locales/nl.json";
 import type { Locale } from "../messages.ts";
 import { Provider } from "../test/poi-categories.tsx";
+import { withOption } from "../test/with-option.ts";
 import { TripPois } from "./trip-pois.tsx";
 
 const refresh = vi.hoisted(() => vi.fn());
@@ -29,8 +30,8 @@ const poi = (id: string, name: string, stayId: string | null, day: string | null
   day,
   dayOrder,
 });
-const berk: Stay = { id: "3", type: "camping", place: place("De Berk", 4.9), arrivalDate: "2026-07-05", departureDate: "2026-07-08" };
-const maas: Stay = { id: "2", type: "hotel", place: place("Maas", 5.1), arrivalDate: "2026-07-10", departureDate: "2026-07-12" };
+const berk: Stay = withOption({ id: "3", type: "camping", place: place("De Berk", 4.9), arrivalDate: "2026-07-05", departureDate: "2026-07-08" });
+const maas: Stay = withOption({ id: "2", type: "hotel", place: place("Maas", 5.1), arrivalDate: "2026-07-10", departureDate: "2026-07-12" });
 type Options = { readOnly?: boolean; stays?: Stay[]; locale?: Locale };
 const tab = (pois: Poi[], { readOnly = false, stays = [berk, maas], locale = "en" }: Options = {}) => (
   <Provider locale={locale}>

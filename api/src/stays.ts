@@ -1,4 +1,6 @@
 import {
+  AVAILABILITIES,
+  MAX_PRICE_CENTS,
   STAY_TYPES,
   poisOutsideStay,
   stayDatesProblem,
@@ -6,6 +8,7 @@ import {
   type ApiError,
   type ListedStay,
   type Stay,
+  type StayOption,
   type Trip,
   type TripAction,
 } from "@holiday-planner/shared";
@@ -14,10 +17,29 @@ import { inTransaction, type Db } from "./auth.ts";
 import { dayRefusal, orderDay, poiIdsInput } from "./days.ts";
 import { datesInput, isCalendarDate, lockTripSteps } from "./trips.ts";
 import { chosenStays, placeColumns, toPlace, type PlaceColumns } from "./osm-columns.ts";
-import { mappedPlaceInput } from "./validation.ts";
+import { mappedPlaceInput, notesInput, urlInput } from "./validation.ts";
 
-/** What a user fills in for a stay. */
-export type StayInput = Omit<Stay, "id">;
+/** What a user may fill in about an option of a stay, besides its type and place. */
+type OptionFacts = Pick<StayOption, "priceCents" | "notes" | "url" | "availability">;
+
+/** What a user fills in for a stay: its dates, and its chosen option. */
+export type StayInput = Omit<Stay, "id" | "options"> & OptionFacts;
+
+/** The facts of an option in a request body, or the error to answer with. Left out, null and empty all mean none. */
+function optionFactsInput(body: Record<string, unknown>): OptionFacts | ApiError {
+  const invalid = (field: string) => ({ code: "validation_failed", field, reason: "invalid" });
+  const filledIn = (value: unknown) => (value === undefined || value === "" ? null : value);
+  const priceCents = filledIn(body.priceCents);
+  if (priceCents !== null && !(typeof priceCents === "number" && Number.isInteger(priceCents) && priceCents >= 0 && priceCents <= MAX_PRICE_CENTS)) return invalid("priceCents");
+  const notes = notesInput(body);
+  if (notes && typeof notes === "object") return notes;
+  const url = urlInput(body);
+  if (url && typeof url === "object") return url;
+  const sent = filledIn(body.availability);
+  const availability = AVAILABILITIES.find((code) => code === sent) ?? null;
+  if (sent !== null && !availability) return invalid("availability");
+  return { priceCents, notes, url, availability };
+}
 
 /** The stay in a request body, or the error to answer with. */
 export function stayInput(body: Record<string, unknown>): StayInput | ApiError {
@@ -31,13 +53,25 @@ export function stayInput(body: Record<string, unknown>): StayInput | ApiError {
   if ("reason" in dates) return { code: "validation_failed", ...dates };
   const [arrivalDate, departureDate] = dates;
   if (!stayHasNight({ arrivalDate, departureDate })) return invalid("departureDate", "not_after_arrival");
-  return { type, place, arrivalDate, departureDate };
+  const facts = optionFactsInput(body);
+  if ("code" in facts) return facts;
+  return { type, place, arrivalDate, departureDate, ...facts };
 }
 
-type Row = PlaceColumns & { id: string; type: Stay["type"]; arrival_date: string; departure_date: string };
+type Row = PlaceColumns & {
+  id: string;
+  arrival_date: string;
+  departure_date: string;
+  option_id: string;
+  type: StayOption["type"];
+  price_cents: number | null;
+  notes: string | null;
+  url: string | null;
+  availability: StayOption["availability"];
+};
 
 // The dates as text, as for trips: a calendar date must not become a moment in the API's time zone.
-const columns = `stays.id, type, arrival_date::text, departure_date::text, ${placeColumns}`;
+const columns = `stays.id, arrival_date::text, departure_date::text, stay_options.id as option_id, type, price_cents, notes, url, availability, ${placeColumns}`;
 
 const toStay = (row: Row): Stay => ({
   id: row.id,
@@ -45,6 +79,10 @@ const toStay = (row: Row): Stay => ({
   place: toPlace(row),
   arrivalDate: row.arrival_date,
   departureDate: row.departure_date,
+  // One for now: the API adds no other options yet.
+  options: [
+    { id: row.option_id, chosen: true, type: row.type, place: toPlace(row), priceCents: row.price_cents, notes: row.notes, url: row.url, availability: row.availability },
+  ],
 });
 
 /**
@@ -66,7 +104,7 @@ export async function listStays(db: Db, tripId: string): Promise<ListedStay[]> {
 
 /**
  * Adds a stay to a trip that `accessTrip` allowed, or with `stayId` changes that stay of the
- * trip; its type and place go to its chosen option. Answers the stay; the date rule that refuses
+ * trip; all but its dates goes to its chosen option. Answers the stay; the date rule that refuses
  * it, with nothing changed; or `not_found` when the trip is gone or has no such stay.
  */
 export function saveStay(
@@ -83,15 +121,16 @@ export function saveStay(
     // The other stays: a stay that is changed does not overlap itself.
     const problem = stayDatesProblem(input, steps.trip, steps.stays.filter((stay) => stay.id !== stayId), steps.crossings);
     if (problem) return problem;
-    const values = [input.type, input.place.name, input.place.lat, input.place.lon, input.arrivalDate, input.departureDate, input.place.osm?.type ?? null, input.place.osm?.id ?? null, input.place.address, input.place.mapsQuery];
+    const values = [input.type, input.place.name, input.place.lat, input.place.lon, input.arrivalDate, input.departureDate, input.place.osm?.type ?? null, input.place.osm?.id ?? null, input.place.address, input.place.mapsQuery, input.priceCents, input.notes, input.url, input.availability];
     // The stay before its option, as removing a stay locks them.
     const saved = await transaction.query<{ stay_id: string }>(
       stayId === undefined
-        ? `with stay as (insert into stays (arrival_date, departure_date, trip_id) values ($5, $6, $11) returning id, chosen_option_id)
-           insert into stay_options (id, stay_id, type, name, lat, lon, osm_type, osm_id, address, maps_query)
-           select chosen_option_id, id, $1, $2, $3, $4, $7, $8, $9, $10 from stay returning stay_id`
-        : `with stay as (update stays set arrival_date = $5, departure_date = $6 where trip_id = $11 and id = $12 returning chosen_option_id)
-           update stay_options set type = $1, name = $2, lat = $3, lon = $4, osm_type = $7, osm_id = $8, address = $9, maps_query = $10
+        ? `with stay as (insert into stays (arrival_date, departure_date, trip_id) values ($5, $6, $15) returning id, chosen_option_id)
+           insert into stay_options (id, stay_id, type, name, lat, lon, osm_type, osm_id, address, maps_query, price_cents, notes, url, availability)
+           select chosen_option_id, id, $1, $2, $3, $4, $7, $8, $9, $10, $11, $12, $13, $14 from stay returning stay_id`
+        : `with stay as (update stays set arrival_date = $5, departure_date = $6 where trip_id = $15 and id = $16 returning chosen_option_id)
+           update stay_options set type = $1, name = $2, lat = $3, lon = $4, osm_type = $7, osm_id = $8, address = $9, maps_query = $10,
+             price_cents = $11, notes = $12, url = $13, availability = $14
            from stay where id = chosen_option_id returning stay_id`,
       stayId === undefined ? [...values, tripId] : [...values, tripId, stayId],
     );

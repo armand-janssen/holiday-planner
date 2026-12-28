@@ -1,0 +1,25 @@
+meta {
+  name: Adding a stay with notes that are not text
+  type: http
+  seq: 25
+}
+
+post {
+  url: {{apiUrl}}/trips/{{factsTripId}}/stays
+  body: json
+  auth: none
+}
+
+body:json {
+  {"type": "camping", "place": {"name": "De Berk", "lat": 52.36, "lon": 4.8852}, "arrivalDate": "2026-07-05", "departureDate": "2026-07-08", "notes": 5}
+}
+
+assert {
+  res.status: eq 400
+}
+
+tests {
+  test("the refusal", function () {
+    expect(res.getBody()).to.eql({ code: "validation_failed", field: "notes", reason: "invalid" });
+  });
+}

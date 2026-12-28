@@ -2,7 +2,7 @@ import { expect, test, vi } from "vitest";
 import type { Db } from "./auth.ts";
 import { saveStay, stayInput } from "./stays.ts";
 
-const berk = { type: "camping", place: { name: "De Berk", lat: 52.36, lon: 4.8852, osm: null, address: null, mapsQuery: null }, arrivalDate: "2026-07-08", departureDate: "2026-07-12" };
+const berk = { type: "camping", place: { name: "De Berk", lat: 52.36, lon: 4.8852, osm: null, address: null, mapsQuery: null }, arrivalDate: "2026-07-08", departureDate: "2026-07-12", priceCents: null, notes: null, url: null, availability: null };
 const refused = (field: string, reason: string) => ({ code: "validation_failed", field, reason });
 const noCoordinates = { code: "invalid_coordinates" };
 
@@ -59,6 +59,39 @@ test("what is wrong is reported in the order type, place, arrival date, departur
   expect(stayInput({ ...allWrong, type: "hotel", place: { ...berk.place, name: "" } })).toEqual(refused("name", "required"));
   expect(stayInput({ ...allWrong, type: "hotel", place: berk.place })).toEqual(refused("arrivalDate", "invalid"));
   expect(stayInput({ ...allWrong, type: "hotel", place: berk.place, arrivalDate: "2026-07-08" })).toEqual(refused("departureDate", "invalid"));
+});
+
+test.each(["priceCents", "notes", "url", "availability"])("%s is optional: left out, null and empty all mean none", (field) => {
+  for (const value of [undefined, null, ""]) expect(stayInput({ ...berk, [field]: value })).toEqual(berk);
+});
+
+test("the price is a whole number of cents from 0 to 9,999,999", () => {
+  for (const priceCents of [0, 1, 123450, 9_999_999]) expect(stayInput({ ...berk, priceCents })).toEqual({ ...berk, priceCents });
+  for (const priceCents of [-1, 10_000_000, 12.5, "1234", " ", true, false, [], {}, NaN, Infinity]) expect(stayInput({ ...berk, priceCents })).toEqual(refused("priceCents", "invalid"));
+});
+
+test("the notes and the url have the limits of a POI's, and are trimmed", () => {
+  expect(stayInput({ ...berk, notes: "  Pitch 12\nCall first ", url: " https://example.com/book " })).toEqual({ ...berk, notes: "Pitch 12\nCall first", url: "https://example.com/book" });
+  expect(stayInput({ ...berk, notes: "x".repeat(2000) })).toMatchObject({ notes: "x".repeat(2000) });
+  expect(stayInput({ ...berk, notes: "x".repeat(2001) })).toEqual(refused("notes", "too_long"));
+  for (const notes of ["a\u0000b", 5, {}]) expect(stayInput({ ...berk, notes })).toEqual(refused("notes", "invalid"));
+  expect(stayInput({ ...berk, url: `https://${"x".repeat(493)}` })).toEqual(refused("url", "too_long"));
+  for (const url of ["example.com", "javascript:alert(1)", "https://a\nb.nl", 5, {}]) expect(stayInput({ ...berk, url })).toEqual(refused("url", "invalid"));
+});
+
+test("the availability is asked, available, full or booked", () => {
+  for (const availability of ["asked", "available", "full", "booked"]) expect(stayInput({ ...berk, availability })).toEqual({ ...berk, availability });
+  for (const availability of ["Full", "vol", " full", 1, true, []]) expect(stayInput({ ...berk, availability })).toEqual(refused("availability", "invalid"));
+});
+
+test("after the dates, what is wrong is reported in the order price, notes, url, availability", () => {
+  const allWrong = { ...berk, departureDate: "2026-07-08", priceCents: -1, notes: 5, url: "x", availability: "x" };
+  expect(stayInput(allWrong)).toEqual(refused("departureDate", "not_after_arrival"));
+  const dated = { ...allWrong, departureDate: "2026-07-12" };
+  expect(stayInput(dated)).toEqual(refused("priceCents", "invalid"));
+  expect(stayInput({ ...dated, priceCents: 1 })).toEqual(refused("notes", "invalid"));
+  expect(stayInput({ ...dated, priceCents: 1, notes: "" })).toEqual(refused("url", "invalid"));
+  expect(stayInput({ ...dated, priceCents: 1, notes: "", url: "" })).toEqual(refused("availability", "invalid"));
 });
 
 // A database whose trip has no stays, and that refuses the insert the way PostgreSQL does.
