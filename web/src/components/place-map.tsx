@@ -77,6 +77,18 @@ const onTheMap = {
   "& .leaflet-container .leaflet-bar a:hover, & .leaflet-container .leaflet-bar a:focus": { bg: "bg.muted" },
   "& .leaflet-container .leaflet-bar a.leaflet-disabled": { bg: "bg.muted", color: "fg.subtle" },
   "& .leaflet-container .leaflet-control-attribution a": { color: "fg", textDecoration: "underline" },
+  // A popup fits on the map: beside it 5 px and its own margins, above and under it also its marker and the attribution (two
+  // lines on a small phone). A name without spaces breaks, and what is too long scrolls.
+  "& .leaflet-container .leaflet-popup-content": {
+    maxW: "calc(100cqw - 56px)",
+    maxH: "min(220px, 100cqh - 126px)",
+    overflowY: "auto",
+    overflowWrap: "anywhere",
+  },
+  // The popups' own layer (leaflet-map.tsx) moves with Leaflet's zoom animation, as its panes do.
+  "& .leaflet-zoom-anim + .leaflet-map-pane .leaflet-popup": { transition: "transform 0.25s cubic-bezier(0, 0, 0.25, 1)" },
+  // Reached by keyboard the zoom buttons are seen, also where a popup covers them.
+  "& .leaflet-container .leaflet-top:has(:focus-visible)": { zIndex: 1003 },
   "& .leaflet-container a.leaflet-popup-close-button": { color: "fg.muted" },
   "& .leaflet-container .leaflet-popup-content a": { color: "fg", textDecoration: "underline" },
   // A link framed as a button (open in Google Maps, #116) keeps the button's text: Leaflet's own link colour, not this
@@ -103,6 +115,8 @@ export function PlaceMap(props: PlaceMapProps) {
       // The theme's corners for a surface (themes.ts), as a card has.
       rounded="l3"
       overflow="hidden"
+      // What a popup's largest size is measured by.
+      containerType="size"
       css={onTheMap}
     >
       <LeafletMap {...props} />

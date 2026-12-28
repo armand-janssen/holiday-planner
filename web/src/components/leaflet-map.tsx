@@ -190,6 +190,27 @@ export default function LeafletMap({ tileUrl, messages, markers, lines = [], rou
     return () => observer.disconnect();
   }, [map]);
 
+  // Leaflet keeps popups in one stack with the tiles, under every control. Here they get a layer of their own above the
+  // controls (and "whole trip"), moved along with the map.
+  useEffect(() => {
+    if (!map) return;
+    const mapPane = map.getPane("mapPane")!;
+    const popups = map.getPane("popupPane")!;
+    const layer = L.DomUtil.create("div", "leaflet-pane leaflet-map-pane");
+    layer.style.zIndex = "1002";
+    // Right after the map's own panes: the keyboard still reaches a popup before the controls.
+    mapPane.after(layer);
+    layer.append(popups);
+    const follow = () => L.DomUtil.setPosition(layer, L.DomUtil.getPosition(mapPane));
+    follow();
+    map.on("move", follow);
+    return () => {
+      map.off("move", follow);
+      mapPane.append(popups);
+      layer.remove();
+    };
+  }, [map]);
+
   // Leaflet measures a popup as it opens. When it grows after that (a POI's travel times arrive), it is measured
   // again, which also brings it whole into view.
   useEffect(() => {
@@ -299,8 +320,8 @@ export default function LeafletMap({ tileUrl, messages, markers, lines = [], rou
               }
             }
           >
-            {/* Long notes scroll inside the popup. */}
-            <Popup maxHeight={220}>
+            {/* Its largest size follows the map's (place-map.tsx); long notes scroll inside it. */}
+            <Popup>
               {href ? <NextLink href={href}>{place.name}</NextLink> : place.name}
               {details && (
                 // Everything here is text: React never reads a name, notes or a url as HTML.
@@ -345,6 +366,8 @@ export default function LeafletMap({ tileUrl, messages, markers, lines = [], rou
           right="2"
           // Above Leaflet's own layers and controls, which go up to 1000.
           zIndex={1001}
+          // Reached by keyboard it is seen, also where a popup (1002) covers it.
+          _focusVisible={{ zIndex: 1003 }}
           onClick={() => map?.fitBounds(points, fitOptions)}
         >
           {messages.wholeTrip}
