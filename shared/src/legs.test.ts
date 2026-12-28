@@ -1,24 +1,35 @@
 import { expect, test } from "vitest";
-import { DEFAULT_TRAVEL_FACTORS, legDuration, legEnds } from "./legs.ts";
+import { DEFAULT_TRAVEL_SPEEDS, legDuration, legEnds } from "./legs.ts";
 
 test("by car a leg takes the car's time, in whole seconds", () => {
-  expect(legDuration(3600, "car")).toBe(3600);
-  expect(legDuration(6841.28, "car")).toBe(6841);
+  expect(legDuration(100000, 3600, "car")).toBe(3600);
+  // Also faster than a caravan or a camper may go.
+  expect(legDuration(300000, 6841.28, "car")).toBe(6841);
 });
 
-test("with a caravan a leg takes 1.3 times the car's time, with a camper 1.15 times", () => {
-  expect(DEFAULT_TRAVEL_FACTORS).toEqual({ caravan: 1.3, camper: 1.15 });
-  expect(legDuration(3600, "caravan")).toBe(4680);
-  expect(legDuration(3600, "camper")).toBe(4140);
-  expect(legDuration(6841.28, "caravan")).toBe(8894);
-  expect(legDuration(0, "caravan")).toBe(0);
+const hours = (h: number, min: number) => (h * 60 + min) * 60;
+
+test("with a caravan a leg takes the car's time, or its distance at 80 km/h when that is longer; with a camper at 100 km/h", () => {
+  expect(DEFAULT_TRAVEL_SPEEDS).toEqual({ caravan: 80, camper: 100 });
+  // Slow roads, 62 km/h by car: nothing is slower.
+  expect(legDuration(359800, hours(5, 47), "caravan")).toBe(hours(5, 47));
+  expect(legDuration(359800, hours(5, 47), "camper")).toBe(hours(5, 47));
+  // A motorway, 118 km/h by car: 7 hours 20 with a caravan, 5 hours 52 with a camper.
+  expect(legDuration(586300, hours(4, 57), "caravan")).toBe(26384);
+  expect(legDuration(586300, hours(4, 57), "camper")).toBe(21107);
+  // Between the two speeds, 90 km/h by car: only the caravan is slower.
+  expect(legDuration(90000, 3600, "caravan")).toBe(4050);
+  expect(legDuration(90000, 3600, "camper")).toBe(3600);
+  // In whole seconds, also when it is the car's time.
+  expect(legDuration(100000, 6841.28, "caravan")).toBe(6841);
+  expect(legDuration(0, 0, "caravan")).toBe(0);
 });
 
-test("the factors can be set; the car's time never changes with them", () => {
-  const factors = { caravan: 1.5, camper: 2 };
-  expect(legDuration(3600, "caravan", factors)).toBe(5400);
-  expect(legDuration(3600, "camper", factors)).toBe(7200);
-  expect(legDuration(3600, "car", factors)).toBe(3600);
+test("the speeds can be set; the car's time never changes with them", () => {
+  const speeds = { caravan: 50, camper: 60 };
+  expect(legDuration(90000, 3600, "caravan", speeds)).toBe(6480);
+  expect(legDuration(90000, 3600, "camper", speeds)).toBe(5400);
+  expect(legDuration(90000, 3600, "car", speeds)).toBe(3600);
 });
 
 const home = { name: "Thuis", lat: 52.08, lon: 4.3 };

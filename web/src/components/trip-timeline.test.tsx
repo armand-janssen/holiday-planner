@@ -80,6 +80,18 @@ test("the timeline runs from home through each stay in date order back home, wit
   expect(steps().at(-1)!.querySelector("[data-block=summary]")).toBeTruthy();
 });
 
+test("above the journey, in words, for which travel mode the times are and that they are estimates; not when it has no legs", () => {
+  show();
+  const words = screen.getByText(en.legs.times.caravan);
+  expect(words.compareDocumentPosition(timeline()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  cleanup();
+  show({ trip: { ...summer, travelMode: "camper" }, locale: "nl" });
+  expect(screen.getByText(nl.legs.times.camper)).toBeTruthy();
+  cleanup();
+  show({ trip: { ...summer, home: null }, tripStays: [stays[0]!], legs: { legs: [], totalDistanceMeters: 0, totalIncomplete: false } });
+  expect(screen.queryByText(en.legs.times.caravan)).toBeNull();
+});
+
 test("a stay shows its name as the link to its page, its type, dates and nights as chips, its stored picture, and its POIs per day in their order, then those without a day", () => {
   show();
   const card = steps()[3]!;

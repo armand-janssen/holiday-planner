@@ -1,6 +1,6 @@
 import type { Coordinates, Crossing, Stay } from "@holiday-planner/shared";
 import { expect, test } from "vitest";
-import { travelFactors, tripLegs } from "./legs.ts";
+import { travelSpeeds, tripLegs } from "./legs.ts";
 import type { Router } from "./routing.ts";
 
 const home = { name: "Thuis", lat: 52.08, lon: 4.3 };
@@ -79,20 +79,22 @@ test("with a home the legs start and end there: home to the first stay, stay to 
   expect(names(await tripLegs({ home, travelMode: "car" }, [maas], router))).toEqual(["Thuis > Hotel Maas", "Hotel Maas > Thuis"]);
 });
 
-test("with a caravan or a camper a leg takes longer by the factor; its distance, its line and the route asked for stay the car's", async () => {
-  const leg = async (travelMode: "car" | "caravan" | "camper", factors?: { caravan: number; camper: number }) => {
+test("with a caravan or a camper a leg takes longer when the car drives faster than its speed; its distance, its line and the route asked for stay the car's", async () => {
+  // By car 10 km in 10 minutes: 60 km/h.
+  const leg = async (travelMode: "car" | "caravan" | "camper", speeds?: { caravan: number; camper: number }) => {
     const { router, asked } = fakeRouter();
-    const answer = await tripLegs({ home: null, travelMode }, [stayAt("1", "Noord", 52, 5), stayAt("2", "Zuid", 42, 5)], router, factors);
+    const answer = await tripLegs({ home: null, travelMode }, [stayAt("1", "Noord", 52, 5), stayAt("2", "Zuid", 42, 5)], router, speeds);
     expect(asked).toEqual(["driving-car 52,5 > 42,5"]);
     expect(answer).toMatchObject({ legs: [{ distanceMeters: 10000, geometry: [{ lat: 52, lon: 5 }, { lat: 42, lon: 5 }] }], totalDistanceMeters: 10000 });
     return (answer.legs[0] as { durationSeconds: number }).durationSeconds;
   };
   expect(await leg("car")).toBe(600);
-  expect(await leg("caravan")).toBe(780);
-  expect(await leg("camper")).toBe(690);
-  expect(await leg("caravan", { caravan: 2, camper: 1.5 })).toBe(1200);
-  expect(await leg("camper", { caravan: 2, camper: 1.5 })).toBe(900);
-  expect(await leg("car", { caravan: 2, camper: 1.5 })).toBe(600);
+  // The default speeds are above the car's here.
+  expect(await leg("caravan")).toBe(600);
+  expect(await leg("camper")).toBe(600);
+  expect(await leg("caravan", { caravan: 40, camper: 50 })).toBe(900);
+  expect(await leg("camper", { caravan: 40, camper: 50 })).toBe(720);
+  expect(await leg("car", { caravan: 40, camper: 50 })).toBe(600);
 });
 
 /** What each leg came to: its distance in whole metres, or its status. */
@@ -102,9 +104,9 @@ const twelve = Array.from({ length: 12 }, (_, index) => stayAt(String(index), `S
 
 test("a leg whose route is unavailable says so and keeps its ends; the total is that of the other legs, and incomplete", async () => {
   const { router } = fakeRouter((from) => (from.lat === maas.place.lat ? "unavailable" : undefined));
-  expect(await tripLegs({ home: null, travelMode: "caravan" }, [berk, maas, tour], router)).toEqual({
+  expect(await tripLegs({ home: null, travelMode: "caravan" }, [berk, maas, tour], router, { caravan: 40, camper: 50 })).toEqual({
     legs: [
-      { from: end(berk), to: end(maas), distanceMeters: 1000 * (52.36 - 50.8514), durationSeconds: 118, geometry: [end(berk), end(maas)] },
+      { from: end(berk), to: end(maas), distanceMeters: 1000 * (52.36 - 50.8514), durationSeconds: 136, geometry: [end(berk), end(maas)] },
       { from: end(maas), to: end(tour), status: "unavailable" },
     ],
     totalDistanceMeters: 1000 * (52.36 - 50.8514),
@@ -154,15 +156,16 @@ test("the routes of a trip are asked for at the same time, but never more than 3
   expect(busy.most).toBe(3);
 });
 
-test("the factors come from the settings, with 1.3 and 1.15 when not set", () => {
-  expect(travelFactors({})).toEqual({ caravan: 1.3, camper: 1.15 });
-  expect(travelFactors({ CARAVAN_FACTOR: "", CAMPER_FACTOR: "" })).toEqual({ caravan: 1.3, camper: 1.15 });
-  expect(travelFactors({ CARAVAN_FACTOR: "1.5", CAMPER_FACTOR: "1" })).toEqual({ caravan: 1.5, camper: 1 });
+test("the speeds come from the settings, with 80 and 100 km/h when not set; a factor left in the settings does nothing", () => {
+  expect(travelSpeeds({})).toEqual({ caravan: 80, camper: 100 });
+  expect(travelSpeeds({ CARAVAN_SPEED_KMH: "", CAMPER_SPEED_KMH: "" })).toEqual({ caravan: 80, camper: 100 });
+  expect(travelSpeeds({ CARAVAN_SPEED_KMH: "90", CAMPER_SPEED_KMH: "87.5" })).toEqual({ caravan: 90, camper: 87.5 });
+  expect(travelSpeeds({ CARAVAN_FACTOR: "1.3", CAMPER_FACTOR: "abc" })).toEqual({ caravan: 80, camper: 100 });
 });
 
-test.each(["abc", "0", "-1", "Infinity", "1,3"])("a factor of %s is refused, naming the setting", (value) => {
-  expect(() => travelFactors({ CARAVAN_FACTOR: value })).toThrow("CARAVAN_FACTOR must be a number above zero");
-  expect(() => travelFactors({ CAMPER_FACTOR: value })).toThrow("CAMPER_FACTOR must be a number above zero");
+test.each(["abc", "0", "-1", "Infinity", "87,5"])("a speed of %s is refused, naming the setting", (value) => {
+  expect(() => travelSpeeds({ CARAVAN_SPEED_KMH: value })).toThrow("CARAVAN_SPEED_KMH must be a number above zero");
+  expect(() => travelSpeeds({ CAMPER_SPEED_KMH: value })).toThrow("CAMPER_SPEED_KMH must be a number above zero");
 });
 
 test("the routes are asked for the user the legs are for, so they count for that user's share", async () => {
@@ -189,11 +192,11 @@ test("a crossing gives the drives to and from its harbours, for the travel mode;
   const kiel = { name: "Kiel", lat: 54, lon: 10 };
   const goteborg = { name: "Göteborg", lat: 58, lon: 12 };
   // The ends are the places as such, as those of a stay.
-  expect(await tripLegs({ home: start, travelMode: "caravan" }, [boat, first], router)).toEqual({
+  expect(await tripLegs({ home: start, travelMode: "caravan" }, [boat, first], router, { caravan: 40, camper: 50 })).toEqual({
     legs: [
       { from: start, to: kiel, status: "no_route" },
-      { from: goteborg, to: end(first), distanceMeters: 10000, durationSeconds: 780, geometry: [goteborg, end(first)] },
-      { from: end(first), to: start, distanceMeters: 4000, durationSeconds: 312, geometry: [end(first), start] },
+      { from: goteborg, to: end(first), distanceMeters: 10000, durationSeconds: 900, geometry: [goteborg, end(first)] },
+      { from: end(first), to: start, distanceMeters: 4000, durationSeconds: 360, geometry: [end(first), start] },
     ],
     totalDistanceMeters: 14000,
     totalIncomplete: true,

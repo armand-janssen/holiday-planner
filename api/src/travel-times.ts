@@ -20,7 +20,7 @@ export function travelLimits(env: Record<string, string | undefined> = process.e
 /**
  * The travel times from a stay to `pois`, its POIs: for each the distance and the time by car,
  * by bike and on foot, or a status where there is none. They are OpenRouteService's own: the
- * caravan and camper factor is for trip legs only. One matrix per profile, one after the other;
+ * speeds of a caravan and a camper are for trip legs only. One matrix per profile, one after the other;
  * once one is unavailable no further one is asked for, and the profiles that are left give what
  * is cached and are unavailable otherwise.
  *

@@ -18,17 +18,18 @@ export type Leg = { from: Place; to: Place } & (LegRoute | { status: "unavailabl
  */
 export type TripLegs = { legs: Leg[]; totalDistanceMeters: number; totalIncomplete: boolean };
 
-/** How many times the car's travel time a leg takes with a caravan and with a camper. */
-export type TravelFactors = Record<Exclude<TravelMode, "car">, number>;
+/** The highest average speed of a leg with a caravan and with a camper, in km/h. */
+export type TravelSpeeds = Record<Exclude<TravelMode, "car">, number>;
 
-export const DEFAULT_TRAVEL_FACTORS: TravelFactors = { caravan: 1.3, camper: 1.15 };
+export const DEFAULT_TRAVEL_SPEEDS: TravelSpeeds = { caravan: 80, camper: 100 };
 
 /**
- * The travel time of a trip leg in whole seconds: the car's time, multiplied by the factor of
- * the travel mode. Only for trip legs: nothing else is slower with a caravan or a camper.
+ * The travel time of a trip leg in whole seconds: the car's time, or with a caravan or a camper the
+ * time its distance takes at the speed of that mode, when that is longer. Only for trip legs:
+ * nothing else is slower with a caravan or a camper.
  */
-export const legDuration = (carSeconds: number, travelMode: TravelMode, factors: TravelFactors = DEFAULT_TRAVEL_FACTORS) =>
-  Math.round(carSeconds * (travelMode === "car" ? 1 : factors[travelMode]));
+export const legDuration = (distanceMeters: number, carSeconds: number, travelMode: TravelMode, speeds: TravelSpeeds = DEFAULT_TRAVEL_SPEEDS) =>
+  Math.round(travelMode === "car" ? carSeconds : Math.max(carSeconds, (distanceMeters * 3.6) / speeds[travelMode]));
 
 /** Where a step of the journey is: a place, a stay at its place, or a crossing between its two harbours. */
 type LegStep = Place | { place: Place } | { from: Place; to: Place };

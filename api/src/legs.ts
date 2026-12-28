@@ -1,22 +1,22 @@
-import { DEFAULT_TRAVEL_FACTORS, legDuration, legEnds, type Crossing, type Leg, type Place, type Stay, type TravelFactors, type Trip, type TripLegs } from "@holiday-planner/shared";
+import { DEFAULT_TRAVEL_SPEEDS, legDuration, legEnds, type Crossing, type Leg, type Place, type Stay, type TravelSpeeds, type Trip, type TripLegs } from "@holiday-planner/shared";
 import type { Router } from "./routing.ts";
 
-// The trip legs: the one place where the caravan and camper factor is applied. The routing
+// The trip legs: the one place where the speeds of a caravan and a camper count. The routing
 // gateway and its cache only ever hold the car's route.
 
 /**
- * The factors from the settings CARAVAN_FACTOR and CAMPER_FACTOR, 1.3 and 1.15 when not set.
+ * The speeds in km/h from the settings CARAVAN_SPEED_KMH and CAMPER_SPEED_KMH, 80 and 100 when not set.
  * Throws, naming the setting, when one is not a number above zero.
  */
-export function travelFactors(env: Record<string, string | undefined> = process.env): TravelFactors {
+export function travelSpeeds(env: Record<string, string | undefined> = process.env): TravelSpeeds {
   const setting = (name: string, fallback: number) => {
     const value = Number(env[name] || fallback);
     if (!Number.isFinite(value) || value <= 0) throw new Error(`${name} must be a number above zero`);
     return value;
   };
   return {
-    caravan: setting("CARAVAN_FACTOR", DEFAULT_TRAVEL_FACTORS.caravan),
-    camper: setting("CAMPER_FACTOR", DEFAULT_TRAVEL_FACTORS.camper),
+    caravan: setting("CARAVAN_SPEED_KMH", DEFAULT_TRAVEL_SPEEDS.caravan),
+    camper: setting("CAMPER_SPEED_KMH", DEFAULT_TRAVEL_SPEEDS.camper),
   };
 }
 
@@ -36,7 +36,7 @@ export async function tripLegs(
   trip: Pick<Trip, "home" | "travelMode">,
   steps: (Stay | Crossing)[],
   router: Pick<Router, "route">,
-  factors: TravelFactors = DEFAULT_TRAVEL_FACTORS,
+  speeds: TravelSpeeds = DEFAULT_TRAVEL_SPEEDS,
   user?: string,
 ): Promise<TripLegs> {
   // A leg ends at a place as such: without the OpenStreetMap object a stay or a harbour has.
@@ -61,7 +61,7 @@ export async function tripLegs(
     return {
       ...ends[index]!,
       distanceMeters: route.distanceMeters,
-      durationSeconds: legDuration(route.durationSeconds, trip.travelMode, factors),
+      durationSeconds: legDuration(route.distanceMeters, route.durationSeconds, trip.travelMode, speeds),
       geometry: route.geometry,
     };
   });

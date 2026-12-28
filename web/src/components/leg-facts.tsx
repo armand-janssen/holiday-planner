@@ -1,5 +1,5 @@
 import { Text } from "@chakra-ui/react";
-import type { Leg, TripLegs as Legs } from "@holiday-planner/shared";
+import type { Leg, TravelMode, TripLegs as Legs } from "@holiday-planner/shared";
 import { formatDistance, formatDuration } from "../format.ts";
 import type { Locale, Messages } from "../messages.ts";
 import { Chip, SummaryLine } from "./layout.tsx";
@@ -25,6 +25,13 @@ export function LegFacts({ leg, error, locale, messages: t }: { leg: Leg | Pick<
     </>
   );
 }
+
+/** For which travel mode the times of the legs are, and that they are estimates (FR-06). */
+export const LegTimesNote = ({ travelMode, messages: t }: { travelMode: TravelMode; messages: Messages["legs"] }) => (
+  <Text textStyle="sm" color="fg.muted">
+    {t.times[travelMode]}
+  </Text>
+);
 
 /**
  * The total distance of the legs (`legs`, null until they are there), as the summary line: first
