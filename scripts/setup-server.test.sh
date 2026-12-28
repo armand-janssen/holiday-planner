@@ -7,7 +7,8 @@
 #   setup-server.test-failed-logins.jsonl: wrong logins answered 401 and 429, also by paths the web
 #   app tidies into the login (/api/auth/./login, /api/auth/x/%2e%2e/login, ...), one from an IPv6
 #   address and one behind a trusted proxy (client_ip 203.0.113.9, remote_ip 127.0.0.1): every line
-#   must match, on remote_ip. setup-server.test-other-requests.jsonl: the login page, a successful
+#   must match, on remote_ip. The last three are from the site block that masks the API's address
+#   (app:///auth/login), the others from the one before it: the filter must match both. setup-server.test-other-requests.jsonl: the login page, a successful
 #   login, other requests answered 401 (also with /auth/login in the query, in a User-Agent or in
 #   forged request headers), /api/auth\login (404, not the login) and invitations: none may match;
 #   no invitation token is in either file;
@@ -49,7 +50,9 @@ if echo three | put "$work/file" 644 2>/dev/null; then fail "put ran in a pipe";
 # The site block forwards to the given port on the loopback address only, and logs no
 # invitation token (what the redaction does to real requests is in the samples below).
 site=$(caddy_site planner.example.nl 3711)
-grep -qx $'\treverse_proxy 127.0.0.1:3711' <<<"$site" || fail "caddy_site forwards elsewhere"
+grep -qx $'\treverse_proxy 127.0.0.1:3711 {' <<<"$site" || fail "caddy_site forwards elsewhere"
+grep -qxF $'\t\theader_down X-Middleware-Rewrite "^[a-z]+://[^/?]*" "app://"' <<<"$site" || fail "caddy_site sends the API's own address to the visitor"
+if grep -qi -- '-X-Middleware-Rewrite' <<<"$site"; then fail "caddy_site removes X-Middleware-Rewrite, which takes it out of the log fail2ban reads too"; fi
 grep -qx $'\t\tStrict-Transport-Security "max-age=31536000"' <<<"$site" || fail "caddy_site sends no HSTS header"
 grep -qx $'\t\t-X-Powered-By' <<<"$site" || fail "caddy_site keeps X-Powered-By"
 for field in 'request>uri regexp (/invites?/)' 'request>headers>Referer delete' 'request>headers>Next-Url delete' \
@@ -128,7 +131,7 @@ expect() {
     exit 1
   fi
 }
-expect setup-server.test-failed-logins.jsonl "$(wc -l <"$here/setup-server.test-failed-logins.jsonl")" "127.0.0.1=18 ::1=1 "
+expect setup-server.test-failed-logins.jsonl "$(wc -l <"$here/setup-server.test-failed-logins.jsonl")" "127.0.0.1=21 ::1=1 "
 expect setup-server.test-other-requests.jsonl 0 ""
 if grep -q 'Tok3nSecret127' "$here"/setup-server.test-*.jsonl; then fail "an invitation token is in the access log"; fi
 
