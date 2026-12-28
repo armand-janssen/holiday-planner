@@ -12,7 +12,7 @@ import {
   type Stay,
 } from "@holiday-planner/shared";
 import { useState } from "react";
-import { formatDate } from "../format.ts";
+import { formatDateRange } from "../format.ts";
 import type { Locale, Messages } from "../messages.ts";
 import { loadPage } from "../navigate.ts";
 import { usePoiCategories } from "./poi-categories.tsx";
@@ -133,7 +133,7 @@ export function PoiForm({
               {stays.map((stay) => (
                 // With its dates: the same place can be two stays.
                 <option key={stay.id} value={stay.id}>
-                  {`${stay.place.name} (${formatDate(new Date(stay.arrivalDate), locale)} – ${formatDate(new Date(stay.departureDate), locale)})`}
+                  {`${stay.place.name} (${formatDateRange(stay.arrivalDate, stay.departureDate, locale)})`}
                 </option>
               ))}
             </NativeSelect.Field>

@@ -4,7 +4,7 @@ import { Flex, Link, Stack, Text } from "@chakra-ui/react";
 import { poisByDay, type Poi, type Stay } from "@holiday-planner/shared";
 import NextLink from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { formatDate } from "../format.ts";
+import { formatDateRange } from "../format.ts";
 import { actionIcons, poiIcons, sectionIcons } from "../icons.ts";
 import { filtersInUse, matches, NO_STAY, noFilters } from "../list-filter.ts";
 import type { Locale, Messages } from "../messages.ts";
@@ -91,7 +91,7 @@ export function TripPois({
   };
   const selection = selecting ? { selected, toggle: (id: string) => select([id], !selected.has(id)) } : undefined;
   const list = { tripId, showOnMap, mapMessages: messages.map, messages: t, locale, selection };
-  const datesOf = (stay: Stay) => `${formatDate(new Date(stay.arrivalDate), locale)} – ${formatDate(new Date(stay.departureDate), locale)}`;
+  const datesOf = (stay: Stay) => formatDateRange(stay.arrivalDate, stay.departureDate, locale);
   // With its dates: a trip can stay at the same place twice.
   const nameOf = (stay: Stay) => `${stay.place.name} (${datesOf(stay)})`;
   const kindOf = (poi: Poi) => categoryOf(categories, poi.category).code;

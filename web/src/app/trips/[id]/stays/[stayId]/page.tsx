@@ -10,7 +10,7 @@ import { StayActions } from "../../../../../components/stay-actions.tsx";
 import { StayDays } from "../../../../../components/stay-days.tsx";
 import { StayPois } from "../../../../../components/stay-travel-times.tsx";
 import { Unavailable } from "../../../../../components/unavailable.tsx";
-import { formatDate } from "../../../../../format.ts";
+import { formatDateRange } from "../../../../../format.ts";
 import { stayTypeIcons } from "../../../../../icons.ts";
 import { shownCategories } from "../../../../../poi-categories.ts";
 import { messagesFor } from "../../../../../messages.ts";
@@ -60,9 +60,7 @@ export default async function StayPage({ params }: { params: Promise<{ id: strin
         <PageTitle>{stay.place.name}</PageTitle>
         <RowFacts align="center" rowGap="1">
           <Chip icon={stayTypeIcons[stay.type]}>{messages.stays.types[stay.type]}</Chip>
-          <Chip>
-            {formatDate(new Date(stay.arrivalDate), locale)} – {formatDate(new Date(stay.departureDate), locale)}
-          </Chip>
+          <Chip>{formatDateRange(stay.arrivalDate, stay.departureDate, locale)}</Chip>
           <GoogleMapsLink place={stay.place} messages={messages.map} />
         </RowFacts>
         <PlaceAddress address={stay.place.address} messages={messages.places} />

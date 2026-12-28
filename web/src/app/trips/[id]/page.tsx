@@ -13,7 +13,7 @@ import { TripSharing } from "../../../components/trip-sharing.tsx";
 import { TripSelection } from "../../../components/trip-selection.tsx";
 import { TripStays } from "../../../components/trip-stays.tsx";
 import { TripPageStrip } from "../../../components/trip-strip.tsx";
-import { formatDate } from "../../../format.ts";
+import { formatDateRange } from "../../../format.ts";
 import { travelModeIcons } from "../../../icons.ts";
 import { shownCategories } from "../../../poi-categories.ts";
 import { messagesFor } from "../../../messages.ts";
@@ -96,9 +96,7 @@ export default async function TripPage({ params }: { params: Promise<{ id: strin
             strip={<TripPageStrip trip={trip} stays={stays} crossings={crossingsAnswer.data} locale={locale} messages={{ timeline: messages.timeline, legs: messages.legs }} />}
           >
             <PageTitle>{trip.name}</PageTitle>
-            <Chip>
-              {formatDate(new Date(trip.startDate), locale)} – {formatDate(new Date(trip.endDate), locale)}
-            </Chip>
+            <Chip>{formatDateRange(trip.startDate, trip.endDate, locale)}</Chip>
             <Chip icon={travelModeIcons[trip.travelMode]}>
               {t.travelMode}: {t.travelModes[trip.travelMode]}
             </Chip>
