@@ -1,0 +1,25 @@
+meta {
+  name: A writer refreshes the details of an option
+  type: http
+  seq: 71
+}
+
+post {
+  url: {{apiUrl}}/trips/{{websiteTripId}}/stays/{{websiteStayId}}/details/refresh?lang=en
+  body: json
+  auth: none
+}
+
+body:json {
+  {"optionId": "{{websiteOtherId}}"}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("what OpenStreetMap knows of the place of that option", function () {
+    expect(res.getBody().openingHours).to.equal("Apr-Oct: Mo-Su 08:00-22:00");
+  });
+}

@@ -1,0 +1,25 @@
+meta {
+  name: The website of an unknown trip
+  type: http
+  seq: 32
+}
+
+put {
+  url: {{apiUrl}}/trips/999999999/stays/{{websiteStayId}}/options/{{websiteFirstId}}/url
+  body: json
+  auth: none
+}
+
+body:json {
+  {"url": "https://example.com"}
+}
+
+assert {
+  res.status: eq 404
+}
+
+tests {
+  test("only the refusal", function () {
+    expect(res.getBody()).to.eql({ code: "not_found" });
+  });
+}

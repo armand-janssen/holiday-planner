@@ -15,9 +15,6 @@ export type PlaceColumns = OsmColumns & { name: string; lat: number; lon: number
 
 export const placeColumns = `name, lat, lon, address, maps_query, ${osmColumns}`;
 
-/** The stays, each with its chosen option (FR-09), which has its type and place: to select from. */
-export const chosenStays = "stays join stay_options on stay_options.id = stays.chosen_option_id";
-
 export const toPlace = (row: PlaceColumns): MappedPlace => ({
   name: row.name,
   lat: row.lat,

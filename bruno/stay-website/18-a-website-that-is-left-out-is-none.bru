@@ -1,0 +1,25 @@
+meta {
+  name: A website that is left out is none
+  type: http
+  seq: 18
+}
+
+put {
+  url: {{apiUrl}}/trips/{{websiteTripId}}/stays/{{websiteStayId}}/options/{{websiteOtherId}}/url
+  body: json
+  auth: none
+}
+
+body:json {
+  {}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("the option, with only its website changed", function () {
+    expect(res.getBody()).to.eql({ id: bru.getVar("websiteOtherId"), chosen: false, "type": "hotel", "place": {"name": "Hotel B", "lat": 52.5, "lon": 5.1, "osm": {"type": "N", "id": 1000000001}, "address": "Maasstraat 2", "mapsQuery": null}, "priceCents": 20000, "notes": "Sea side", "url": null, "availability": null});
+  });
+}

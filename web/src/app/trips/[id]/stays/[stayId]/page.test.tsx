@@ -70,9 +70,9 @@ test("the options are compared by the steps around the stay, which here are home
 test("the place card is about the chosen option, whichever that is", async () => {
   vi.mocked(requestUser).mockResolvedValue({ name: "An", isochroneMaxMinutes: {} } as never);
   const card = async () => propsOf(await StayPage({ params: Promise.resolve({ id: "7", stayId: "3" }) }), PlaceDetailsCard);
-  expect(await card()).toMatchObject({ of: { stays: "3", optionId: "13" }, place: { name: "Camping Zon" } });
-  api.facts = { id: "21" };
-  expect(await card()).toMatchObject({ of: { stays: "3", optionId: "21" } });
+  expect(await card()).toMatchObject({ of: { stays: "3", optionId: "13", url: null }, place: { name: "Camping Zon" } });
+  api.facts = { id: "21", url: "https://example.com" };
+  expect(await card()).toMatchObject({ of: { stays: "3", optionId: "21", url: "https://example.com" } });
 });
 
 /** The shared block an element is part of (layout.tsx). */

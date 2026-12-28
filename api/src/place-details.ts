@@ -1,7 +1,7 @@
 import { isWebUrl, LANGUAGES, MAX_URL_LENGTH, NO_DETAILS, type OsmRef, type PlaceDetails, type PlacePicture } from "@holiday-planner/shared";
 import type { Db } from "./auth.ts";
 import { fetchCommonsPicture, type commonsSettings } from "./commons.ts";
-import { chosenStays, osmColumns, toOsm, type OsmColumns } from "./osm-columns.ts";
+import { osmColumns, toOsm, type OsmColumns } from "./osm-columns.ts";
 import type { PictureStore, PictureType } from "./pictures.ts";
 
 // The place details gateway: every call to OpenStreetMap's Nominatim, to Wikidata and to
@@ -45,11 +45,18 @@ export type DetailsGateway = {
 };
 
 /**
- * The OpenStreetMap object of the place of a POI or of a stay's chosen option (`table` "pois" or
- * "stays") in a trip that `accessTrip` allowed: null when it has none, undefined when the trip has no such stay or POI.
+ * The OpenStreetMap object of the place of a POI or of a stay's option `optionId`, its chosen one when not given (`table`
+ * "pois" or "stays"), in a trip that `accessTrip` allowed: null when it has none, undefined when the trip has no such stay or POI, or the stay no such option.
  */
-export async function placeOsm(db: Db, table: "stays" | "pois", tripId: string, id: string): Promise<OsmRef | null | undefined> {
-  const found = await db.query<OsmColumns>(`select ${osmColumns} from ${table === "stays" ? chosenStays : table} where trip_id = $1 and ${table}.id = $2`, [tripId, id]);
+export async function placeOsm(db: Db, table: "stays" | "pois", tripId: string, id: string, optionId?: string): Promise<OsmRef | null | undefined> {
+  const found =
+    table === "pois"
+      ? await db.query<OsmColumns>(`select ${osmColumns} from pois where trip_id = $1 and id = $2`, [tripId, id])
+      : await db.query<OsmColumns>(
+          `select ${osmColumns} from stays join stay_options on stay_id = stays.id
+           where trip_id = $1 and stays.id = $2 and stay_options.id = coalesce($3, chosen_option_id)`,
+          [tripId, id, optionId ?? null],
+        );
   const row = found.rows.at(0);
   return row && toOsm(row);
 }

@@ -1,0 +1,25 @@
+meta {
+  name: A reader cannot save a website whatever is wrong with it
+  type: http
+  seq: 55
+}
+
+put {
+  url: {{apiUrl}}/trips/{{websiteTripId}}/stays/{{websiteStayId}}/options/{{websiteFirstId}}/url
+  body: json
+  auth: none
+}
+
+body:json {
+  {"url": "javascript:alert(1)"}
+}
+
+assert {
+  res.status: eq 403
+}
+
+tests {
+  test("only the refusal", function () {
+    expect(res.getBody()).to.eql({ code: "forbidden" });
+  });
+}

@@ -1,0 +1,25 @@
+meta {
+  name: The website of an option of another stay
+  type: http
+  seq: 35
+}
+
+put {
+  url: {{apiUrl}}/trips/{{websiteTripId}}/stays/{{websiteStayId}}/options/{{websiteSecondOptionId}}/url
+  body: json
+  auth: none
+}
+
+body:json {
+  {"url": "https://example.com"}
+}
+
+assert {
+  res.status: eq 404
+}
+
+tests {
+  test("only the refusal", function () {
+    expect(res.getBody()).to.eql({ code: "not_found" });
+  });
+}

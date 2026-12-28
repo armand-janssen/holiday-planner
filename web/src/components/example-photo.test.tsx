@@ -494,7 +494,7 @@ test("the photo of a stay is chosen and removed for the option its card was show
   refresh.mockClear();
   render(
     <Provider>
-      <PlaceDetailsCard tripId="7" of={{ stays: "3", optionId: "21" }} place={{ ...rijksmuseum, osm: null }} canEdit locale="en" examplePhoto={{ available: true, photo: anna }} messages={en} />
+      <PlaceDetailsCard tripId="7" of={{ stays: "3", optionId: "21", url: null }} place={{ ...rijksmuseum, osm: null }} canEdit locale="en" examplePhoto={{ available: true, photo: anna }} messages={en} />
     </Provider>,
   );
   // All options of the stay have this address: their photos are asked for apart.

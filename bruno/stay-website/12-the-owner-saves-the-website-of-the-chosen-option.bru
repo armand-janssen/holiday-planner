@@ -1,0 +1,25 @@
+meta {
+  name: The owner saves the website of the chosen option
+  type: http
+  seq: 12
+}
+
+put {
+  url: {{apiUrl}}/trips/{{websiteTripId}}/stays/{{websiteStayId}}/options/{{websiteFirstId}}/url
+  body: json
+  auth: none
+}
+
+body:json {
+  {"url": "https://example.com/new"}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("the option, with only its website changed", function () {
+    expect(res.getBody()).to.eql({ id: bru.getVar("websiteFirstId"), chosen: true, "type": "camping", "place": {"name": "Camping A", "lat": 52.4, "lon": 5.1, "osm": {"type": "N", "id": 1000000002}, "address": null, "mapsQuery": null}, "priceCents": 12345, "notes": "Pitch 12", "url": "https://example.com/new", "availability": "asked"});
+  });
+}

@@ -1,0 +1,21 @@
+meta {
+  name: A reader reads the details of an option
+  type: http
+  seq: 59
+}
+
+get {
+  url: {{apiUrl}}/trips/{{websiteTripId}}/stays/{{websiteStayId}}/details?lang=en&optionId={{websiteOtherId}}
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("what OpenStreetMap knows of the place of that option", function () {
+    expect(res.getBody().openingHours).to.equal("Apr-Oct: Mo-Su 08:00-22:00");
+  });
+}

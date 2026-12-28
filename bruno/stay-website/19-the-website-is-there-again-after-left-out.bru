@@ -1,0 +1,19 @@
+meta {
+  name: The website is there again after left out
+  type: http
+  seq: 19
+}
+
+put {
+  url: {{apiUrl}}/trips/{{websiteTripId}}/stays/{{websiteStayId}}/options/{{websiteOtherId}}/url
+  body: json
+  auth: none
+}
+
+body:json {
+  {"url": "https://example.com/b"}
+}
+
+assert {
+  res.status: eq 200
+}

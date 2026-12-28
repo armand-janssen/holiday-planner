@@ -1,0 +1,25 @@
+meta {
+  name: Someone outside the trip cannot save the website of an option
+  type: http
+  seq: 63
+}
+
+put {
+  url: {{apiUrl}}/trips/{{websiteTripId}}/stays/{{websiteStayId}}/options/{{websiteFirstId}}/url
+  body: json
+  auth: none
+}
+
+body:json {
+  {"url": "https://example.com/no"}
+}
+
+assert {
+  res.status: eq 404
+}
+
+tests {
+  test("only the refusal", function () {
+    expect(res.getBody()).to.eql({ code: "not_found" });
+  });
+}

@@ -1,0 +1,25 @@
+meta {
+  name: Nor can its details be refreshed
+  type: http
+  seq: 74
+}
+
+post {
+  url: {{apiUrl}}/trips/{{websiteTripId}}/stays/{{websiteStayId}}/details/refresh?lang=en
+  body: json
+  auth: none
+}
+
+body:json {
+  {"optionId": "{{websiteOtherId}}"}
+}
+
+assert {
+  res.status: eq 404
+}
+
+tests {
+  test("only the refusal", function () {
+    expect(res.getBody()).to.eql({ code: "not_found" });
+  });
+}

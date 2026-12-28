@@ -1,0 +1,25 @@
+meta {
+  name: A website that is with a control character
+  type: http
+  seq: 29
+}
+
+put {
+  url: {{apiUrl}}/trips/{{websiteTripId}}/stays/{{websiteStayId}}/options/{{websiteFirstId}}/url
+  body: json
+  auth: none
+}
+
+body:json {
+  {"url": "https://example.com/\u0007a"}
+}
+
+assert {
+  res.status: eq 400
+}
+
+tests {
+  test("only the refusal", function () {
+    expect(res.getBody()).to.eql({ code: "validation_failed", field: "url", reason: "invalid" });
+  });
+}

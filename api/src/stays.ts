@@ -149,6 +149,11 @@ async function readStay(transaction: Transaction, stayId: string): Promise<Stay>
   return toStay((await transaction.query<Row>(`select ${columns} from ${allOptions} where stays.id = $1 order by stay_options.id`, [stayId])).rows);
 }
 
+/** An option of a stay, by its id. */
+async function readOption(transaction: Transaction, optionId: string): Promise<StayOption> {
+  return toOption((await transaction.query<OptionRow>(`select ${optionColumns} from ${allOptions} where stay_options.id = $1`, [optionId])).rows[0]!);
+}
+
 /**
  * Adds a stay to a trip that `accessTrip` allowed, or with `stayId` changes that stay of the
  * trip; all but its dates goes to its option `optionId`, or to its chosen one. Answers the stay; the date
@@ -232,9 +237,19 @@ export function saveOption(db: Db, tripId: string, stayId: string, input: Option
       [...inputValues(input), stayId, ...(optionId === undefined ? [] : [optionId])],
     );
     const id = saved.rows.at(0)?.id;
-    if (!id) return "not_found";
-    const option = await transaction.query<OptionRow>(`select ${optionColumns} from ${allOptions} where stay_options.id = $1`, [id]);
-    return toOption(option.rows[0]!);
+    return id ? readOption(transaction, id) : "not_found";
+  });
+}
+
+/**
+ * Changes only the website of an option, chosen or not, of a stay of a trip that `accessTrip` allowed: what someone
+ * else changed in the meantime stays. Answers the option, or `not_found` when the trip has no such stay or the stay no such option.
+ */
+export function saveOptionUrl(db: Db, tripId: string, stayId: string, optionId: string, url: string | null): Promise<StayOption | "not_found"> {
+  return inTransaction(db, async (transaction) => {
+    if (!(await lockStay(transaction, tripId, stayId))) return "not_found";
+    const saved = await transaction.query("update stay_options set url = $3 where stay_id = $1 and id = $2", [stayId, optionId, url]);
+    return saved.rowCount === 1 ? readOption(transaction, optionId) : "not_found";
   });
 }
 
@@ -297,6 +312,16 @@ export async function stayRoute(
     if (!(await tripFor("edit"))) return;
     const stay = await chooseOption(db, tripId, choiceStayId, choiceId);
     return stay === "not_found" ? notFound : { status: 200, body: stay };
+  }
+  const [, urlStayId, urlOptionId] = new RegExp(`^/(${idRule})/options/(${idRule})/url$`).exec(path) ?? [];
+  if (urlStayId && urlOptionId && method === "PUT") {
+    if (!(await tripFor("edit"))) return;
+    const body = await readObject();
+    if (!body) return;
+    const website = urlInput(body);
+    if (website && typeof website === "object") return { status: 400, body: website };
+    const option = await saveOptionUrl(db, tripId, urlStayId, urlOptionId, website);
+    return option === "not_found" ? notFound : { status: 200, body: option };
   }
   // The options of a stay: they are read with the stays.
   const [, optionStayId, optionId] = new RegExp(`^/(${idRule})/options(?:/(${idRule}))?$`).exec(path) ?? [];

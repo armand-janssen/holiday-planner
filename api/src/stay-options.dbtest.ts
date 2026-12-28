@@ -363,6 +363,7 @@ test("the id of a stay is not taken for that of an option, nor the other way rou
     expect(await owner("PUT", address, maas), address).toEqual(notFound);
     expect(await owner("DELETE", address), address).toEqual(notFound);
     expect(await owner("POST", `${address}/choose`), address).toEqual(notFound);
+    expect(await owner("PUT", `${address}/url`, { url: "https://example.com" }), address).toEqual(notFound);
   }
   // Nor in a body: another stay's option, the stay's own number, one that is not there, and what is no id. Nothing is downloaded for them.
   for (const [of, optionId] of [[second.id, otherId], [stayId, second.options[0].id], ...["999", "0", "03", "", null, 1, [stayId], { id: stayId }].map((each) => [stayId, each])]) {
@@ -372,6 +373,7 @@ test("the id of a stay is not taken for that of an option, nor the other way rou
     for (const departureDate of ["2026-07-07", "2026-07-30"]) expect(await owner("PUT", address, { ...maas, arrivalDate: "2026-07-05", departureDate, optionId }), what).toEqual(notFound);
     expect(await owner("PUT", `${address}/example-photo`, { id: 7, optionId }), what).toEqual(notFound);
     expect(await owner("DELETE", `${address}/example-photo`, { optionId }), what).toEqual(notFound);
+    expect(await owner("POST", `${address}/details/refresh`, { optionId }), what).toEqual(notFound);
   }
   expect(downloaded).toEqual([]);
   for (const address of [`${path}/stays/${second.options[0].id}/options`, `${otherTrip}/stays/${stayId}/options`, "/trips/999/stays/1/options"]) {
@@ -427,6 +429,7 @@ test.each([
   ["PUT", "/:id"],
   ["DELETE", "/:id"],
   ["POST", "/:id/choose"],
+  ["PUT", "/:id/url"],
 ])("%s of an option%s waits for its stay that is being removed, and is then not found", async (method, option) => {
   const { owner, path, stay, stayId, otherId } = await stayWithTwoOptions();
   const address = `${stay}/options${option.replace(":id", otherId)}`;
@@ -449,9 +452,10 @@ test("options added, changed, chosen, given a photo and removed while the stay i
       owner("DELETE", `${stay}/options/${remove}`),
       owner("POST", `${stay}/options/${change}/choose`),
       owner("PUT", `${stay}/example-photo`, { id: 1, optionId: change }),
+      owner("PUT", `${stay}/options/${change}/url`, { url: "https://example.com" }),
       owner("DELETE", stay),
     ]);
-    answers.forEach(({ status }, index) => expect([[201, 200, 200, 204, 200, 200, 204][index], index === 6 ? 204 : 404]).toContain(status));
+    answers.forEach(({ status }, index) => expect([[201, 200, 200, 204, 200, 200, 200, 204][index], index === 7 ? 204 : 404]).toContain(status));
     expect(names((await owner("GET", `${path}/stays`)).body)).toEqual([["De Berk*", "Hotel Maas"]]);
   }
 }, 20_000);
@@ -611,4 +615,68 @@ test("a photo for an option that is removed while it downloads is not found, and
   expect(downloaded).toEqual([1]);
   expect(readdirSync(dir)).toEqual([]);
   expect((await db.query("select from example_photos")).rowCount).toBe(0);
+});
+
+test("the website of an option is saved on its own: what someone else changed about it, its stay and the choice in the meantime stays", async () => {
+  const { owner, path, stay, stayId, otherId, chosenId } = await stayWithPlannedPois();
+  await owner("PUT", stay, { ...berk, priceCents: 5000, notes: "Pitch 12", url: "https://example.com/old", availability: "asked" });
+  // Someone holds the trip and changes everything about the campsite, and the stay, and chooses the hotel, while the website is on its way.
+  const [saved] = await atTheSameMoment(
+    [
+      `with trip as materialized (select id from trips where id = $1 for update),
+         stay as (update stays set chosen_option_id = $3, departure_date = '2026-07-09' from trip where stays.id = $2)
+       update stay_options set type = 'bnb', name = 'De Eik', lat = 54, lon = 5, osm_type = null, osm_id = null, address = 'Eikstraat 2', maps_query = null,
+         price_cents = 7500, notes = 'Pitch 14', availability = 'booked' from trip where stay_options.id = $4`,
+      [path.split("/")[2], stayId, otherId, chosenId],
+    ],
+    () => [owner("PUT", `${stay}/options/${chosenId}/url`, { url: "https://example.com/new" })],
+  );
+  const eik = { type: "bnb", place: { name: "De Eik", lat: 54, lon: 5, osm: null, address: "Eikstraat 2", mapsQuery: null } };
+  const option = { id: chosenId, chosen: false, ...eik, priceCents: 7500, notes: "Pitch 14", url: "https://example.com/new", availability: "booked" };
+  expect(saved).toEqual({ status: 200, body: option });
+  const hotel = { id: otherId, chosen: true, ...maas, ...noFacts };
+  const stays = async () => (await owner("GET", `${path}/stays`)).body;
+  const expected = { id: stayId, ...maas, arrivalDate: "2026-07-05", departureDate: "2026-07-09", picture: null };
+  expect(await stays()).toEqual([{ ...expected, options: [option, hotel] }]);
+  // Nothing but a website is read from the body, and the chosen option's is saved the same way.
+  expect(await owner("PUT", `${stay}/options/${otherId}/url`, { url: "https://example.com/hotel", priceCents: 1, notes: "x", type: "bnb" })).toEqual({ status: 200, body: { ...hotel, url: "https://example.com/hotel" } });
+  // Null, empty and left out all mean none.
+  for (const body of [{ url: null }, { url: " " }, {}]) {
+    await owner("PUT", `${stay}/options/${chosenId}/url`, { url: "https://example.com/new" });
+    expect(await owner("PUT", `${stay}/options/${chosenId}/url`, body)).toEqual({ status: 200, body: { ...option, url: null } });
+  }
+  expect(await stays()).toEqual([{ ...expected, options: [{ ...option, url: null }, { ...hotel, url: "https://example.com/hotel" }] }]);
+});
+
+test("the website of an option that is being removed is not found, and that of the other stays", async () => {
+  const { owner, path, stay, otherId } = await stayWithTwoOptions();
+  const [saved] = await atTheSameMoment(
+    ["with trip as materialized (select id from trips where id = $1 for update) delete from stay_options using trip where stay_options.id = $2", [path.split("/")[2], otherId]],
+    () => [owner("PUT", `${stay}/options/${otherId}/url`, { url: "https://example.com" })],
+  );
+  expect(saved).toEqual(notFound);
+  expect((await owner("GET", `${path}/stays`)).body[0].options).toMatchObject([{ place: berk.place, url: null }]);
+});
+
+test("the details are read and refreshed for the option the card was shown for, also when another was chosen; without one, or without a body, for the chosen option", async () => {
+  const { owner, stay, otherId, chosenId } = await stayWithPlannedPois();
+  // Fetched just now: a refresh gives them as they are.
+  await db.query(`insert into place_details (osm_type, osm_id, descriptions, website, opening_hours, fetched_at)
+    values ('N', 42, '{}', 'https://berk.example', null, now()), ('N', 43, '{}', 'https://maas.example', null, now())`);
+  const website = async (method: string, address: string, body?: unknown) => (await owner(method, `${stay}/details${address}`, body)).body.website;
+  const berkId = chosenId;
+  await owner("POST", `${stay}/options/${otherId}/choose`);
+  expect(await website("POST", "/refresh", { optionId: berkId })).toBe("https://berk.example");
+  expect(await website("POST", "/refresh", { optionId: otherId })).toBe("https://maas.example");
+  expect(await website("POST", "/refresh", {})).toBe("https://maas.example");
+  expect(await website("POST", "/refresh")).toBe("https://maas.example");
+  expect(await website("GET", `?optionId=${berkId}`)).toBe("https://berk.example");
+  expect(await website("GET", "")).toBe("https://maas.example");
+  // What cannot be read may have named another option.
+  for (const body of ["text", 5, null, [], { optionId: berkId, more: "x".repeat(100_001) }]) {
+    expect(await owner("POST", `${stay}/details/refresh`, body), JSON.stringify(body).slice(0, 20)).toEqual({ status: 400, body: { code: "invalid_request" } });
+  }
+  await owner("DELETE", `${stay}/options/${berkId}`);
+  expect(await owner("POST", `${stay}/details/refresh`, { optionId: berkId })).toEqual(notFound);
+  for (const gone of [berkId, "", "0", "x"]) expect(await owner("GET", `${stay}/details?optionId=${gone}`), gone).toEqual(notFound);
 });
