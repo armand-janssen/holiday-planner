@@ -148,3 +148,24 @@ test("a theme photo that fails before the page is ready leaves no strip in the t
   await expect(main(page).getByRole("link", { name: "Texel" })).toBeVisible();
   await expect(main(page).getByRole("listitem").locator("img")).toHaveCount(0);
 });
+
+test("an editor reads that the file of the trip's own photo is missing, and can remove the photo", async ({ page, request }, testInfo) => {
+  const user = await createUser(request, testInfo, "missing");
+  await logIn(page, user.username, user.password);
+  await expect(page).toHaveURL("/");
+  const tripUrl = await createTrip(page, "Texel");
+  const { photos } = await (await page.request.post(`/api${tripUrl}/header-photo/search`, { data: {} })).json();
+  expect((await page.request.put(`/api${tripUrl}/header-photo`, { data: { id: photos[0].id } })).ok()).toBe(true);
+  // The API's answer when the file is not in the picture folder.
+  await page.route("**/header-photo/file*", (route) => route.fulfill({ status: 404, json: { code: "not_found" } }));
+  await page.goto(tripUrl);
+
+  const message = main(page).getByText(t.broken);
+  await expect(message).toBeVisible();
+  await expect(header(page)).toHaveCount(0);
+  await expectNoSidewaysScroll(page);
+  await openEditMode(page);
+  await main(page).getByRole("button", { name: t.remove }).click();
+  await expect(main(page).getByRole("button", { name: t.find })).toBeVisible();
+  await expect(message).toHaveCount(0);
+});

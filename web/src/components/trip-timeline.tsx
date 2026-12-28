@@ -175,7 +175,8 @@ export function TripTimeline({ trip, stays, crossings, pois, legs, error, readOn
                   <Chip>{formatDateRange(step.arrivalDate, step.departureDate, locale)}</Chip>
                   {!readOnly &&
                     ([["stays", t.addHere], ["crossings", t.addCrossingHere]] as const).map(([what, text]) => (
-                      <Button key={what} asChild variant="outline">
+                      // On a narrow phone the text is wider than the card: it wraps instead of making the page scroll sideways.
+                      <Button key={what} asChild variant="outline" h="auto" minH="9" maxW="full" py="1" whiteSpace="normal" textAlign="start">
                         <NextLink href={`/trips/${trip.id}/${what}/new?arrival=${step.arrivalDate}&departure=${step.departureDate}`}>
                           <actionIcons.add />
                           {text}
