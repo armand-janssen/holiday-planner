@@ -163,3 +163,79 @@ test("a reader sees a stay without dates on the map and its POIs, without a way 
   await expect(main(page).getByRole("link", { name: en.pois.add, exact: true })).toHaveCount(0);
   expect(asked).toEqual([]);
 });
+
+/** Opens the form of the stay on the page and makes or takes off its choice for no dates, by its label, as a finger does. */
+async function editDates(page: Page) {
+  await main(page).getByRole("button", { name: t.edit, exact: true }).click();
+  await main(page).getByText(t.noDatesYet, { exact: true }).click();
+}
+const save = (page: Page) => main(page).getByRole("button", { name: en.places.save, exact: true }).click();
+
+test("a stay without dates gets its dates and is the third stay of the journey, with its note, photo and POIs; the other one stays without", async ({ page, request }, testInfo) => {
+  const user = await createUser(request, testInfo, "loose-give");
+  const { trip, pages } = await tripWith(page, user, [
+    ["De Berk", { arrivalDate: "2026-07-04", departureDate: "2026-07-08" }],
+    ["De Maas", { arrivalDate: "2026-07-08", departureDate: "2026-07-12" }],
+    ["Camping A", { ...none, notes: "Ask for the lake side", priceCents: 40000 }],
+    ["Hotel B", none],
+  ]);
+  const own = pages[2]!;
+  await page.request.post(`/api${trip}/pois`, { data: { category: "museum", source: "coordinates", place: { name: "Museum", lat: 52.21, lon: 4.92 }, stayId: own.split("/").at(-1) } });
+  const { photos } = await (await page.request.post(`/api${own}/example-photo/search`, { data: {} })).json();
+  expect((await page.request.put(`/api${own}/example-photo`, { data: { id: photos[0].id } })).ok()).toBe(true);
+  const legs = async () => (await (await page.request.get(`/api${trip}/legs`)).json()).legs.map(({ to }: { to: { name: string } }) => to.name);
+  expect(await legs()).toEqual(["De Maas"]);
+
+  await page.goto(own);
+  await editDates(page);
+  // Where a new stay would start: when the last one departs.
+  await expect(field(page, t.arrivalDate)).toHaveValue("2026-07-12");
+  await field(page, t.departureDate).fill("2026-07-16");
+  await expectNoSidewaysScroll(page);
+  await save(page);
+
+  // The same page, now of an ordinary stay.
+  await expect(main(page).getByText("Jul 12, 2026 – Jul 16, 2026", { exact: true })).toBeVisible();
+  await expect(page).toHaveURL(own);
+  await expect(main(page).getByText("€400.00 (€100.00 per night)", { exact: true })).toBeVisible();
+  await expect(main(page).getByText("Ask for the lake side", { exact: true })).toBeVisible();
+  await expect(main(page).getByRole("heading", { name: en.days.title })).toBeVisible();
+  await expect(list(page, en.pois.title)).toContainText(/By car[\d.]+ km/);
+  await expect(main(page).getByRole("img", { name: en.examplePhoto.alt.replace("{name}", "Camping A") })).toBeVisible();
+
+  await page.goto(`${trip}?tab=stays`);
+  await expect(list(page, t.title).getByRole("listitem")).toHaveText([/^De Berk/, /^De Maas/, /^Camping A/]);
+  await expect(list(page, t.withoutDates).getByRole("listitem")).toHaveText([/^Hotel B/]);
+  await openTab(page, en.timeline.title);
+  await expect(list(page, en.timeline.label).getByRole("link", { name: "Camping A", exact: true })).toBeVisible();
+  expect(await legs()).toEqual(["De Maas", "Camping A"]);
+});
+
+test("the dates of a stay are taken away after a question about its planned POI: it is without dates, and its nights are a gap", async ({ page, request }, testInfo) => {
+  const user = await createUser(request, testInfo, "loose-take");
+  const { trip, pages } = await tripWith(page, user, [["Camping A", { arrivalDate: "2026-07-04", departureDate: "2026-07-18" }]]);
+  const own = pages[0]!;
+  const poi = await page.request.post(`/api${trip}/pois`, { data: { category: "museum", source: "coordinates", place: { name: "Museum", lat: 52.01, lon: 4.92 }, stayId: own.split("/").at(-1) } });
+  expect((await page.request.put(`/api${trip}/pois/${(await poi.json()).id}/day`, { data: { day: "2026-07-06" } })).ok()).toBe(true);
+
+  await page.goto(own);
+  await editDates(page);
+  await expect(field(page, t.arrivalDate)).toHaveCount(0);
+  await save(page);
+  await expect(main(page).getByText(t.noDatesConfirmPoi, { exact: true })).toBeVisible();
+  await expectNoSidewaysScroll(page);
+  await main(page).getByRole("button", { name: t.datesConfirmed, exact: true }).click();
+
+  await expect(main(page).getByText(t.withoutDates, { exact: true })).toBeVisible();
+  await expect(page).toHaveURL(own);
+  await expect(main(page).getByRole("heading", { name: en.days.title })).toHaveCount(0);
+  await expect(list(page, en.pois.title).getByRole("listitem")).toHaveCount(1);
+  const [kept] = await (await page.request.get(`/api${trip}/pois`)).json();
+  expect(kept).toMatchObject({ stayId: own.split("/").at(-1), day: null, dayOrder: null });
+
+  await page.goto(`${trip}?tab=stays`);
+  await expect(list(page, t.withoutDates).getByRole("listitem")).toHaveText([/^Camping A/]);
+  // A new stay can have the nights it had.
+  await main(page).getByRole("link", { name: t.add, exact: true }).click();
+  await expect(field(page, t.arrivalDate)).toHaveValue("2026-07-04");
+});

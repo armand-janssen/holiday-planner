@@ -79,19 +79,21 @@ points of interest (museum, other city, village, winery etc.), and by assigning 
   the timeline, the strips and their text, the route tool, the date rules of FR-07 and FR-08, the dates a new stay or crossing
   starts with, the comparison of drives, or the distances to POIs. The routing service is asked nothing for it, except
   for its reachability area (FR-26) when the user asks for that.
-  The form of a new stay has the choice "No dates yet", off at first, also when opened from a gap of the timeline
-  (FR-83). While it is on, the date fields are hidden and the stay is saved without dates; taken off, the dates that were in the
-  form come back. The form of an existing stay without dates has no date fields and keeps it without dates; only the API
-  gives a stay dates later, by the rules of FR-07 and FR-08, or takes them away. Then its POIs stay assigned and lose their day and order.
+  The form of a stay has the choice "No dates yet": off at first for a new stay, also when opened from a gap of the timeline
+  (FR-83), and for one with dates, on for one without. While it is on, the date fields are hidden and the stay is saved without
+  dates; taken off, the dates that were in the form come back, and a stay that had none starts with those of a new stay (FR-07).
+  So a stay gets its dates later, by the rules of FR-07 and FR-08, and is then an ordinary stay with the same page, options,
+  photo and POIs; when the dates are refused it stays without. Or its dates are taken away, and its nights are free again. Then
+  its POIs stay assigned and lose their day and order (FR-50). The form of an option on its own (FR-09) has neither dates nor the choice.
   It is on the trip's map with a marker of its own (FR-30), and POIs can be assigned to it (FR-12).
-- FR-05: The user can add, edit and remove stays, and the options of a stay (FR-09). The order follows the
+- FR-05: The user can add, edit and remove stays, give them dates later or take these away (FR-04), and the options of a stay (FR-09). The order follows the
   arrival dates, with the stays without dates (FR-04) last; there is no separate manual reorder. The confirmation for removing a stay says how many
   POIs lose their stay and how many other options go with it.
 - FR-07: Stays must fall within the trip's start and end date and may not overlap
   (a stay may start on the day the previous one ends). Gaps between stays are allowed.
   The arrival and departure fields only offer dates within the trip: a stay needs a night,
   so the arrival up to the day before the trip's end, and the departure only dates after
-  the arrival. A new stay starts with its arrival on the departure date of the trip's last
+  the arrival. A new stay, and one without dates that gets them (FR-04), starts with its arrival on the departure date of the trip's last
   stay, else on the trip's start date; when a crossing (FR-08) departs on that day, on the day it
   arrives, and so on along each crossing that departs on the day the one before arrives. It starts
   without an arrival when that leaves no night before the trip's end. Choosing an arrival sets an empty or earlier departure to
@@ -362,6 +364,8 @@ points of interest (museum, other city, village, winery etc.), and by assigning 
 ### 4.6 Day planning
 - FR-50: A POI assigned to a stay can be assigned to a specific day within that stay's
   arrival–departure range. Day planning has no clock times. A POI of a stay without dates (FR-04) cannot have a day.
+  When other dates of a stay, or taking them away, leave POIs without their day, a confirmation says first how many; they stay assigned.
+  The same dates given again do not bring their days back.
 - FR-51: POIs within a day have an order the user can change.
 - FR-52: A day overview lists the POIs of that day in order; POIs of the stay without a day
   are listed separately. A stay without dates (FR-04) has no day overview.
@@ -552,7 +556,7 @@ points of interest (museum, other city, village, winery etc.), and by assigning 
   users and categories) show one item per row with its main facts on one line where the width allows,
   wrapping at phone width without sideways scrolling; a POI's three travel times on a
   stay's page are one line on a wide screen. Forms place short fields next to each other on
-  a wide screen (dates, travel mode; type and dates of a stay, its price and availability; category and stay of a POI;
+  a wide screen (dates, travel mode; type and dates of a stay (under the choice "No dates yet", FR-04), its price and availability; category and stay of a POI;
   coordinates and name of a place; a date and its time of a crossing) and under each other on a phone; text fields keep 16 px
   text. The route tool is two lines where the width allows: from and to, then the mode, the
   button and the answer (the answer under the button where there is no room for it). On a wide
