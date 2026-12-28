@@ -262,7 +262,7 @@ jobs:
       contents: read
       packages: write
     steps:
-      # Pinned to a commit: these run with the token that may push and delete the images.
+      # These run with the token that may push and delete the images.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
