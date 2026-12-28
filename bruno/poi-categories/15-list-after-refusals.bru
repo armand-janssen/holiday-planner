@@ -1,0 +1,16 @@
+meta {
+  name: The POI kept its category
+  type: http
+  seq: 15
+}
+
+get {
+  url: {{apiUrl}}/trips/{{categoriesTripId}}/pois
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+  res.body[0].category: eq cafe
+}

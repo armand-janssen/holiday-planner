@@ -1,13 +1,13 @@
 "use client";
 
 import "leaflet/dist/leaflet.css";
-import { Text } from "@chakra-ui/react";
-import { fromLatLon, isWebUrl, toLatLon } from "@holiday-planner/shared";
+import { Box, Text } from "@chakra-ui/react";
+import { fromLatLon, isWebUrl, POI_ICONS, toLatLon, type PoiIcon } from "@holiday-planner/shared";
 import L from "leaflet";
 import NextLink from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { MapContainer, Marker, Pane, Polygon, Polyline, Popup, TileLayer, ZoomControl, useMapEvent } from "react-leaflet";
-import { actionIcons } from "../icons.ts";
+import { actionIcons, poiIcons } from "../icons.ts";
 import { ActionButton } from "./action-button.tsx";
 import { Button } from "./button.tsx";
 import { GoogleMapsLink } from "./google-maps-link.tsx";
@@ -23,6 +23,17 @@ const icon = (shape: string, color = "blue-600") =>
     popupAnchor: [0, -32],
     html: `<svg aria-hidden="true" viewBox="0 0 24 24" width="32" height="32" fill="var(--chakra-colors-${color})" fill-rule="evenodd" stroke="var(--chakra-colors-white)" stroke-width="1" stroke-linejoin="round">${shape}</svg>`,
   });
+const poiIconId = (code: string) => `poi-icon-${code}`;
+// The POI categories: a sign in a colour of its own with the category's icon of the lists on it, which the map draws once (`PoiIcons`).
+const poiMarkers = Object.fromEntries(
+  POI_ICONS.map((code) => [
+    `poi-${code}`,
+    icon(
+      `<path d="M5 1h14a4 4 0 0 1 4 4v11a4 4 0 0 1-4 4h-4l-3 3.5L9 20H5a4 4 0 0 1-4-4V5a4 4 0 0 1 4-4z"/><use href="#${poiIconId(code)}" x="4" y="2.5" width="16" height="16" color="var(--chakra-colors-white)"/>`,
+      "orange-700",
+    ),
+  ]),
+) as Record<`poi-${PoiIcon}`, L.DivIcon>;
 const ship = icon('<path d="M10.5 1.5h3V5H18v6.5l4 1.5-3 9H5l-3-9 4-1.5V5h4.5zM8.5 7.5v2.3l3.5-1.3 3.5 1.3V7.5z"/>', "cyan-800");
 const icons: Record<PlaceMapProps["markers"][number]["kind"], L.DivIcon> = {
   // A house.
@@ -40,22 +51,21 @@ const icons: Record<PlaceMapProps["markers"][number]["kind"], L.DivIcon> = {
   bnb: icon('<path d="M2 5v15h2.5v-3h15v3H22v-7a3 3 0 0 0-3-3h-8v4.5H4.5V5zm5.75 8a2.25 2.25 0 1 0 0-4.5 2.25 2.25 0 0 0 0 4.5z"/>'),
   // A star.
   other: icon('<path d="m12 2 2.9 6.6 7.1.7-5.4 4.8 1.6 7-6.2-3.7-6.2 3.7 1.6-7L2 9.3l7.1-.7z"/>'),
-  // The POI categories, in a colour of their own. A building with columns.
-  "poi-museum": icon('<path d="M12 2 2 8v2h20V8zM4 11v7h3v-7zm6.5 0v7h3v-7zm6.5 0v7h3v-7zM2 19v3h20v-3z"/>', "orange-700"),
-  // A sign with a P.
-  "poi-parking": icon(
-    '<path d="M5 2h14a3 3 0 0 1 3 3v14a3 3 0 0 1-3 3H5a3 3 0 0 1-3-3V5a3 3 0 0 1 3-3zm4 4v12h2.5v-4H13a4 4 0 0 0 0-8zm2.5 2.5H13a1.5 1.5 0 0 1 0 3h-1.5z"/>',
-    "orange-700",
-  ),
-  // A fork and a knife.
-  "poi-restaurant": icon('<path d="M5 2v7a3 3 0 0 0 2 2.8V22h2V11.8A3 3 0 0 0 11 9V2H9.5v6h-1V2h-1v6h-1V2zm11 0c-1.7 0-3 2.2-3 5v6h2v9h2V2z"/>', "orange-700"),
-  // Mountain tops.
-  "poi-viewpoint": icon('<path d="M1 20 8 6l4 7 3.5-4L23 20z"/>', "orange-700"),
-  // A shopping bag.
-  "poi-shop": icon('<path d="M5 8h14l1.5 14h-17zm3.5 0V6.5a3.5 3.5 0 0 1 7 0V8h-2V6.5a1.5 1.5 0 0 0-3 0V8z"/>', "orange-700"),
-  // A ring.
-  "poi-other": icon('<path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 6a4 4 0 1 1 0 8 4 4 0 0 1 0-8z"/>', "orange-700"),
+  ...poiMarkers,
 };
+
+/** The icons that the markers of POIs refer to: never shown here themselves. */
+function PoiIcons({ markers }: Pick<PlaceMapProps, "markers">) {
+  const kinds = new Set(markers.map(({ kind }) => kind));
+  return (
+    <Box display="none">
+      {POI_ICONS.filter((code) => kinds.has(`poi-${code}`)).map((code) => {
+        const Icon = poiIcons[code];
+        return <Icon key={code} id={poiIconId(code)} />;
+      })}
+    </Box>
+  );
+}
 
 // A line, and the selected one: heavier and opaque as well as another colour, so it stands out without
 // telling colours apart. Fixed colours of the theme, like the icons: the map is light in both modes.
@@ -223,6 +233,7 @@ export default function LeafletMap({ tileUrl, messages, markers, lines = [], rou
 
   return (
     <>
+      <PoiIcons markers={markers} />
       <MapContainer
         ref={setMap}
         // Leaflet's own zoom control has English titles; the one below has the UI's language.

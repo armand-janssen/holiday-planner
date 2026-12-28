@@ -1,0 +1,23 @@
+meta {
+  name: The reader logs in
+  type: http
+  seq: 17
+}
+
+post {
+  url: {{apiUrl}}/auth/login
+  body: json
+  auth: none
+}
+
+headers {
+  X-Forwarded-For: 203.0.113.42
+}
+
+body:json {
+  {"username": "categories-reader-{{runId}}", "password": "reader-password-1"}
+}
+
+assert {
+  res.status: eq 200
+}

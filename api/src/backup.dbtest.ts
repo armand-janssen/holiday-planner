@@ -1,15 +1,17 @@
 import { execFileSync, spawn, spawnSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer, type Server } from "node:https";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { fileURLToPath } from "node:url";
-import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import { Pool } from "pg";
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { migrate } from "./migrate.ts";
 
-// The heartbeat of scripts/backup.sh for real (NFR-29): the script in the backup service's own
-// image, on the test stack's database, calls a local https listener. Never a real host.
+// scripts/backup.sh for real: the script in the backup service's own image, on the test stack's
+// database. Its heartbeat (NFR-29) calls a local https listener, never a real host.
 const script = fileURLToPath(new URL("../../scripts/backup.sh", import.meta.url));
 const compose = readFileSync(fileURLToPath(new URL("../../docker-compose.yml", import.meta.url)), "utf8");
 const image = (() => {
@@ -78,13 +80,12 @@ afterAll(() => {
 });
 
 /**
- * `backup.sh now` in a throw-away container on the test stack's network. Not as the backup service's
+ * `backup.sh now`, or another `command`, in a throw-away container on the test stack's network. Not as the backup service's
  * user (uid 1000) but as this machine's, which owns the temporary folders, so on a Linux host the
  * container may write them and the test may remove what it wrote. `trusted`: the listener's
  * certificate is the container's only trusted one; otherwise the image's own bundle is used.
  */
-function backupNow(env: Record<string, string>, trusted = true) {
-  const dir = mkdtempSync(join(temp, "backups-"));
+function backupNow(env: Record<string, string>, trusted = true, command = ["now"], dir = mkdtempSync(join(temp, "backups-"))) {
   const pictures = mkdtempSync(join(temp, "pictures-"));
   container = `${project}-backup-${randomBytes(4).toString("hex")}`;
   const args = [
@@ -93,7 +94,7 @@ function backupNow(env: Record<string, string>, trusted = true) {
     "-v", `${script}:/backup.sh:ro`, "-v", `${dir}:/backups`, "-v", `${pictures}:/pictures`,
     ...(trusted ? ["-v", `${join(certs, "cert.pem")}:/etc/ssl/certs/ca-certificates.crt:ro`] : []),
     ...Object.entries({ PGHOST: "db", PGUSER: "test", PGPASSWORD: "test", PGDATABASE: "test", ...env }).flatMap(([k, v]) => ["-e", `${k}=${v}`]),
-    image, "sh", "/backup.sh", "now",
+    image, "sh", "/backup.sh", ...command,
   ];
   // Asynchronous, so the listener in this process can answer.
   return new Promise<{ status: number | null; stderr: string; files: string[]; seconds: number }>((resolve, reject) => {
@@ -161,5 +162,56 @@ describe("backup heartbeat", () => {
     expect(result.files).toHaveLength(2);
     expect(calls).toEqual([]);
     expect(result.stderr).toContain("could not report the backup to BACKUP_HEARTBEAT_URL");
+  }, 60_000);
+});
+
+describe("restoring a backup from before the POI categories were in a table (#207)", () => {
+  const connection = { host: "127.0.0.1", port: Number(process.env.TEST_DB_PORT ?? 3723), user: "test", password: "test" };
+  const names = ["before", "after"].map((part) => `t_${randomBytes(8).toString("hex")}_${part}`) as [string, string];
+  const server = new Pool({ ...connection, database: "test" });
+
+  afterAll(async () => {
+    for (const name of names) await server.query(`drop database if exists ${name}`);
+    await server.end();
+  });
+
+  it("keeps every POI and its category once the API has started on it", async () => {
+    vi.spyOn(console, "log").mockImplementation(() => {});
+    const [before, after] = names;
+    for (const name of names) await server.query(`create database ${name}`);
+    // The database as the version before left it, with a POI of each category it had.
+    const migrations = new URL("../migrations/", import.meta.url);
+    const old = join(temp, "migrations");
+    mkdirSync(old);
+    for (const file of readdirSync(migrations)) if (file < "021") copyFileSync(new URL(file, migrations), join(old, file));
+    const saved = new Pool({ ...connection, database: before });
+    await migrate(saved, pathToFileURL(`${old}/`));
+    await saved.query("insert into users (username, name, password_hash) values ('early', 'Early', 'x')");
+    await saved.query("insert into trips (owner_id, name, start_date, end_date, travel_mode) select id, 'Zomer', '2026-07-04', '2026-07-18', 'car' from users");
+    await saved.query(
+      `insert into pois (trip_id, name, lat, lon, category, source)
+       select trips.id, 'POI ' || code, 52.36, 4.9, code, 'search' from trips, unnest(array['museum', 'parking', 'restaurant', 'viewpoint', 'shop', 'other']) as code`,
+    );
+    const pois = "select id::text, trip_id::text, name, category from pois order by id";
+    const expected = (await saved.query(pois)).rows;
+    expect(expected).toHaveLength(6);
+    await saved.end();
+
+    const dir = mkdtempSync(join(temp, "backups-"));
+    const written = await backupNow({ PGDATABASE: before }, true, ["now"], dir);
+    expect(written.status, written.stderr).toBe(0);
+    const restored = await backupNow({ PGDATABASE: after }, true, ["restore", written.files.find((file) => file.endsWith(".sql.gz"))!], dir);
+    expect(restored.status, restored.stderr).toBe(0);
+
+    // What the API does when it starts.
+    const db = new Pool({ ...connection, database: after });
+    try {
+      await migrate(db);
+      expect((await db.query(pois)).rows).toEqual(expected);
+      expect((await db.query("select count(*)::int as count from poi_categories")).rows).toEqual([{ count: 14 }]);
+      await expect(db.query("update pois set category = 'casino'")).rejects.toMatchObject({ constraint: "pois_category_fkey" });
+    } finally {
+      await db.end();
+    }
   }, 60_000);
 });

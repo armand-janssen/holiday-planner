@@ -1,0 +1,16 @@
+meta {
+  name: After logging out the categories are refused
+  type: http
+  seq: 23
+}
+
+get {
+  url: {{apiUrl}}/poi-categories
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 401
+  res.body.code: eq not_authenticated
+}

@@ -66,11 +66,12 @@ const dataUrl = `data:image/jpeg;base64,${jpeg.toString("base64")}`;
 test("the default words are the category or stay type in English and the town at the place, never anything of its name", () => {
   // The Rijksmuseum, a museum in Amsterdam.
   expect(defaultWords("museum", "Amsterdam")).toBe("museum Amsterdam");
-  expect(defaultWords("bnb", "Haarlem")).toBe("bed and breakfast Haarlem");
+  expect(defaultWords("bed and breakfast", "Haarlem")).toBe("bed and breakfast Haarlem");
   // No town known: the category alone.
-  expect(defaultWords("camping", null)).toBe("campsite");
-  expect(defaultWords("other", "Zaandam")).toBe("Zaandam");
-  expect(defaultWords("other", null)).toBe("travel");
+  expect(defaultWords("campsite", null)).toBe("campsite");
+  // A kind that says nothing ("other").
+  expect(defaultWords("", "Zaandam")).toBe("Zaandam");
+  expect(defaultWords("", null)).toBe("travel");
   expect(defaultWords("museum", "x".repeat(150))).toHaveLength(100);
 });
 

@@ -4,7 +4,7 @@ import { afterEach, expect, test, vi } from "vitest";
 import en from "../../../locales/en.json";
 import nl from "../../../locales/nl.json";
 import type { PlaceMap } from "./place-map.tsx";
-import { Provider } from "./provider.tsx";
+import { Provider } from "../test/poi-categories.tsx";
 import { TripEditing, useTripEditing } from "./trip-editing.tsx";
 import { TripHome } from "./trip-home.tsx";
 
@@ -57,7 +57,7 @@ function open(trip: Trip, answer: () => Promise<Response> = async () => Response
   const fetchMock = vi.fn<typeof fetch>(answer);
   vi.stubGlobal("fetch", fetchMock);
   render(
-    <Provider>
+    <Provider locale={messages === nl ? "nl" : "en"}>
       <TripEditing>
         <TripHome trip={trip} stays={stays} pois={pois} tileUrl="http://tiles.test/{z}/{x}/{y}.png" messages={messages} locale="en" />
         <EditMode />
@@ -262,10 +262,11 @@ const parking: Poi = { id: "10", place: { name: "P+R", lat: 52.3, lon: 4.9, osm:
 const berk: Stay = { id: "3", type: "camping", place: { name: "De Berk", lat: 52.4, lon: 4.9, osm: null, address: null, mapsQuery: null }, arrivalDate: "2026-07-08", departureDate: "2026-07-12" };
 
 test("the trip's POIs are on the map, assigned or not, each with the marker of its category, its page and its details with the category in the UI's language", () => {
-  open({ ...summer, home }, undefined, nl, [berk], [museum, parking]);
+  open({ ...summer, home }, undefined, nl, [berk], [museum, parking, { ...parking, id: "11", category: "sight" }]);
   expect(markers().slice(2)).toEqual([
     `poi-museum marker “${museum.place.name}” at 52.36, 4.8852 to /trips/7/pois/9 showing {"label":"Museum","notes":"Nachtwacht.","url":"https://www.rijksmuseum.nl/nl"}`,
     `poi-parking marker “P+R” at 52.3, 4.9 to /trips/7/pois/10 showing {"label":"Parkeerplaats","notes":null,"url":null}`,
+    `poi-castle marker “P+R” at 52.3, 4.9 to /trips/7/pois/11 showing {"label":"Bezienswaardigheid","notes":null,"url":null}`,
   ]);
 });
 

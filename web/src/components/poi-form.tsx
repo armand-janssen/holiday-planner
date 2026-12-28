@@ -4,7 +4,6 @@ import { Field, Input, Textarea } from "@chakra-ui/react";
 import {
   MAX_NOTES_LENGTH,
   MAX_URL_LENGTH,
-  POI_CATEGORIES,
   type ApiError,
   type MappedPlace,
   type Place,
@@ -16,6 +15,7 @@ import { useState } from "react";
 import { formatDate } from "../format.ts";
 import type { Locale, Messages } from "../messages.ts";
 import { loadPage } from "../navigate.ts";
+import { usePoiCategories } from "./poi-categories.tsx";
 import { NativeSelect } from "./native-select.tsx";
 import { PlacePicker } from "./place-picker.tsx";
 import { FormRow } from "./layout.tsx";
@@ -50,8 +50,9 @@ export function PoiForm({
   onCancel?: () => void;
 }) {
   const t = messages.pois;
+  const categories = usePoiCategories();
   const [values, setValues] = useState({
-    category: poi?.category ?? POI_CATEGORIES[0],
+    category: poi?.category ?? categories[0]?.code ?? "",
     // Empty: not assigned. A stay the trip does not have (an old address) is not offered either.
     stayId: stays.find((stay) => stay.id === (poi ? poi.stayId : stayId))?.id ?? "",
     url: poi?.url ?? "",
@@ -114,9 +115,9 @@ export function PoiForm({
           <Field.Label>{t.category}</Field.Label>
           <NativeSelect.Root>
             <NativeSelect.Field value={values.category} onChange={set("category")}>
-              {POI_CATEGORIES.map((code) => (
+              {categories.map(({ code, name }) => (
                 <option key={code} value={code}>
-                  {t.categories[code]}
+                  {name}
                 </option>
               ))}
             </NativeSelect.Field>

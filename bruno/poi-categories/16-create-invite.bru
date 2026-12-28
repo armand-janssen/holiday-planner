@@ -1,0 +1,23 @@
+meta {
+  name: The owner creates a reader link
+  type: http
+  seq: 16
+}
+
+post {
+  url: {{apiUrl}}/trips/{{categoriesTripId}}/invites
+  body: json
+  auth: none
+}
+
+body:json {
+  {"permission": "reader"}
+}
+
+assert {
+  res.status: eq 201
+}
+
+script:post-response {
+  bru.setVar("categoriesToken", res.getBody().token);
+}

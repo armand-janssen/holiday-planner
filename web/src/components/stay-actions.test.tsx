@@ -5,7 +5,7 @@ import en from "../../../locales/en.json";
 import nl from "../../../locales/nl.json";
 import { loadPage } from "../navigate.ts";
 import type { PlaceMap } from "./place-map.tsx";
-import { Provider } from "./provider.tsx";
+import { Provider } from "../test/poi-categories.tsx";
 import { StayActions } from "./stay-actions.tsx";
 
 // The browser's own navigation does not exist in the test environment.

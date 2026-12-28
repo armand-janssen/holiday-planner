@@ -6,7 +6,7 @@ import nl from "../../../locales/nl.json";
 import { loadPage } from "../navigate.ts";
 import type { PlaceMap } from "./place-map.tsx";
 import { PoiActions } from "./poi-actions.tsx";
-import { Provider } from "./provider.tsx";
+import { Provider } from "../test/poi-categories.tsx";
 
 // The browser's own navigation and the app's router do not exist in the test environment.
 vi.mock("../navigate.ts", () => ({ loadPage: vi.fn() }));

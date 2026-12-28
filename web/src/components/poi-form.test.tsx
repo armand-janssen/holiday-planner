@@ -6,7 +6,7 @@ import nl from "../../../locales/nl.json";
 import { loadPage } from "../navigate.ts";
 import type { PlaceMap } from "./place-map.tsx";
 import { PoiForm } from "./poi-form.tsx";
-import { Provider } from "./provider.tsx";
+import { Provider } from "../test/poi-categories.tsx";
 
 // The browser's own navigation does not exist in the test environment.
 vi.mock("../navigate.ts", () => ({ loadPage: vi.fn() }));
@@ -46,7 +46,7 @@ function open({ poi, stayId, answer = async () => Response.json(museum), message
   const fetchMock = vi.fn<typeof fetch>(async (url) => (String(url).startsWith("/api/geocode/") ? Response.json({ name: null }) : answer()));
   vi.stubGlobal("fetch", fetchMock);
   render(
-    <Provider>
+    <Provider locale={messages === nl ? "nl" : "en"}>
       <PoiForm tripId="7" stays={stays} poi={poi} stayId={stayId} tileUrl="http://tiles.test/{z}/{x}/{y}.png" messages={messages} locale="en" />
     </Provider>,
   );
@@ -70,7 +70,7 @@ function messageAt(label: string) {
 
 test("a new POI is sent with its place, category, url, notes, stay and how its location was chosen; unassigned, the trip opens", async () => {
   const fetchMock = open();
-  expect(options("Category")).toEqual(["Museum", "Parking", "Restaurant", "Viewpoint", "Shop", "Other"]);
+  expect(options("Category")).toEqual(["Museum", "Parking", "Restaurant", "Sight", "Viewpoint", "Shop", "Other"]);
   expect(options("Stay")).toEqual(["Not assigned to a stay", "De Berk (Jul 5, 2026 – Jul 8, 2026)", "Hotel Maas (Jul 10, 2026 – Jul 14, 2026)"]);
   expect(field("Stay").value).toBe("");
   fill("Coordinates", "52.3600, 4.8852");
@@ -170,7 +170,7 @@ test.each([
 
 test("categories and the choice for no stay are in the language of the UI", () => {
   open({ messages: nl });
-  expect(options("Categorie")).toEqual(["Museum", "Parkeerplaats", "Restaurant", "Uitzichtpunt", "Winkel", "Anders"]);
+  expect(options("Categorie")).toEqual(["Museum", "Parkeerplaats", "Restaurant", "Bezienswaardigheid", "Uitzichtpunt", "Winkel", "Anders"]);
   expect(options("Verblijf")[0]).toBe("Niet toegewezen aan een verblijf");
 });
 

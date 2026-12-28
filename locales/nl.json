@@ -279,14 +279,6 @@
     "add": "POI toevoegen",
     "newPoi": "Nieuwe POI",
     "category": "Categorie",
-    "categories": {
-      "museum": "Museum",
-      "parking": "Parkeerplaats",
-      "restaurant": "Restaurant",
-      "viewpoint": "Uitzichtpunt",
-      "shop": "Winkel",
-      "other": "Anders"
-    },
     "stay": "Verblijf",
     "url": "Website",
     "urlHint": "Optioneel. Een volledig adres dat begint met http:// of https://",

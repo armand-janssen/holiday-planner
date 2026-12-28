@@ -105,8 +105,12 @@ points of interest (museum, other city, village, winery etc.), and by assigning 
   - a) searching by name or address (autocomplete)
   - b) clicking a location on the map
   - c) pasting coordinates (e.g. "52.3600, 4.8852")
-- FR-11: A POI has a name, category (museum, parking, restaurant, viewpoint, shop, other),
-  coordinates, optional url and optional notes.
+- FR-11: A POI has a name, category, coordinates, optional url and optional notes. The categories are
+  in the database, the same for everyone and every trip. In their order: museum, sight, town or village,
+  nature, viewpoint, beach, activity, restaurant, café, winery, supermarket, shop, parking and, last,
+  other. Each has a name in Dutch and in English (NFR-11), an icon out of a fixed set in the app (it is
+  larger than what the categories use), and English words for the search of FR-19. The form offers them
+  in their order, and a new POI starts with the first.
 - FR-12: A POI belongs to a trip and can be assigned to a stay. Several can be assigned to one stay,
   or to none, at once: on the POIs tab (FR-42) someone who may edit the trip chooses "Select", when it
   has POIs and a stay. Each POI then has a checkbox, which a tap on its row also changes, and each group
@@ -148,9 +152,9 @@ points of interest (museum, other city, village, winery etc.), and by assigning 
   viewing or saving a place.
 - FR-19: A stay or POI without a picture of its own (FR-18) can get an example photo from Pixabay,
   on request only: someone who may edit the trip presses "find an example photo", which opens a
-  chooser with up to 9 photos for the category or stay type in English plus the town at the place
+  chooser with up to 9 photos for the category's search words (FR-11) or the stay type in English plus the town at the place
   (asked of the geocoder at its coordinates, in English, at most 2 seconds; never taken from the
-  place's name; without a town the category alone, and "travel" for "other" without a town), a
+  place's name; without a town those words alone, and "travel" for "other" without a town), a
   field for other words (searched in the UI language) and a
   search button, and the line that the photos are from Pixabay. Choosing one stores it; the place
   then shows it labelled "Example photo: {photographer} / Pixabay", with a link to its page on
@@ -196,7 +200,8 @@ points of interest (museum, other city, village, winery etc.), and by assigning 
 
 ### 4.4 Map
 - FR-30: Show home, stays and POIs as markers with distinct icons per type/category, and both harbours
-  of a crossing (FR-08) as markers with a ship, also on the crossing's own page.
+  of a crossing (FR-08) as markers with a ship, also on the crossing's own page. A POI's marker is a sign with
+  the icon its category has in the lists (FR-11) on it, so categories are told apart by shape, not by colour.
 - FR-31: Show routes as lines on the map; the selected route is highlighted. A crossing is a straight dashed
   line between its harbours, told from a route by more than its colour; it cannot be selected.
 - FR-32: Clicking a marker shows details (name, category, notes, travel times); of a harbour its name as the link to the
@@ -305,8 +310,8 @@ points of interest (museum, other city, village, winery etc.), and by assigning 
   their text, and every action without an icon its text in every theme. The icons are Lucide's,
   bundled with the app: for edit, delete, remove, add, refresh, close, search, open in Google Maps,
   whole trip, back and the four tabs of the trip page (next to their text), and in lists for each kind of
-  place (home, each stay type and POI category: the icon closest to its marker's shape) and each
-  travel mode; each is chosen once, in one module.
+  place (home and each stay type: the icon closest to its marker's shape; a POI: its category's
+  icon, which its marker shows too) and each travel mode; each is chosen once, in one module.
   The look reaches every screen through the shared components and Chakra UI's tokens and recipes,
   never set per screen; the surface style and the action label style through the theme the page's
   layout gives the provider, so the server's first HTML already has them. Spacing and page structure are the same in every theme,
@@ -525,7 +530,7 @@ points of interest (museum, other city, village, winery etc.), and by assigning 
 - NFR-10: The UI is built from reusable components based on Chakra UI; a theme's look (FR-74)
   comes in through them and Chakra UI's recipes, not through a screen's own corners or shadows.
 - NFR-11: All UI texts come from translation files (NL and EN); no hard-coded UI strings
-  in components.
+  in components. The names of the POI categories are data: the database has them in both languages (FR-11).
 - NFR-12: Light and dark mode use Chakra UI's color mode; components use theme tokens,
   no hard-coded colors, also for a theme's page background. The map keeps the standard light tiles in both modes; only the
   UI around and on top of the map (popups, controls) follows the mode.
@@ -714,9 +719,11 @@ Fallback (future): self-host OpenRouteService or Valhalla in Docker for unlimite
   as a stay's, departureDate, arrivalDate, departureTime (optional), arrivalTime (optional); removed
   with its trip
 - Poi: id, tripId, stayId (optional), day (date, optional), dayOrder, name, lat, lon,
-  category, url, notes, source (search | map-click | coordinates),
+  category (the code of a PoiCategory), url, notes, source (search | map-click | coordinates),
   osmType (N | W | R, optional), osmId (optional; both or neither), address (optional),
   mapsQuery (optional; only with osmType and osmId)
+- PoiCategory: code (fixed), nameNl, nameEn, icon (a code of the app's icon set), photoWords (English;
+  empty for "other"), position (its place in the order). One that a POI has cannot be removed
 - PlaceDetails (cache): osmType, osmId, descriptions (per UI language), website, openingHours,
   picture (optional: file, type, author, licence, licenceUrl, page), fetchedAt
 - ExamplePhoto: stayId, poiId or tripId (one place, or a trip for its header photo of FR-82; all
@@ -753,7 +760,9 @@ Fallback (future): self-host OpenRouteService or Valhalla in Docker for unlimite
   (a stay's and a POI's `place` has `osm`: `{ type, id }` or null, `address` and `mapsQuery` (the
   text of FR-35): text or null; search results have them too. Both texts are at most 200
   characters without control characters, and a `mapsQuery` without an `osm` is refused; left out,
-  null and empty all mean none)
+  null and empty all mean none; a POI's `category` is the code of one, and one that does not exist is
+  refused with 400 `validation_failed`)
+- GET /poi-categories           (`[{ code, names: { nl, en }, icon }]` in their order; whoever is logged in)
 - PUT /trips/:id/pois/stay       { poiIds, stayId }   (assigns 1 to 1,000 different POIs of the trip to
   one of its stays, or with `stayId` null to none, all or nothing; 204; whoever may edit)
   - Refusals: 400 `validation_failed` for `poiIds` (`required` when left out or empty, `too_many`,

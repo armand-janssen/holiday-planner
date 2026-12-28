@@ -1,0 +1,20 @@
+meta {
+  name: The POI gets another of the new categories
+  type: http
+  seq: 12
+}
+
+put {
+  url: {{apiUrl}}/trips/{{categoriesTripId}}/pois/{{categoriesPoiId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {"place": {"name": "Druivenhof", "lat": 52.36, "lon": 4.8852}, "category": "cafe", "source": "map-click"}
+}
+
+assert {
+  res.status: eq 200
+  res.body.category: eq cafe
+}

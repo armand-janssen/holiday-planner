@@ -1,0 +1,22 @@
+meta {
+  name: A reader gets the categories
+  type: http
+  seq: 19
+}
+
+get {
+  url: {{apiUrl}}/poi-categories
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("the fourteen categories, 'other' last", function () {
+    expect(res.getBody()).to.have.length(14);
+    expect(res.getBody()[13].code).to.eql("other");
+  });
+}

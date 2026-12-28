@@ -279,14 +279,6 @@
     "add": "Add POI",
     "newPoi": "New POI",
     "category": "Category",
-    "categories": {
-      "museum": "Museum",
-      "parking": "Parking",
-      "restaurant": "Restaurant",
-      "viewpoint": "Viewpoint",
-      "shop": "Shop",
-      "other": "Other"
-    },
     "stay": "Stay",
     "url": "Website",
     "urlHint": "Optional. A full address that starts with http:// or https://",

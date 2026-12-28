@@ -2,6 +2,7 @@ import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 import en from "../../../../../../../locales/en.json";
 import { Provider } from "../../../../../components/provider.tsx";
+import { apiCategories } from "../../../../../test/poi-categories.tsx";
 import PoiPage from "./page.tsx";
 
 vi.mock("../../../../../request-locale.ts", () => ({ requestLocale: async () => "en" }));
@@ -15,7 +16,9 @@ vi.mock("../../../../../request-api.ts", () => ({
             { id: "5", place: { name: "Rijksmuseum", lat: 1, lon: 2, osm: null, address: "Museumstraat 1, Amsterdam", mapsQuery: null }, category: "museum", url: "https://example.org", notes: "Vroeg gaan", source: "search", stayId: "3", day: null, dayOrder: null },
             { id: "6", place: { name: "Strand", lat: 1, lon: 2, osm: null, address: null, mapsQuery: null }, category: "viewpoint", url: null, notes: null, source: "search", stayId: null, day: null, dayOrder: null },
           ]
-        : path.endsWith("/example-photo")
+        : path === "/poi-categories"
+          ? apiCategories
+          : path.endsWith("/example-photo")
           ? { photo: null, available: false }
           : { id: "7", name: "Zomer", role: "reader", startDate: "2026-07-04", endDate: "2026-07-18" },
   }),
@@ -44,7 +47,7 @@ test("the POI's facts are a section card without rows, under the way back to the
   expect(back.getAttribute("href")).toBe("/trips/7?tab=pois");
   expect(screen.getAllByRole("link")[0]).toBe(back);
   expect(card.contains(back)).toBe(false);
-  expect(block(within(card).getByText(en.pois.categories.museum))).toBe("chip");
+  expect(block(within(card).getByText("Museum"))).toBe("chip");
   expect(within(card).getByRole("link", { name: "Camping Zon" }).getAttribute("href")).toBe("/trips/7/stays/3");
   expect(within(card).getByText("Vroeg gaan")).toBeTruthy();
   expect(within(card).getByRole("link", { name: "https://example.org" })).toBeTruthy();

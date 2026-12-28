@@ -4,7 +4,7 @@ import { afterEach, expect, test } from "vitest";
 import en from "../../../locales/en.json";
 import nl from "../../../locales/nl.json";
 import { PoiList } from "./poi-list.tsx";
-import { Provider } from "./provider.tsx";
+import { Provider } from "../test/poi-categories.tsx";
 
 afterEach(cleanup);
 
@@ -30,7 +30,7 @@ const items = () => screen.getAllByRole("listitem").filter((item) => item.parent
 
 test("in the default theme each POI's link to Google Maps is its icon alone, still found by its role and name (FR-74)", () => {
   render(
-    <Provider>
+    <Provider locale="nl">
       <PoiList tripId="7" pois={[poi("3", "Rijks", 52.36, 4.8852)]} label="POIs" mapMessages={nl.map} messages={nl.pois} locale="nl" />
     </Provider>,
   );
@@ -43,7 +43,7 @@ test("each POI is listed with its name as a link to its page and its category in
   const name = `<b>Rijks & "zo"</b>`;
   // Also in a theme whose row actions show their text (FR-74) the link to Google Maps is its icon alone in a list (#211).
   render(
-    <Provider theme="beach">
+    <Provider theme="beach" locale="nl">
       <PoiList tripId="7" pois={[poi("3", name, 52.36, 4.8852), poi("4", "P+R", 52.3, 4.9, "parking")]} label="POIs" mapMessages={nl.map} messages={nl.pois} locale="nl" />
     </Provider>,
   );
@@ -73,7 +73,7 @@ test("with stays, each POI shows its straight-line distance to every stay, in km
   unmount();
 
   render(
-    <Provider>
+    <Provider locale="nl">
       <PoiList tripId="7" pois={pois} stays={stays} label="POIs" mapMessages={nl.map} messages={nl.pois} locale="nl" />
     </Provider>,
   );

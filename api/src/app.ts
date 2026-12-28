@@ -53,6 +53,7 @@ import { tripLegs } from "./legs.ts";
 import { PasswordChecksBusy } from "./password.ts";
 import { placeOsm, type DetailsGateway } from "./place-details.ts";
 import type { PictureStore } from "./pictures.ts";
+import { listPoiCategories } from "./poi-categories.ts";
 import { listPois, poiRoute } from "./pois.ts";
 import { isochroneMaxMinutes, type Router } from "./routing.ts";
 import { acceptInvite, changeMember, createInvite, inviteInfo, listInvites, listMembers, removeMember, revokeInvite, signUp } from "./sharing.ts";
@@ -406,6 +407,14 @@ export function createApp(
       if (!user) return sendError(response, 404, { code: "not_found" });
       return sendJson(response, 200, user);
     }
+    // The POI categories, for every logged-in user.
+    if (path === "/poi-categories" && request.method === "GET") {
+      const token = sessionToken(request);
+      if (!token || !(await currentUser(db, token, clock.now(), settings.sessionMs))) {
+        return sendError(response, 401, { code: "not_authenticated" });
+      }
+      return sendJson(response, 200, await listPoiCategories(db));
+    }
     // Geocoding, for every logged-in user: search by name or address, and the address at a spot.
     if (path.startsWith("/geocode/")) {
       const token = sessionToken(request);
@@ -667,7 +676,7 @@ export function createApp(
           // Off: nothing is asked of anyone, the geocoder neither.
           if (!photoSearch.available) return refuse("off");
           // A trip's header photo: the trip's name, which its editor sees and can change in the chooser.
-          words ||= place ? defaultWords(place.kind, await townAt(place)) : trip.name;
+          words ||= place ? defaultWords(place.words, await townAt(place)) : trip.name;
           const photos = await photoSearch.search(tripId, words, language, session.id);
           return typeof photos === "string" ? refuse(photos) : sendJson(response, 200, { words, photos });
         }

@@ -1,6 +1,7 @@
-import { expect, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 import en from "../../locales/en.json" with { type: "json" };
-import { createTrip, createUser, expectFormRow, expectNoSidewaysScroll, logIn as logInAs, openTab, test, expectGoogleMapsLinkInEachRow } from "../helpers.ts";
+import nl from "../../locales/nl.json" with { type: "json" };
+import { createTrip, createUser, expectFormRow, expectNoSidewaysScroll, logIn as logInAs, openTab, poiCategories, test, expectGoogleMapsLinkInEachRow } from "../helpers.ts";
 
 test.use({ locale: "en-GB" });
 
@@ -83,7 +84,7 @@ test("a trip starts without POIs; POIs are added by searching, by a click on the
   await expect(page).toHaveURL(`${tripUrl}/pois/new`);
   await expect(heading(page)).toHaveText(t.newPoi);
   await expectMapReady(page);
-  await expect(field(page, t.category).locator("option")).toHaveText(Object.values(t.categories));
+  await expect(field(page, t.category).locator("option")).toHaveText(Object.values(poiCategories).map(({ en }) => en));
   await expectFormRow(page, [field(page, t.category), field(page, t.stay)]);
   await expectNoSidewaysScroll(page);
 
@@ -91,12 +92,12 @@ test("a trip starts without POIs; POIs are added by searching, by a click on the
   await field(page, en.places.search).fill("museum");
   await main(page).getByRole("list", { name: en.places.results }).getByRole("button").first().click();
   await expect(field(page, en.places.name)).toHaveValue("Museumstraat");
-  await field(page, t.category).selectOption({ label: t.categories.restaurant });
+  await field(page, t.category).selectOption({ label: poiCategories.restaurant.en });
   await field(page, t.url).fill("https://example.com/eten");
   await field(page, t.notes).fill("Reserveren.\nDinsdag dicht.");
   await save(page);
   await expect(page).toHaveURL(`${tripUrl}?tab=pois`);
-  await expect(unassigned(page)).toHaveText([`Museumstraat${t.categories.restaurant}`]);
+  await expect(unassigned(page)).toHaveText([`Museumstraat${poiCategories.restaurant.en}`]);
   await expectGoogleMapsLinkInEachRow(unassigned(page));
   await expect(main(page).getByText(t.empty)).toHaveCount(0);
 
@@ -109,7 +110,7 @@ test("a trip starts without POIs; POIs are added by searching, by a click on the
   await expect(field(page, en.places.coordinates)).toHaveValue(/^-?\d+\.\d{5}, -?\d+\.\d{5}$/);
   const clicked = await field(page, en.places.coordinates).inputValue();
   await field(page, en.places.name).fill(`<b>Uitzicht & "zo"</b> 🏔`);
-  await field(page, t.category).selectOption({ label: t.categories.viewpoint });
+  await field(page, t.category).selectOption({ label: poiCategories.viewpoint.en });
   await save(page);
   await expect(page).toHaveURL(`${tripUrl}?tab=pois`);
 
@@ -126,9 +127,9 @@ test("a trip starts without POIs; POIs are added by searching, by a click on the
 
   // In the order they were added, each with its name exactly as entered and its translated category.
   await expect(unassigned(page)).toHaveText([
-    `Museumstraat${t.categories.restaurant}`,
-    `<b>Uitzicht & "zo"</b> 🏔${t.categories.viewpoint}`,
-    `51.92250, 4.47917${t.categories.museum}`,
+    `Museumstraat${poiCategories.restaurant.en}`,
+    `<b>Uitzicht & "zo"</b> 🏔${poiCategories.viewpoint.en}`,
+    `51.92250, 4.47917${poiCategories.museum.en}`,
   ]);
   await expectGoogleMapsLinkInEachRow(unassigned(page));
   await expectMapReady(page);
@@ -161,7 +162,7 @@ test("unassigned POIs show their straight-line distance to every stay; a POI is 
   await expect(page).toHaveURL(new RegExp(`${tripUrl}/pois/\\d+$`));
   const poiUrl = page.url();
   await expect(heading(page)).toHaveText(museum.place.name);
-  await expect(main(page).getByText(t.categories.museum, { exact: true })).toBeVisible();
+  await expect(main(page).getByText(poiCategories.museum.en, { exact: true })).toBeVisible();
   await expect(main(page).getByText(t.unassigned, { exact: true })).toBeVisible();
   await expect(main(page).getByText("Eerste regel.")).toContainText("Tweede regel.");
   const link = main(page).getByRole("link", { name: museum.url });
@@ -194,12 +195,12 @@ test("unassigned POIs show their straight-line distance to every stay; a POI is 
 
   // Assigned to a stay, with another category and url.
   await field(page, t.url).fill("https://example.com/nieuw");
-  await field(page, t.category).selectOption({ label: t.categories.shop });
+  await field(page, t.category).selectOption({ label: poiCategories.shop.en });
   await field(page, t.stay).selectOption({ label: `${berk.place.name} (Jul 5, 2026 – Jul 8, 2026)` });
   await save(page);
   await expect(heading(page)).toHaveText("Museum Nieuw");
   await expect(page).toHaveURL(poiUrl);
-  await expect(main(page).getByText(t.categories.shop, { exact: true })).toBeVisible();
+  await expect(main(page).getByText(poiCategories.shop.en, { exact: true })).toBeVisible();
   await expect(main(page).getByRole("link", { name: "https://example.com/nieuw" })).toBeVisible();
   // The location was left alone, so how it was chosen is still the same.
   expect((await pois(page, tripUrl))[0]).toMatchObject({ place: { name: "Museum Nieuw", lat: 51.36, lon: 4.8852 }, category: "shop", stayId: berkId, source: "search" });
@@ -207,7 +208,7 @@ test("unassigned POIs show their straight-line distance to every stay; a POI is 
   // The stay's page lists it; on the trip's page it is in the stay's group, no longer in the last one.
   await main(page).getByRole("link", { name: berk.place.name, exact: true }).click();
   await expect(page).toHaveURL(`${tripUrl}/stays/${berkId}`);
-  await expect(listed(page, t.title)).toHaveText([`Museum Nieuw${t.categories.shop}${toMuseum}`]);
+  await expect(listed(page, t.title)).toHaveText([`Museum Nieuw${poiCategories.shop.en}${toMuseum}`]);
   await expectGoogleMapsLinkInEachRow(listed(page, t.title));
   await expectMapReady(page);
   await expectMarker(page, "Museum Nieuw");
@@ -215,7 +216,7 @@ test("unassigned POIs show their straight-line distance to every stay; a POI is 
   await expectNoSidewaysScroll(page);
   await page.goto(tripUrl);
   await openTab(page, t.title);
-  await expect(atBerk(page)).toHaveText([`Museum Nieuw${t.categories.shop}`]);
+  await expect(atBerk(page)).toHaveText([`Museum Nieuw${poiCategories.shop.en}`]);
   await expect(unassigned(page)).toHaveCount(0);
   // Still on the trip's map.
   await expectMapReady(page);
@@ -260,14 +261,67 @@ test("a stay without POIs says so and offers to add the first; a POI added from 
   await expect(field(page, t.stay)).toHaveValue(berkId);
   await field(page, en.places.coordinates).fill("52.37, 4.89");
   await field(page, en.places.name).fill("Bakker");
-  await field(page, t.category).selectOption({ label: t.categories.shop });
+  await field(page, t.category).selectOption({ label: poiCategories.shop.en });
   await save(page);
   await expect(page).toHaveURL(`${tripUrl}/stays/${berkId}`);
-  await expect(listed(page, t.title)).toHaveText([`Bakker${t.categories.shop}${times("1.1", "1 min", "4 min", "15 min")}`]);
+  await expect(listed(page, t.title)).toHaveText([`Bakker${poiCategories.shop.en}${times("1.1", "1 min", "4 min", "15 min")}`]);
   await expectGoogleMapsLinkInEachRow(listed(page, t.title));
   await expect(main(page).getByText(t.emptyAtStay)).toHaveCount(0);
   await expect(main(page).getByRole("link", { name: t.add, exact: true })).toBeVisible();
   await expectNoSidewaysScroll(page);
+});
+
+test.describe("in Dutch", () => {
+  test.use({ locale: "nl-NL" });
+
+  test("a POI gets one of the new categories and then another; its name and icon are everywhere the category shows", async ({ page }) => {
+    await logInAs(page, user.username, user.password, nl);
+    await expect(page).toHaveURL("/");
+    const tripUrl = await createTrip(page, "Zomer");
+    const { id: berkId } = await add(page, tripUrl, "stays", berk);
+    const category = () => field(page, nl.pois.category);
+    // The list's icons are Lucide's: each says in its class which one it is.
+    const icon = (row: Locator, name: string) => row.locator(`svg.lucide-${name}`);
+
+    await page.goto(`${tripUrl}/pois/new?stay=${berkId}`);
+    await expect(category().locator("option")).toHaveText(Object.values(poiCategories).map(({ nl }) => nl));
+    await expect(category()).toHaveValue("museum");
+    await field(page, nl.places.coordinates).fill("52.35, 4.9");
+    await field(page, nl.places.name).fill("Druivenhof");
+    await category().selectOption({ label: "Wijnhuis" });
+    await expectNoSidewaysScroll(page);
+    await button(page, nl.places.save).click();
+
+    // The stay's page: the list with the travel times, the day planning and the marker.
+    await expect(page).toHaveURL(`${tripUrl}/stays/${berkId}`);
+    const row = listed(page, nl.pois.title);
+    await expect(row).toContainText("Wijnhuis");
+    await expect(icon(row, "wine")).toBeVisible();
+    await expect(icon(listed(page, nl.days.withoutDay), "wine")).toBeVisible();
+
+    // The POI's own page, where it gets another one.
+    await row.getByRole("link", { name: "Druivenhof", exact: true }).click();
+    await expect(heading(page)).toHaveText("Druivenhof");
+    await expect(main(page).getByText("Wijnhuis", { exact: true })).toBeVisible();
+    await button(page, nl.pois.edit).click();
+    await expect(category()).toHaveValue("winery");
+    await category().selectOption({ label: "Activiteit" });
+    await button(page, nl.places.save).click();
+    await expect(main(page).getByText("Activiteit", { exact: true })).toBeVisible();
+
+    // The trip's page: the timeline, the POIs tab and the popup on the map.
+    await page.goto(tripUrl);
+    await expect(icon(main(page).getByRole("listitem").filter({ has: page.getByRole("link", { name: "Druivenhof", exact: true }) }).last(), "ferris-wheel")).toBeVisible();
+    await openTab(page, nl.pois.title);
+    const inTab = main(page).getByRole("tabpanel").getByRole("list").first().locator("> li");
+    await expect(inTab).toContainText("Activiteit");
+    await expect(icon(inTab, "ferris-wheel")).toBeVisible();
+    const onMap = main(page).getByRole("region", { name: nl.map.label });
+    await onMap.scrollIntoViewIfNeeded();
+    await onMap.getByRole("button", { name: "Druivenhof", exact: true }).click();
+    await expect(onMap.locator(".leaflet-popup")).toContainText("Activiteit");
+    await expectNoSidewaysScroll(page);
+  });
 });
 
 test("every POI category has its own marker; clicking a marker shows name, category, notes and url, all as text", async ({ page }) => {
@@ -275,23 +329,30 @@ test("every POI category has its own marker; clicking a marker shows name, categ
   await add(page, tripUrl, "stays", { ...berk, type: "other" });
   const name = `<img src=x onerror="document.title='hacked'"> & Museum`;
   const notes = `<script>document.title='hacked'</script>\nTweede regel.`;
-  const categories = Object.keys(t.categories) as (keyof typeof t.categories)[];
+  const categories = Object.keys(poiCategories);
   for (const [index, category] of categories.entries()) {
-    await add(page, tripUrl, "pois", { ...museum, place: { name: category === "museum" ? name : `POI ${category}`, lat: 52.3 + index * 0.02, lon: 4.8 + index * 0.03 }, category, notes: category === "museum" ? notes : null });
+    await add(page, tripUrl, "pois", { ...museum, place: { name: category === "museum" ? name : `POI ${category}`, lat: 52.3 + index * 0.05, lon: 4.8 + (index % 4) * 0.1 }, category, notes: category === "museum" ? notes : null });
   }
   await page.goto(tripUrl);
   await expectMapReady(page);
   const title = await page.title();
 
-  // The six categories and the stay of type "other": no two share an icon.
+  // The categories and the stay of type "other": no two share an icon. A POI's marker refers to the icon the map has drawn once.
   const names = [berk.place.name, name, ...categories.slice(1).map((category) => `POI ${category}`)];
   for (const each of names) await expectMarker(page, each);
-  const icons = await Promise.all(names.map((each) => marker(page, each).locator("path").getAttribute("d")));
-  expect(new Set(icons).size).toBe(7);
+  const icons = await Promise.all(
+    names.map((each) =>
+      marker(page, each).evaluate((element) => {
+        const sign = element.querySelector("use")?.getAttribute("href");
+        return sign ? document.querySelector(sign)!.innerHTML : element.querySelector("path")!.getAttribute("d");
+      }),
+    ),
+  );
+  expect(new Set(icons).size).toBe(15);
 
   await marker(page, name).click();
   await expect(popup(page)).toContainText(name);
-  await expect(popup(page)).toContainText(t.categories.museum);
+  await expect(popup(page)).toContainText(poiCategories.museum.en);
   await expect(popup(page)).toContainText("<script>document.title='hacked'</script>");
   await expect(popup(page)).toContainText("Tweede regel.");
   await expect(popup(page).locator("img, script")).toHaveCount(0);
@@ -434,7 +495,7 @@ test("the POIs tab lists every POI: per stay in date order, by day and in the da
   await expect(panel.getByRole("heading", { level: 2 })).toHaveText([berk.place.name, maas.place.name, longStay, t.unassigned]);
   await expect(panel.getByText(berkDates, { exact: true })).toBeVisible();
   await expect(panel.getByText(maasDates, { exact: true })).toBeVisible();
-  const { museum: category } = t.categories;
+  const category = poiCategories.museum.en;
   await expect(atBerk(page)).toHaveText([`Dag eerder${category}Jul 5, 2026`, `${long}${category}Jul 6, 2026`, `Tweede${category}Jul 6, 2026`, `Zonder dag${category}`]);
   await expectGoogleMapsLinkInEachRow(atBerk(page));
   await expect(atMaas(page)).toHaveText([`Brug${category}`]);
@@ -491,7 +552,7 @@ test("several POIs are selected in a long list and assigned to a stay in one go;
   await row("Plek 20").scrollIntoViewIfNeeded();
   await expect(bar).toBeInViewport({ ratio: 1 });
   // A tap on the row, beside its link, selects it.
-  await row("Plek 20").getByText(t.categories.museum).click();
+  await row("Plek 20").getByText(poiCategories.museum.en).click();
   await expect(checkbox("Plek 20")).toBeChecked();
   await expect(groupOf(t.unassigned)).toBeChecked({ indeterminate: true });
   await expect(bar).toContainText("2 selected");
@@ -530,7 +591,7 @@ test("several POIs are selected in a long list and assigned to a stay in one go;
   await expectNoSidewaysScroll(page);
   expect(asked).toEqual([`PUT /api${tripUrl}/pois/stay`]);
   // The one that was there keeps its day.
-  await expect(atBerk(page).first()).toHaveText(`Strand${t.categories.museum}Jul 6, 2026`);
+  await expect(atBerk(page).first()).toHaveText(`Strand${poiCategories.museum.en}Jul 6, 2026`);
 
   // The stay's page has them all, with the travel times that are worked out there.
   await page.goto(`${tripUrl}/stays/${berkId}`);
@@ -575,8 +636,8 @@ test("POIs that have a stay are moved together to another or to none; when one i
 
   await button(page, t.assign).click();
   await expect(main(page).getByRole("status").filter({ hasText: t.assignedPoi.replace("{stay}", `${maas.place.name} (${maasDates})`) })).toBeVisible();
-  await expect(atMaas(page)).toHaveText([`Strand${t.categories.museum}`]);
-  await expect(atBerk(page)).toHaveText([`Kasteel${t.categories.museum}`]);
+  await expect(atMaas(page)).toHaveText([`Strand${poiCategories.museum.en}`]);
+  await expect(atBerk(page)).toHaveText([`Kasteel${poiCategories.museum.en}`]);
 
   await button(page, t.select).click();
   for (const name of ["Strand", "Kasteel"]) await tick(name);
@@ -602,7 +663,7 @@ test("removing a stay that has POIs says how many are kept, and they become unas
 
   await page.goto(`${tripUrl}/stays/${berkId}`);
   // Both are as far from the stay: in order of their names.
-  await expect(listed(page, t.title)).toHaveText([`Bakker${t.categories.shop}${toMuseum}`, `${museum.place.name}${t.categories.museum}${toMuseum}`]);
+  await expect(listed(page, t.title)).toHaveText([`Bakker${poiCategories.shop.en}${toMuseum}`, `${museum.place.name}${poiCategories.museum.en}${toMuseum}`]);
   await expectGoogleMapsLinkInEachRow(listed(page, t.title));
   await button(page, en.stays.remove).click();
   // The confirmation names the stay and the number of POIs that lose their stay.
@@ -616,8 +677,8 @@ test("removing a stay that has POIs says how many are kept, and they become unas
 
   // Kept, unassigned, each with its distance to the stay that is left; the POI of the other stay stays there.
   await expect(atBerk(page)).toHaveCount(0);
-  await expect(atMaas(page)).toHaveText([`Parkeerplaats Maas${t.categories.parking}`]);
-  await expect(unassigned(page).locator("> div")).toHaveText([`${museum.place.name}${t.categories.museum}`, `Bakker${t.categories.shop}`]);
+  await expect(atMaas(page)).toHaveText([`Parkeerplaats Maas${poiCategories.parking.en}`]);
+  await expect(unassigned(page).locator("> div")).toHaveText([`${museum.place.name}${poiCategories.museum.en}`, `Bakker${poiCategories.shop.en}`]);
   await expectGoogleMapsLinkInEachRow(unassigned(page));
   await expect(unassigned(page).first().getByRole("listitem")).toHaveText([new RegExp(`^${maas.place.name}: \\d+\\.\\d km$`)]);
   expect((await pois(page, tripUrl)).map((poi) => poi.stayId)).toEqual([null, null, maasId]);

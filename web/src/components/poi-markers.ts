@@ -4,6 +4,8 @@ import type { ApiError, Coordinates, Poi } from "@holiday-planner/shared";
 import { useRouter } from "next/navigation";
 import { createElement, useState } from "react";
 import type { Locale, Messages } from "../messages.ts";
+import { categoryOf } from "../poi-categories.ts";
+import { usePoiCategories } from "./poi-categories.tsx";
 import type { PlaceMapProps } from "./place-map.tsx";
 import { PopupTravelTimes } from "./travel-times.tsx";
 
@@ -23,6 +25,7 @@ export function usePoiMarkers(
   chosen?: (id: string) => number | undefined,
 ) {
   const router = useRouter();
+  const categories = usePoiCategories();
   const [moveFailed, setMoveFailed] = useState<string | null>(null);
 
   async function move({ id, ...poi }: Poi, spot: Coordinates) {
@@ -49,10 +52,10 @@ export function usePoiMarkers(
   }
 
   const markers: PlaceMapProps["markers"] = pois.map((poi) => ({
-    kind: `poi-${poi.category}`,
+    kind: `poi-${categoryOf(categories, poi.category).icon}`,
     place: poi.place,
     href: `/trips/${tripId}/pois/${poi.id}`,
-    details: { label: messages.pois.categories[poi.category], notes: poi.notes, url: poi.url },
+    details: { label: categoryOf(categories, poi.category).name, notes: poi.notes, url: poi.url },
     travelTimes: poi.stayId ? createElement(PopupTravelTimes, { tripId, stayId: poi.stayId, poiId: poi.id, messages, locale }) : undefined,
     // A reader cannot move a POI: without `onMove` the marker stays where it is.
     onMove: editable ? (spot: Coordinates) => move(poi, spot) : undefined,

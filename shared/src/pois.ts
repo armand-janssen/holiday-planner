@@ -1,9 +1,38 @@
 import type { MappedPlace } from "./place-details.ts";
 
-/** The codes of the kinds of point of interest. */
-export const POI_CATEGORIES = ["museum", "parking", "restaurant", "viewpoint", "shop", "other"] as const;
+/** The codes of the icons a POI category can have; the web app draws each in lists and on the map (web/src/icons.ts). */
+export const POI_ICONS = [
+  "museum",
+  "castle",
+  "church",
+  "town",
+  "theatre",
+  "nature",
+  "walk",
+  "viewpoint",
+  "beach",
+  "swimming",
+  "activity",
+  "playground",
+  "restaurant",
+  "cafe",
+  "winery",
+  "bakery",
+  "supermarket",
+  "shop",
+  "parking",
+  "fuel",
+  "station",
+  "harbour",
+  "campsite",
+  "hospital",
+  "other",
+] as const;
 
-export type PoiCategory = (typeof POI_CATEGORIES)[number];
+export type PoiIcon = (typeof POI_ICONS)[number];
+
+/** A kind of point of interest as the API gives it: a POI names it by its `code`. */
+export type PoiCategory = { code: string; names: { nl: string; en: string }; icon: PoiIcon };
 
 /** The codes of the ways a POI's location was chosen in the place picker. */
 export const POI_SOURCES = ["search", "map-click", "coordinates"] as const;
@@ -24,7 +53,8 @@ export const MAX_POIS_AT_ONCE = 1000;
 export type Poi = {
   id: string;
   place: MappedPlace;
-  category: PoiCategory;
+  /** The code of its category. */
+  category: string;
   url: string | null;
   notes: string | null;
   source: PoiSource;

@@ -5,6 +5,7 @@ import en from "../../../../../../../locales/en.json";
 import { Provider } from "../../../../../components/provider.tsx";
 import { StayActions } from "../../../../../components/stay-actions.tsx";
 import { requestUser } from "../../../../../request-locale.ts";
+import { apiCategories } from "../../../../../test/poi-categories.tsx";
 import StayPage from "./page.tsx";
 
 vi.mock("../../../../../request-locale.ts", () => ({ requestLocale: async () => "en", requestUser: vi.fn() }));
@@ -15,7 +16,9 @@ vi.mock("../../../../../request-api.ts", () => ({
       ? [{ id: "3", tripId: "7", type: "camping", place: { name: "Camping Zon", lat: 1, lon: 2, osm: null, address: "Dorpsstraat 1, Amsterdam", mapsQuery: null }, arrivalDate: "2026-07-04", departureDate: "2026-07-08" }]
       : path.endsWith("/pois")
         ? []
-        : { id: "7", name: "Zomer", role: "owner", startDate: "2026-07-04", endDate: "2026-07-18" },
+        : path === "/poi-categories"
+          ? apiCategories
+          : { id: "7", name: "Zomer", role: "owner", startDate: "2026-07-04", endDate: "2026-07-18" },
   }),
 }));
 

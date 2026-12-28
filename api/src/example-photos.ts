@@ -316,25 +316,16 @@ export function createPhotoSearch({
 export type PhotoOwner = "stays" | "pois" | "trips";
 const ownerColumn = { stays: "stay_id", pois: "poi_id", trips: "trip_id" } as const;
 
-// The English words for a POI's category and a stay's type: "other" says nothing.
-const KIND_WORDS: Record<string, string> = {
-  museum: "museum",
-  parking: "parking",
-  restaurant: "restaurant",
-  viewpoint: "viewpoint",
-  shop: "shop",
-  camping: "campsite",
-  hotel: "hotel",
-  bnb: "bed and breakfast",
-};
+// The English words for a stay's type: "other" says nothing. A POI's category has its own (`poi_categories`).
+const STAY_WORDS: Record<string, string> = { camping: "campsite", hotel: "hotel", bnb: "bed and breakfast" };
 
 /**
- * The words searched for when none are given: the category or stay type in English and the town
- * at the place, as far as they are known; never anything from the place's name, which is free
+ * The words searched for when none are given: `words`, the English ones of the category or
+ * stay type (empty: it says nothing), and the town at the place, as far as they are known; never anything from the place's name, which is free
  * text. "travel" when neither says anything.
  */
-export function defaultWords(kind: string, town: string | null): string {
-  return ([KIND_WORDS[kind], town?.trim()].filter(Boolean).join(" ") || "travel").slice(0, MAX_PHOTO_WORDS);
+export function defaultWords(words: string, town: string | null): string {
+  return ([words, town?.trim()].filter(Boolean).join(" ") || "travel").slice(0, MAX_PHOTO_WORDS);
 }
 
 // A town is asked of the geocoder in this long at most: a search without it is better than a slow one.
@@ -363,13 +354,18 @@ export function townFinder(town: (spot: Coordinates, timeoutMs: number) => Promi
   };
 }
 
-/** The place `id` of `owner` in the trip: its category or type and where it is; undefined when the trip has no such place. */
-export async function photoPlace(db: Db, owner: Exclude<PhotoOwner, "trips">, tripId: string, id: string): Promise<({ kind: string } & Coordinates) | undefined> {
-  const found = await db.query<{ kind: string } & Coordinates>(
-    `select ${owner === "stays" ? "type" : "category"} as kind, lat, lon from ${owner} where trip_id = $1 and id = $2`,
-    [tripId, id],
-  );
-  return found.rows.at(0);
+/** The place `id` of `owner` in the trip: the search words of its category or type and where it is; undefined when the trip has no such place. */
+export async function photoPlace(db: Db, owner: Exclude<PhotoOwner, "trips">, tripId: string, id: string): Promise<({ words: string } & Coordinates) | undefined> {
+  if (owner === "pois") {
+    const found = await db.query<{ words: string } & Coordinates>(
+      "select photo_words as words, lat, lon from pois join poi_categories on code = category where trip_id = $1 and id = $2",
+      [tripId, id],
+    );
+    return found.rows.at(0);
+  }
+  const found = await db.query<{ type: string } & Coordinates>("select type, lat, lon from stays where trip_id = $1 and id = $2", [tripId, id]);
+  const stay = found.rows.at(0);
+  return stay && { words: STAY_WORDS[stay.type] ?? "", lat: stay.lat, lon: stay.lon };
 }
 
 /** A place's example photo as kept: its credit, and the file in the picture store with its type. */

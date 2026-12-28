@@ -95,8 +95,9 @@ have acceptance criteria as a checklist.
 - **Terminology:** a place where you sleep is a `stay` (never "camping" as the
   generic term); camping/hotel/b&b are stay types.
 - **i18n:** never hardcode user-facing text. Add the key to both `nl.json` and
-  `en.json` in `/locales` and use the key. Fixed lists (categories, stay types,
-  travel modes, permissions) are stored as codes and translated in the UI.
+  `en.json` in `/locales` and use the key. Fixed lists (stay types, travel
+  modes, permissions) are stored as codes and translated in the UI. The POI categories are the
+  exception: they are rows in the database, each with its name in both languages.
 - **Theme:** use Chakra theme tokens, no hard-coded colors, so light and dark
   mode both work. The map keeps the light tiles in both modes.
 - **UI components:** build screens from reusable components on top of Chakra UI;
