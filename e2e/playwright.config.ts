@@ -15,7 +15,8 @@ export default defineConfig({
   },
   projects: [
     { name: "desktop", use: { ...devices["Desktop Chrome"] } },
-    // iOS Safari on a phone.
-    { name: "phone", use: { ...devices["iPhone 13"], viewport: { width: 390, height: 844 } } },
+    // iOS Safari on a phone. On GitHub Actions a click on a page with a map takes it 1.5 to 4 s, so a long
+    // test needs more than the usual 30 s in all; each check keeps its own limit.
+    { name: "phone", timeout: 60_000, use: { ...devices["iPhone 13"], viewport: { width: 390, height: 844 } } },
   ],
 });
