@@ -17,6 +17,11 @@
     "version": "Draaiende versie: {version}",
     "versionUnknown": "Draaiende versie onbekend (niet door GitHub gebouwd)"
   },
+  "changelog": {
+    "title": "Wat is er nieuw",
+    "unpublished": "Nog niet gepubliceerd",
+    "newest": "Nieuwste in deze versie"
+  },
   "unavailable": {
     "title": "Even niet beschikbaar",
     "text": "De app is druk of niet bereikbaar. Probeer het zo opnieuw.",

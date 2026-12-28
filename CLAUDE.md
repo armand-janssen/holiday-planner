@@ -111,6 +111,7 @@ have acceptance criteria as a checklist.
 - **Coordinates:** conversion between [lon, lat] (GeoJSON/ORS) and [lat, lon]
   (Leaflet) happens in one helper module, nowhere else.
 - Shared logic goes in `/shared`, not copied between web and api.
+- **Changelog:** a PR with new functionality adds an entry on top of `changelog.json`: one line, `nl` and `en`, for a user, no ticket or PR numbers; CI fills in the hash and date.
 
 ## Labels
 - Type: `enhancement`, `bug`, `chore`, `idea`

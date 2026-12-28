@@ -17,6 +17,11 @@
     "version": "Running version: {version}",
     "versionUnknown": "Running version unknown (not built by GitHub)"
   },
+  "changelog": {
+    "title": "What's new",
+    "unpublished": "Not published yet",
+    "newest": "Newest in this version"
+  },
   "unavailable": {
     "title": "Not available right now",
     "text": "The app is busy or cannot be reached. Try again in a moment.",

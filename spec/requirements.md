@@ -396,6 +396,13 @@ points of interest (museum, other city, village, winery etc.), and by assigning 
 
   "Other" is always there and always last: it can get other names and another icon, but cannot be disabled, moved or
   deleted, and has no search words. No change of an admin, nor two at the same time, leaves a POI without a category.
+- FR-67: An admin sees what is new in the app on the page "What's new" (`/changelog`) in the menu, which only admins
+  see; others are answered as on the status page (NFR-30). It lists the new functionality newest first, in the user's
+  language: per day, each with the short git hash of its commit and a short description for a user, without references to
+  tickets or pull requests. The page names the version that runs and marks the newest entry in it. The entries are written by
+  hand in `changelog.json` in the root of the repository, one per line, in Dutch and English. An entry without hash and
+  date gets those of the commit that added its line when GitHub Actions builds the images; an entry that is corrected later
+  gets by hand the ones it had. In a local build an entry without them is shown as "not published yet".
 - FR-61: The owner of a trip can create an invitation link with edit or view permission
   and share it themselves (e.g. via WhatsApp). The app sends no e-mail. A link is valid
   for 7 days and can be used by several people until it expires or is revoked; it is also
