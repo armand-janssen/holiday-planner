@@ -261,7 +261,7 @@ points of interest (museum, other city, village, winery etc.), and by assigning 
   temporarily unavailable; the rest of the app keeps working.
 - FR-28: On the page of a stay with two or more options (FR-09) whoever may see the trip, a reader included, can compare
   their drives with the button "Compare drives". Each option gets the distance and travel time from the step before and to
-  the step after, those of the journey (FR-21): another stay with its chosen option, the nearest harbour of a crossing, or home. The travel
+  the step after, those of the journey (FR-21): another stay with its chosen option, the harbour a crossing arrives at (before) or departs from (after), or home. The travel
   time is that of the trip's travel mode, as for a leg (FR-06). Each option but the chosen one also gets the difference with the chosen one, in
   distance and in time, over both sides together. They show in each option's own row, whose place and order do not
   change: the row has the lines from the start, with a dash until the drives are asked for. A side without a step is left out, and without
