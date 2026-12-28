@@ -2,6 +2,8 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import type { Crossing, ListedStay, Poi, Trip, TripLegs as Legs } from "@holiday-planner/shared";
 import { afterEach, expect, test, vi } from "vitest";
 import en from "../../../locales/en.json";
+import nl from "../../../locales/nl.json";
+import type { Locale } from "../messages.ts";
 import { Provider } from "../test/poi-categories.tsx";
 import { TripTimeline } from "./trip-timeline.tsx";
 
@@ -48,10 +50,10 @@ const three: Legs = {
   totalIncomplete: true,
 };
 
-function show({ trip = summer, tripStays = stays, legs = three as Legs | null, error = null as string | null, readOnly = false, onShowOnMap = vi.fn(), crossings = [] as Crossing[] } = {}) {
+function show({ trip = summer, tripStays = stays, legs = three as Legs | null, error = null as string | null, readOnly = false, onShowOnMap = vi.fn(), crossings = [] as Crossing[], locale = "en" as Locale } = {}) {
   render(
-    <Provider>
-      <TripTimeline trip={trip} stays={tripStays} crossings={crossings} pois={pois} legs={legs} error={error} readOnly={readOnly} locale="en" messages={en} onShowOnMap={onShowOnMap} />
+    <Provider locale={locale}>
+      <TripTimeline trip={trip} stays={tripStays} crossings={crossings} pois={pois} legs={legs} error={error} readOnly={readOnly} locale={locale} messages={{ en, nl }[locale]} onShowOnMap={onShowOnMap} />
     </Provider>,
   );
   return onShowOnMap;
@@ -178,6 +180,13 @@ test("a crossing is a card between its drives: both harbours as the link to its 
   const card = steps()[2]!;
   expect(within(within(card).getByRole("heading", { level: 2 })).getByRole("link", { name: "Kiel → Göteborg" }).getAttribute("href")).toBe("/trips/7/crossings/8");
   expect(card.querySelector("svg.lucide-ship")).toBeTruthy();
+});
+
+test("a crossing's card is in the language of the UI", () => {
+  show({ crossings: [boat], legs: null, locale: "nl" });
+  const card = screen.getByRole("link", { name: "Kiel → Göteborg" }).closest("li")!;
+  expect(card.textContent).toBe("Kiel → GöteborgOvertocht4 jul 2026 18:45 – 5 jul 20261 nacht aan boord");
+  expect(within(card).getByRole("button", { name: "Op de kaart tonen: Kiel → Göteborg" })).toBeTruthy();
 });
 
 test("\"show on map\" on a crossing's card names both harbours and chooses the crossing, also for a reader", () => {
