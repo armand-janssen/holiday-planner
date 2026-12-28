@@ -36,7 +36,7 @@ type TripHomeProps = ComponentProps<typeof TripHome>;
  * (`TripTimeline`), from the same legs, whose "show on map" chooses a stay or a crossing on the map; then the
  * route tool and the legs; then `tabs`. A stay or crossing chosen on the strip in the page's header
  * (`TripSelection`) opens the timeline there and is chosen on the map.
- * Stays without dates are in none of these: only the empty timeline says that there are some.
+ * Stays without dates are on the map only, and the empty timeline says that there are some.
  */
 export function TripLegs({
   messages,
@@ -91,7 +91,7 @@ export function TripLegs({
   const map = (
     <TripHome
       {...props}
-      stays={stays}
+      stays={props.stays}
       crossings={crossings}
       messages={messages}
       // A leg without a route has no line.

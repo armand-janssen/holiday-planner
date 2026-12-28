@@ -141,7 +141,7 @@ const loose = (id: string, name: string, type: Stay["type"]): Stay => ({ ...stay
 const groups = () => screen.getAllByRole("list").map((list) => [list.getAttribute("aria-label"), within(list).getAllByRole("listitem").map((row) => within(row).getAllByRole("link")[0]!.textContent)]);
 
 test.each([["en", "Without dates", "Stays", false], ["nl", "Zonder datum", "Verblijven", true]] as const)(
-  "stays without dates are a group with a heading under those with dates, in the order they came, with their chips and no way to the map (%s)",
+  "stays without dates are a group with a heading under those with dates, in the order they came, with their chips and the button that shows them on the map (%s)",
   (locale, title, all, readOnly) => {
     show([stay("3", "De Berk", "camping"), withOption(loose("9", "Los", "hotel"), { availability: "booked" }), loose("4", "Vrij", "camping")], readOnly, "default", locale);
     expect(groups()).toEqual([[all, ["De Berk"]], [title, ["Los", "Vrij"]]]);
@@ -150,8 +150,8 @@ test.each([["en", "Without dates", "Stays", false], ["nl", "Zonder datum", "Verb
     expect([...row.querySelectorAll('[data-block="chip"]')].map((chip) => chip.textContent)).toEqual(["Hotel", title, locale === "nl" ? "Geboekt" : "Booked"]);
     expect(within(row).getAllByRole("link")[0]!.getAttribute("href")).toBe("/trips/7/stays/9");
     expect(within(row).getAllByRole("link")).toHaveLength(2);
-    expect(within(row).queryByRole("button")).toBeNull();
-    expect(screen.getAllByRole("button")).toHaveLength(1);
+    expect(within(row).getAllByRole("button")).toHaveLength(1);
+    expect(screen.getAllByRole("button")).toHaveLength(3);
     expect(screen.queryByRole("link", { name: { en, nl }[locale].stays.add }) === null).toBe(readOnly);
   },
 );

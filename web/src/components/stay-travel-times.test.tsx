@@ -236,3 +236,28 @@ test("a stay without POIs is the shared empty state with the first POI to add, a
   showSection(pois, true);
   expect(screen.queryByRole("link", { name: en.pois.add })).toBeNull();
 });
+
+test.each([
+  ["en", en, false],
+  ["nl", nl, true],
+] as const)("the POIs of a stay without dates are a plain list by name: no travel times, no choice of mode or order, nothing asked for (%s)", (locale, messages, readOnly) => {
+  const loose: Stay = { ...berk, arrivalDate: null, departureDate: null };
+  const fetchMock = vi.fn<typeof fetch>();
+  vi.stubGlobal("fetch", fetchMock);
+  const section = (shown: Poi[]) =>
+    render(
+      <Provider locale={locale}>
+        <StayPois tripId="7" stay={loose} pois={shown} readOnly={readOnly} messages={messages} locale={locale} />
+      </Provider>,
+    );
+  section(pois);
+  expect(names(messages.pois.title)).toEqual(["Bakker", "Museum", "Strand"]);
+  // Only the POIs themselves: no lines of travel times in them.
+  expect(screen.getAllByRole("listitem")).toHaveLength(3);
+  expect(screen.queryAllByRole("combobox")).toEqual([]);
+  expect(screen.queryByRole("link", { name: messages.pois.add })?.getAttribute("href")).toBe(readOnly ? undefined : "/trips/7/pois/new?stay=3");
+  cleanup();
+  section([]);
+  expect(block(screen.getByText(messages.pois.emptyAtStay))).toBe("empty");
+  expect(fetchMock).not.toHaveBeenCalled();
+});

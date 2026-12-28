@@ -1,7 +1,7 @@
 "use client";
 
 import { Flex, Text } from "@chakra-ui/react";
-import type { ApiError, Crossing, Place, Poi, Stay, Trip } from "@holiday-planner/shared";
+import { hasDates, type ApiError, type Crossing, type Place, type Poi, type Stay, type Trip } from "@holiday-planner/shared";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import type { Locale, Messages } from "../messages.ts";
@@ -20,6 +20,7 @@ import { useTripEditing } from "./trip-editing.tsx";
  * The trip's map, with home, the stays, the crossings and the POIs on it, and its optional home location: set
  * with the place picker, and in edit mode (`TripEditing`) changed or removed. After a change the
  * page's data is fetched again, without loading the page: what is typed in the trip's form stays.
+ * A stay without dates has the marker of an option that is not chosen, and says so in its popup.
  * A POI is moved by dragging its marker. `lines` and `route` are drawn on the trip's map.
  * With `readOnly` (a reader) the map and home are only shown: nothing to change, no marker to drag.
  */
@@ -43,7 +44,7 @@ export function TripHome({
   crossings?: Crossing[];
   pois: Poi[];
   tileUrl: string;
-  messages: Pick<Messages, "home" | "pois" | "travelTimes" | "places" | "map" | "errors">;
+  messages: Pick<Messages, "home" | "stays" | "pois" | "travelTimes" | "places" | "map" | "errors">;
   locale: Locale;
   lines?: PlaceMapProps["lines"];
   route?: PlaceMapProps["route"];
@@ -65,7 +66,7 @@ export function TripHome({
   // The choices of a place to show (counted) that the map has had: the map the picker's Cancel brings back must not show them again.
   const [chosenBefore, setChosenBefore] = useState(0);
   const chosen = (selected: typeof selectedStay, id: string) => (selected?.id === id && selected.count > chosenBefore ? selected.count : undefined);
-  const { markers, moveFailed } = usePoiMarkers(trip.id, pois, messages, locale, !readOnly, (id) => chosen(selectedPoi, id));
+  const { markers, moveFailed } = usePoiMarkers(trip.id, pois, stays, messages, locale, !readOnly, (id) => chosen(selectedPoi, id));
 
   // Home's line takes the focus once the picker or the Remove button that had it is gone.
   const line = useRef<HTMLDivElement>(null);
@@ -177,10 +178,12 @@ export function TripHome({
             messages={messages.map}
             markers={[
               ...(trip.home ? [{ kind: "home" as const, place: trip.home }] : []),
-              ...stays.map((stay) => ({
-                kind: stay.type,
+              // Before those with dates, which are then on top where they are at one place.
+              ...[...stays.filter((stay) => !hasDates(stay)), ...stays.filter(hasDates)].map((stay) => ({
+                kind: hasDates(stay) ? stay.type : (`option-${stay.type}` as const),
                 place: stay.place,
                 href: `/trips/${trip.id}/stays/${stay.id}`,
+                details: hasDates(stay) ? undefined : { label: messages.stays.withoutDates, notes: null, url: null },
                 selected: chosen(selectedStay, stay.id),
               })),
               ...crossings.flatMap((crossing) => crossingMarkers(crossing, locale, `/trips/${trip.id}/crossings/${crossing.id}`, chosen(selectedCrossing, crossing.id))),

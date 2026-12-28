@@ -1,7 +1,7 @@
 "use client";
 
 import { Flex, Text } from "@chakra-ui/react";
-import { TRAVEL_PROFILES, type Poi, type PoiTravelTimes, type Stay, type TravelProfile } from "@holiday-planner/shared";
+import { hasDates, TRAVEL_PROFILES, type Poi, type PoiTravelTimes, type Stay, type TravelProfile } from "@holiday-planner/shared";
 import NextLink from "next/link";
 import { useState } from "react";
 import { actionIcons, sectionIcons } from "../icons.ts";
@@ -15,7 +15,7 @@ import { SelectField } from "./select-field.tsx";
 import { ALL_UNAVAILABLE, TravelTimeLines, travelTimesPath } from "./travel-times.tsx";
 
 /**
- * The POIs section of a stay's page: its POIs with their travel times, or the empty state when it
+ * The POIs section of a stay's page: its POIs with their travel times, by name only when the stay has no dates, or the empty state when it
  * has none; and, unless `readOnly`, the way to add one, which starts assigned to this stay.
  */
 export function StayPois({
@@ -38,8 +38,17 @@ export function StayPois({
     <SectionCard title={messages.pois.title} icon={sectionIcons.pois} alignItems="start">
       {pois.length === 0 ? (
         <EmptyState icon={sectionIcons.pois}>{messages.pois.emptyAtStay}</EmptyState>
-      ) : (
+      ) : hasDates(stay) ? (
         <StayTravelTimes tripId={tripId} stay={stay} pois={pois} messages={messages} locale={locale} />
+      ) : (
+        <PoiList
+          tripId={tripId}
+          pois={[...pois].sort((one, other) => one.place.name.localeCompare(other.place.name, locale))}
+          label={messages.pois.title}
+          mapMessages={messages.map}
+          messages={messages.pois}
+          locale={locale}
+        />
       )}
       {!readOnly && (
         <Button asChild>

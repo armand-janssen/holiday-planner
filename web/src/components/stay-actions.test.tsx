@@ -230,3 +230,12 @@ test("the question before removing, with why it failed, is the shared confirm bo
   click(en.stays.removeConfirmed);
   expect((await screen.findByRole("alert")).closest("[data-block]")).toBe(box);
 });
+
+test("a stay without dates has the normal marker of its type on its own map, with its POIs next to it", () => {
+  render(
+    <Provider>
+      <StayActions tripId="7" stay={{ ...berk, arrivalDate: null, departureDate: null }} around={{ before: null, after: null }} travelMode="car" pois={[poi("5", "Bakker")]} tileUrl="http://tiles.test/{z}/{x}/{y}.png" messages={en} locale="en" isochroneMaxMinutes={{ "driving-car": 60, "cycling-regular": 60, "foot-walking": 30 }} readOnly />
+    </Provider>,
+  );
+  expect(markers().map((marker) => marker?.split(" ")[0])).toEqual(["camping", "poi-shop"]);
+});

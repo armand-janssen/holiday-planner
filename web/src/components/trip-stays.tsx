@@ -18,7 +18,7 @@ import { ShowOnMapButton } from "./show-on-map-button.tsx";
 /**
  * The Stays tab of a trip: its stays in the order the API gives them (by arrival date), and under them those without
  * dates in a group with a heading, each with
- * its name as a link to its page, its type and dates, how it stands with its options (`StayChips`), and at the right edge the button that shows it on the map (not without dates: it is not on it) and its link to Google Maps; and, unless
+ * its name as a link to its page, its type and dates, how it stands with its options (`StayChips`), and at the right edge the button that shows it on the map and its link to Google Maps; and, unless
  * `readOnly`, the way to add one. From 6 stays, with and without dates, the list can be searched and filtered (`ListFilter`).
  */
 export function TripStays({
@@ -56,7 +56,7 @@ export function TripStays({
           icon={stayTypeIcons[stay.type]}
           actions={
             <>
-              {hasDates(stay) && <ShowOnMapButton kind="stay" id={stay.id} name={stay.place.name} text={showOnMap} />}
+              <ShowOnMapButton kind="stay" id={stay.id} name={stay.place.name} text={showOnMap} />
               <GoogleMapsLink inList place={stay.place} messages={messages.map} />
             </>
           }

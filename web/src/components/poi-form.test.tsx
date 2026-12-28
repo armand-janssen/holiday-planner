@@ -205,16 +205,19 @@ test("a disabled category is offered only to the POI that has it, which keeps it
   expect(sent(fetchMock).body).toMatchObject({ category: "museum", notes: "Dicht" });
 });
 
-test("a stay without dates is not offered, but the POI that is assigned to one keeps it when it is saved", async () => {
+test.each([
+  ["en", en, "De Berk (Without dates)", "Stay"],
+  ["nl", nl, "De Berk (Zonder datum)", "Verblijf"],
+] as const)("a stay without dates is offered after those with dates, says so in place of its dates, and gets the POI (%s)", async (_, messages, offered, label) => {
   const loose: Stay = { ...stays[0]!, id: "9", arrivalDate: null, departureDate: null };
-  const offered = ["Not assigned to a stay", "De Berk (Jul 5, 2026 – Jul 8, 2026)", "Hotel Maas (Jul 10, 2026 – Jul 14, 2026)"];
-  open({ tripStays: [...stays, loose], stayId: "9" });
-  expect(options("Stay")).toEqual(offered);
-  expect(field("Stay").value).toBe("");
-  cleanup();
-  const fetchMock = open({ tripStays: [...stays, loose], poi: { ...museum, stayId: "9" } });
-  expect(options("Stay")).toEqual([...offered, "De Berk (Without dates)"]);
-  click("Save");
-  await waitFor(() => expect(loadPage).toHaveBeenCalled());
+  // Opened from the page of that stay.
+  const fetchMock = open({ tripStays: [...stays, loose], stayId: "9", messages });
+  expect(options(label)).toHaveLength(4);
+  expect(options(label).at(-1)).toBe(offered);
+  expect(field(label).value).toBe("9");
+  click("a spot on the map");
+  fireEvent.change(field(messages.places.name), { target: { value: "Meer" } });
+  click(messages.places.save);
+  await waitFor(() => expect(loadPage).toHaveBeenCalledExactlyOnceWith("/trips/7/stays/9"));
   expect(sent(fetchMock).body.stayId).toBe("9");
 });

@@ -1,10 +1,11 @@
 import { cleanup, render, renderHook, screen, waitFor } from "@testing-library/react";
-import type { Poi, PoiTravelTimes } from "@holiday-planner/shared";
+import type { Poi, PoiTravelTimes, Stay } from "@holiday-planner/shared";
 import { afterEach, expect, test, vi } from "vitest";
 import en from "../../../locales/en.json";
 import nl from "../../../locales/nl.json";
 import { usePoiMarkers } from "./poi-markers.ts";
 import { Provider } from "../test/poi-categories.tsx";
+import { withOption } from "../test/with-option.ts";
 import { PopupTravelTimes } from "./travel-times.tsx";
 
 vi.mock("next/navigation", async (original) => ({ ...(await original<typeof import("next/navigation")>()), useRouter: () => ({ refresh: vi.fn() }) }));
@@ -71,16 +72,19 @@ test("in the popup every travel time is unavailable when nothing answers, and th
 
 test("only an editor's POI markers can be dragged: a reader's stay where they are", () => {
   const poi: Poi = { id: "12", place: { name: "POI", lat: 52.37, lon: 4.9, osm: null, address: null, mapsQuery: null }, category: "museum", url: null, notes: null, source: "search", stayId: null, day: null, dayOrder: null };
-  const markers = (editable: boolean) => renderHook(() => usePoiMarkers("7", [poi], en, "en", editable), { wrapper: Provider }).result.current.markers;
+  const markers = (editable: boolean) => renderHook(() => usePoiMarkers("7", [poi], [], en, "en", editable), { wrapper: Provider }).result.current.markers;
   expect(markers(true)[0]!.onMove).toBeTypeOf("function");
   expect(markers(false)[0]!.onMove).toBeUndefined();
 });
 
-test("the marker of a POI that is assigned to a stay has that stay's travel times for its popup; an unassigned POI has none", async () => {
+test("the marker of a POI that is assigned to a stay has that stay's travel times for its popup; an unassigned POI has none, nor has one of a stay without dates", async () => {
+  const berk = withOption({ id: "3", type: "camping", place: { name: "De Berk", lat: 52.36, lon: 4.8852, osm: null, address: null, mapsQuery: null }, arrivalDate: "2026-07-05", departureDate: "2026-07-08" });
+  const stays: Stay[] = [berk, { ...berk, id: "9", arrivalDate: null, departureDate: null }];
   const poi = (id: string, stayId: string | null): Poi => ({ id, place: { name: `POI ${id}`, lat: 52.37, lon: 4.9, osm: null, address: null, mapsQuery: null }, category: "museum", url: null, notes: null, source: "search", stayId, day: null, dayOrder: null });
-  const { result } = renderHook(() => usePoiMarkers("7", [poi("12", "3"), poi("13", null)], en, "en", true), { wrapper: Provider });
-  const [assigned, unassigned] = result.current.markers;
+  const { result } = renderHook(() => usePoiMarkers("7", [poi("12", "3"), poi("13", null), poi("14", "9")], stays, en, "en", true), { wrapper: Provider });
+  const [assigned, unassigned, atLoose] = result.current.markers;
   expect(unassigned!.travelTimes).toBeUndefined();
+  expect(atLoose!.travelTimes).toBeUndefined();
   const fetchMock = vi.fn<typeof fetch>(async () => Response.json(answer));
   vi.stubGlobal("fetch", fetchMock);
   // Nothing is fetched for a marker whose popup is not shown.
