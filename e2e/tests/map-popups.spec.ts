@@ -18,7 +18,7 @@ const poi = "Museum Zuid";
 
 /** The page of a new user's trip with a stay with a very long name, a POI with long notes and a crossing. */
 async function openTrip(page: Page, request: Parameters<typeof createUser>[0], testInfo: Parameters<typeof createUser>[1], theme = "default") {
-  const user = await createUser(request, testInfo, "popups");
+  const user = await createUser(request, testInfo, `popups${testInfo.repeatEachIndex}`);
   await logIn(page, user.username, user.password);
   await expect(page).toHaveURL("/");
   expect((await page.request.put("/api/auth/me", { data: { theme } })).status()).toBe(200);
@@ -33,10 +33,41 @@ async function openTrip(page: Page, request: Parameters<typeof createUser>[0], t
 
 const box = async (part: Locator) => (await part.boundingBox())!;
 
+/** Where `part` is once the map no longer moves: an opened popup makes it slide to fit. */
+async function settled(part: Locator) {
+  let now = await box(part);
+  await expect(async () => {
+    const last = now;
+    now = await box(part);
+    expect(now).toEqual(last);
+  }).toPass({ intervals: [200], timeout: 5000 });
+  return now;
+}
+
+/** The middle of where `part` of the popup and `control` lie on each other. */
+async function overlap(part: Locator, control: Locator) {
+  const [one, other] = [await box(part), await box(control)];
+  const left = Math.max(one.x, other.x), right = Math.min(one.x + one.width, other.x + other.width);
+  const top = Math.max(one.y, other.y), bottom = Math.min(one.y + one.height, other.y + other.height);
+  expect(right - left).toBeGreaterThan(4);
+  expect(bottom - top).toBeGreaterThan(4);
+  return [(left + right) / 2, (top + bottom) / 2] as const;
+}
+
+/** A control that `part` of the popup covers is on top once the keyboard has reached it. */
+async function expectSeenByKeyboard(page: Page, part: Locator, control: Locator) {
+  await control.focus();
+  await page.keyboard.press("Shift+Tab");
+  await page.keyboard.press("Tab");
+  await expect(control).toBeFocused();
+  const at = await overlap(part, control);
+  expect(await control.evaluate((element, [x, y]) => element.contains(document.elementFromPoint(x, y)), at)).toBe(true);
+}
+
 /** Drags the map until `part` of the popup lies on `control`: what is seen and clicked there is the popup. */
 async function expectAbove(page: Page, part: Locator, control: Locator) {
   await map(page).scrollIntoViewIfNeeded();
-  const [from, to, area] = [await box(part), await box(control), await box(canvas(page))];
+  const [from, to, area] = [await settled(part), await box(control), await box(canvas(page))];
   const [dx, dy] = [to.x + to.width / 2 - from.x - from.width / 2, to.y + to.height / 2 - from.y - from.height / 2];
   const start = { x: area.x + (dx > 0 ? 12 : area.width - 12), y: area.y + area.height - 40 };
   await page.mouse.move(start.x, start.y);
@@ -44,12 +75,8 @@ async function expectAbove(page: Page, part: Locator, control: Locator) {
   await page.mouse.move(start.x + dx, start.y + dy, { steps: 6 });
   // Leaflet waits a few pixels before it drags, so what lies there now is measured.
   await expect(async () => {
-    const [moved, under] = [await box(part), await box(control)];
-    const left = Math.max(moved.x, under.x), right = Math.min(moved.x + moved.width, under.x + under.width);
-    const top = Math.max(moved.y, under.y), bottom = Math.min(moved.y + moved.height, under.y + under.height);
-    expect(right - left).toBeGreaterThan(4);
-    expect(bottom - top).toBeGreaterThan(4);
-    const onPopup = await page.evaluate(([x, y]) => !!document.elementFromPoint(x!, y!)?.closest(".leaflet-popup"), [(left + right) / 2, (top + bottom) / 2]);
+    const at = await overlap(part, control);
+    const onPopup = await page.evaluate(([x, y]) => !!document.elementFromPoint(x, y)?.closest(".leaflet-popup"), at);
     expect(onPopup).toBe(true);
   }).toPass({ timeout: 5000 });
   // Held still first: let go in the middle of a move, the map slides on (Leaflet's inertia looks at the last 50 ms).
@@ -78,23 +105,22 @@ const show = async (page: Page, name: string) => {
 
 test("the popup of a stay, a harbour and a POI lies above the map's buttons; the buttons work beside it and after it", async ({ page, request }, testInfo) => {
   await openTrip(page, request, testInfo);
+  // Not on the phone: in WebKit, as in Safari, Tab passes over buttons and links by default.
+  const byKeyboard = testInfo.project.name !== "phone";
   for (const [button, name] of [[stay, stay], ["Kiel → Oslo", "Kiel"]] as const) {
     await show(page, button);
     await expectAbove(page, close(page), wholeTrip(page));
+    if (byKeyboard) {
+      await expectSeenByKeyboard(page, close(page), wholeTrip(page));
+      // The keyboard moves on, and the popup is on top again.
+      await close(page).focus();
+    }
     await close(page).click();
     await expect(popup(page)).toHaveCount(0);
     await show(page, button);
-    await expectAbove(page, popup(page).getByRole("link", { name, exact: true }), zoomIn(page));
-    // By keyboard a button that the popup covers is shown again.
-    await zoomIn(page).focus();
-    await page.keyboard.press("Shift+Tab");
-    await page.keyboard.press("Tab");
-    if (testInfo.project.name !== "phone") {
-      await expect(zoomIn(page)).toBeFocused();
-      const at = await box(zoomIn(page));
-      expect(await zoomIn(page).evaluate((element, [x, y]) => element.contains(document.elementFromPoint(x!, y!)), [at.x + at.width / 2, at.y + at.height / 2])).toBe(true);
-    }
-    await page.keyboard.press("Enter");
+    const link = popup(page).getByRole("link", { name, exact: true });
+    await expectAbove(page, link, zoomIn(page));
+    if (byKeyboard) await expectSeenByKeyboard(page, link, zoomIn(page));
   }
   await page.reload();
   await expect(map(page).locator("img.leaflet-tile-loaded").first()).toBeVisible();
@@ -104,12 +130,18 @@ test("the popup of a stay, a harbour and a POI lies above the map's buttons; the
   await close(page).click();
   await wholeTrip(page).click();
   await expect(marker(page, "Oslo")).toBeInViewport();
-  // The popup stays on its marker when the map zooms under it.
+  // The popup is on its marker again after the map zoomed. How it moves there (the transition in place-map.tsx) is not tested.
   await marker(page, poi).click();
   await expect(popup(page)).toHaveCount(1);
+  const before = await settled(marker(page, poi));
   await zoomIn(page).press("Enter");
   await expect(async () => {
-    const [tip, at] = [await box(popup(page).locator(".leaflet-popup-tip-container")), await box(marker(page, poi))];
+    // Both at one moment: while the map still moves, one after the other would differ.
+    const [tip, at] = await map(page).evaluate(
+      (element, name) => [".leaflet-popup-tip-container", `.leaflet-marker-icon[title="${name}"]`].map((part) => element.querySelector(part)!.getBoundingClientRect().toJSON() as DOMRect),
+      poi,
+    ) as [DOMRect, DOMRect];
+    expect(Math.hypot(at.x - before.x, at.y - before.y)).toBeGreaterThan(5);
     expect(Math.abs(tip.x + tip.width / 2 - at.x - at.width / 2)).toBeLessThanOrEqual(2);
     expect(Math.abs(tip.y + tip.height - at.y)).toBeLessThanOrEqual(9);
   }).toPass({ timeout: 5000 });
