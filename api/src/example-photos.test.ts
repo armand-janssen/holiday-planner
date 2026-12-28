@@ -37,7 +37,7 @@ const hits =
       .writeHead(200, { "content-type": "application/json", ...headers })
       .end(JSON.stringify({ total: list.length, totalHits: list.length, hits: list }));
 
-beforeEach(() => {
+beforeEach(async () => {
   asked = [];
   clock = Date.UTC(2026, 6, 1);
   cdn = sendJpeg;
@@ -46,8 +46,11 @@ beforeEach(() => {
     if (request.url?.startsWith("/api/")) return api(request, response);
     if (request.url?.startsWith("/cdn/")) return cdn(request, response);
     sendJpeg(request, response);
-  }).listen(0);
-  base = `http://localhost:${(server.address() as AddressInfo).port}`;
+  });
+  // 127.0.0.1 for both: looking up "localhost" now and then takes 5 seconds on macOS, and a server on
+  // all addresses can get a port that another process holds on 127.0.0.1.
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
   api = hits([hit(1), hit(2)]);
   vi.spyOn(console, "error").mockImplementation(() => {});
 });
