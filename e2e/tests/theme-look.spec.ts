@@ -1,6 +1,6 @@
 import { expect, type Page } from "@playwright/test";
 import en from "../../locales/en.json" with { type: "json" };
-import { createTrip, createUser, expectNoSidewaysScroll, logIn, openTab, test } from "../helpers.ts";
+import { createTrip, createUser, expectNoSidewaysScroll, expectTabsFit, logIn, openTab, test } from "../helpers.ts";
 
 test.use({ locale: "en-GB" });
 
@@ -80,6 +80,7 @@ for (const { theme, button, map: mapCorners, zoom, background } of themes) {
       expect([pageColour, await tokenColour(page, "bg-page-edge")]).not.toContain(cardColour);
 
       await expectNoSidewaysScroll(page);
+      await expectTabsFit(page);
       const shown = (await map(page).boundingBox())!;
       const { scrollHeight, clientHeight } = await page.evaluate(() => ({ scrollHeight: document.documentElement.scrollHeight, clientHeight: document.documentElement.clientHeight }));
       // On a phone the map stays on the first screen (#67); on a wide screen the page does not scroll (#68).

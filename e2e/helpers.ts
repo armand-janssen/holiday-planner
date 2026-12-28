@@ -180,6 +180,29 @@ export async function expectNoSidewaysScroll(page: Page) {
   for (const { scrollWidth, clientWidth } of widths) expect(scrollWidth).toBeLessThanOrEqual(clientWidth);
 }
 
+/** Every tab of the trip's page shows its whole icon and its name inside itself, with room between the names, and all of them fit without scrolling the list. */
+export async function expectTabsFit(page: Page) {
+  const list = page.getByRole("main").getByRole("tablist");
+  const { scrollWidth, clientWidth, tabs } = await list.evaluate((element) => ({
+    scrollWidth: element.scrollWidth,
+    clientWidth: element.clientWidth,
+    tabs: [...element.querySelectorAll('[role="tab"]')].map((tab) => {
+      const text = document.createRange();
+      text.selectNodeContents([...tab.childNodes].find((node) => node.nodeType === Node.TEXT_NODE)!);
+      const [box, name] = [tab.getBoundingClientRect(), text.getBoundingClientRect()];
+      return { icon: tab.querySelector("svg")!.getBoundingClientRect().width, left: box.left, right: box.right, nameLeft: name.left, nameRight: name.right };
+    }),
+  }));
+  expect(scrollWidth).toBeLessThanOrEqual(clientWidth);
+  expect(tabs).toHaveLength(5);
+  for (const [index, tab] of tabs.entries()) {
+    expect(tab.icon).toBeCloseTo(16, 0);
+    expect(tab.nameLeft).toBeGreaterThanOrEqual(tab.left);
+    expect(tab.nameRight).toBeLessThanOrEqual(tab.right);
+    if (index > 0) expect(tab.nameLeft - tabs[index - 1]!.nameRight).toBeGreaterThanOrEqual(8);
+  }
+}
+
 /** The short fields of a form row (`FormRow`): next to each other on a wide screen, under each other on a phone (#68). */
 export async function expectFormRow(page: Page, fields: Locator[]) {
   const boxes = await Promise.all(fields.map(async (field) => (await field.boundingBox())!));

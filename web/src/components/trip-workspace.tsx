@@ -9,6 +9,12 @@ import { PageStack } from "./layout.tsx";
 import { Tabs } from "./tabs.tsx";
 
 /**
+ * Where the five tabs do not fit next to each other with their icons in front (a phone, and the tabs' part of a small
+ * laptop's screen): each icon above its name, the tabs together as wide as the list.
+ */
+const narrowTab = { flexDirection: "column", gap: "0.5", flexGrow: "1", h: "auto", px: "1", py: "1.5" } as const;
+
+/**
  * The trip's map with the rest of the trip in tabs, each with its icon and text: on a phone the map on top and the tabs under
  * it, on a wide screen (lg) the map on the left and the tabs on the right, filling the window's
  * height, each scrolling inside itself. The tab shown is the one in the page's address (`?tab=`),
@@ -72,12 +78,13 @@ export function TripWorkspace({
         minW="0"
         minH="0"
       >
-        <Tabs.List aria-label={label} overflowX="auto" overflowY="hidden" flexShrink="0">
+        <Tabs.List aria-label={label} overflowX="auto" overflowY="hidden" flexShrink="0" containerType="inline-size">
           {tabs.map(({ value, label }) => {
             const Icon = tabIcons[value];
             return (
               // The focus ring inside the tab: the list's own scrolling would cut off one outside it.
-              <Tabs.Trigger key={value} value={value} _focusVisible={{ outlineOffset: "-2px" }} _icon={{ boxSize: "4" }}>
+              // Never narrower than its icon and name: the list scrolls when they do not fit.
+              <Tabs.Trigger key={value} value={value} flexShrink="0" _focusVisible={{ outlineOffset: "-2px" }} _icon={{ boxSize: "4" }} css={{ "@container (max-width: 29rem)": narrowTab }}>
                 <Icon />
                 {label}
               </Tabs.Trigger>
