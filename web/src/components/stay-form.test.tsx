@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { Poi, Stay, WithDates } from "@holiday-planner/shared";
 import { afterEach, expect, test, vi } from "vitest";
 import en from "../../../locales/en.json";
@@ -43,6 +43,11 @@ function open(stay?: Stay, answer: () => Promise<Response> = async () => Respons
 const field = (label: string) => screen.getByLabelText(label) as HTMLInputElement;
 const fill = (label: string, value: string) => fireEvent.change(field(label), { target: { value } });
 const click = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
+/**
+ * Ticks or clears a checkbox and waits until it has settled. Its library puts the box right in effects that run a moment after the form
+ * is made and after each change: a click before that is undone. A browser runs them before the next click, a test does not (#240).
+ */
+const tick = (input: HTMLElement) => act(async () => void fireEvent.click(input));
 /** The message that belongs to the field `label`, and whether the field is marked as wrong. */
 function messageAt(label: string) {
   const ids = (field(label).getAttribute("aria-describedby") ?? "").split(" ");
@@ -440,13 +445,13 @@ test.each([["en", en], ["nl", nl]] as const)("a new stay has the choice for no d
   fill(messages.places.name, "De Berk");
   fill(t.arrivalDate, "2026-07-08");
   fill(t.departureDate, "2026-07-12");
-  fireEvent.click(choice());
+  await tick(choice());
   await waitFor(() => expect(screen.queryByLabelText(t.arrivalDate)).toBeNull());
   expect(screen.queryByLabelText(t.departureDate)).toBeNull();
-  fireEvent.click(choice());
+  await tick(choice());
   await waitFor(() => expect(field(t.arrivalDate).value).toBe("2026-07-08"));
   expect(field(t.departureDate).value).toBe("2026-07-12");
-  fireEvent.click(choice());
+  await tick(choice());
   await waitFor(() => expect(screen.queryByLabelText(t.arrivalDate)).toBeNull());
   click(messages.places.save);
   await waitFor(() => expect(loadPage).toHaveBeenCalledWith("/trips/7?tab=stays"));
@@ -463,7 +468,7 @@ test("a new stay without dates opens the Stays tab, also from a gap of the timel
     );
     expect(dates()).toEqual(["2026-07-06", "2026-07-08"]);
     if (noDates) {
-      fireEvent.click(screen.getByRole("checkbox", { name: "No dates yet" }));
+      await tick(screen.getByRole("checkbox", { name: "No dates yet" }));
       await waitFor(() => expect(screen.queryByLabelText("Arrival date")).toBeNull());
     }
     fill("Coordinates", "52.3600, 4.8852");
@@ -490,7 +495,7 @@ function openExisting(stay: Stay, { stays = [last], pois = [], messages = en, lo
   return fetchMock;
 }
 const toggle = async (messages = en, on: boolean) => {
-  fireEvent.click(choice(messages));
+  await tick(choice(messages));
   await waitFor(() => expect(screen.queryByLabelText(messages.stays.arrivalDate) === null).toBe(on));
 };
 
