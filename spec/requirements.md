@@ -672,28 +672,39 @@ points of interest (museum, other city, village, winery etc.), and by assigning 
   a deployment is started by hand. Only a push to `main` whose lint and test suites all pass
   pushes `web` and `api` (`linux/amd64`, private) to `ghcr.io`, tagged with the commit and `main`:
   the images those suites ran against and NFR-27 measured. The last 5 versions of each image are
-  kept (and the one tagged `main`); older ones are deleted, and so are untagged versions older
+  kept (and those tagged `main` and `production`); older ones are deleted, and so are untagged versions older
   than the newest tagged one. `docker-compose.yml`
   names the images by `IMAGE_PREFIX` (default: the compose project's name) and `IMAGE_TAG` in
   `.env`, so a server starts a chosen version without the sources, and `docker compose up --build`
   still builds on the machine itself (NFR-01).
+  The deploy button is a workflow started by hand on `main`: it gives the images of a chosen, published and
+  not older commit of `main` the tag `production`, and builds nothing. The server looks at that tag every 5 minutes, and
+  after each use of the button pulls that version, makes a backup, starts it and waits until it is
+  healthy; it does not go back by itself. GitHub holds no key to the server: the server reports the
+  result to its log, to NFR-31's monitoring service and to an optional `https` address in `.env`
+  (`DEPLOY_HEARTBEAT_URL`). Each image names the commit it was built from.
 - NFR-25: In production the app runs on one Linux server behind an HTTPS proxy on that server;
   the server is built by a script in the repository (`scripts/setup-server.sh`, see "Deploy" in
   the README).
 - NFR-30: One public check tells an outside uptime check whether the app works: `GET /api/health`
   (the API's `GET /health`, through the web app) answers 200 with the plain text `ok` when the API
   can reach its database, and 503 with `unavailable` otherwise. It says nothing more, so it gives
-  nothing away. The status page (`/status`) with the details (API reachable, database reachable)
+  nothing away. The status page (`/status`) with the details (API reachable, database reachable, the running version)
   is for admins only, after login; other users get "forbidden", a visitor without a session the
   login page. While the database or the API is down, the admin gets the unavailable page there
   (who is logged in cannot be checked); the outage signal is the 503 of `/api/health`.
 - NFR-31: In production the logs and the server's figures go to one monitoring service; the keys
   for it live on the server only. Grafana Alloy, installed by the set-up script with a
   configuration in the repository, sends the logs of the app's containers (labelled with their
-  service) and the server's processor, memory and disk figures to Grafana Cloud; it reads the keys
+  service), the log of the deploy button's updates (NFR-28), Caddy's access log of every site and the server's processor, memory and disk figures to Grafana Cloud; it reads the keys
   from a file only root can read, and without that file the script skips it and says so. Grafana
   Cloud also checks `/api/health` (NFR-30) from outside and alerts when the app is down or the disk is over 80%
   full (see "Monitoring" in the README).
+  The access log is sent whole, with the visitor's IP address, user agent and request path in each
+  line (chosen in December 2026, over shortening the address or sending selected fields), because
+  Grafana Cloud keeps it only briefly: 14 days, fixed on the free plan. Only secrets are left out:
+  invitation tokens, cookies and authorization headers are redacted before a line leaves the
+  server. Address, path and status are never labels.
 
 ### 5.1 Testing
 - NFR-20: Unit tests cover the logic in frontend and backend (e.g. coordinate helper,

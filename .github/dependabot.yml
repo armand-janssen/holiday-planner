@@ -1,0 +1,13 @@
+# Every action in .github/workflows is pinned to a commit with its version in a comment; Dependabot
+# moves both, in one pull request a month.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ['*']
+    # None: Dependabot would otherwise add labels of its own to the repository.
+    labels: []

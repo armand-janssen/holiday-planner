@@ -13,7 +13,9 @@
     "apiUnreachable": "API niet bereikbaar",
     "databaseReachable": "Database bereikbaar",
     "databaseUnreachable": "Database niet bereikbaar",
-    "databaseUnknown": "Database onbekend: de API is niet bereikbaar"
+    "databaseUnknown": "Database onbekend: de API is niet bereikbaar",
+    "version": "Draaiende versie: {version}",
+    "versionUnknown": "Draaiende versie onbekend (niet door GitHub gebouwd)"
   },
   "unavailable": {
     "title": "Even niet beschikbaar",

@@ -3,6 +3,8 @@ import L from "leaflet";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import en from "../../../locales/en.json";
+import nl from "../../../locales/nl.json";
+import { crossingMarkers } from "./crossing-markers.ts";
 import LeafletMap from "./leaflet-map.tsx";
 import type { PlaceMapProps } from "./place-map.tsx";
 import { Provider } from "./provider.tsx";
@@ -609,6 +611,19 @@ describe("a crossing on the map", () => {
     const popup = await waitFor(() => container.querySelector(".leaflet-popup-content") as HTMLElement);
     expect(popup.textContent).toBe("KielJul 4, 2026 18:45Open in Google MapsZoom to this place");
     expect(within(popup).getByRole("link", { name: "Kiel" }).getAttribute("href")).toBe("/trips/7/crossings/3");
+  });
+
+  test("a harbour's popup is in the language of the UI", async () => {
+    const place = { osm: null, address: null, mapsQuery: null };
+    const boat = { id: "3", from: { ...kiel, ...place }, to: { ...goteborg, ...place }, departureDate: "2026-07-04", departureTime: "18:45", arrivalDate: "2026-07-05", arrivalTime: null };
+    const { container } = render(
+      <Provider theme="beach">
+        <LeafletMap tileUrl="http://tiles.test/{z}/{x}/{y}.png" messages={nl.map} markers={crossingMarkers(boat, "nl")} wholeTrip />
+      </Provider>,
+    );
+    fireEvent.click(container.querySelector('.leaflet-marker-icon[title="Kiel"]')!);
+    const popup = await waitFor(() => container.querySelector(".leaflet-popup-content") as HTMLElement);
+    expect(popup.textContent).toBe("Kiel4 jul 2026 18:45Openen in Google MapsZoom naar deze plaats");
   });
 
   test("the line between them is dashed, unlike a leg and the dots of a route, and cannot be selected", () => {

@@ -23,15 +23,17 @@ jobs:
     env:
       BUILDX_NO_DEFAULT_ATTESTATIONS: 1
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Build the test stack
+        env:
+          APP_VERSION: ${{ github.sha }}
         run: |
           docker compose -f docker-compose.test.yml build
           docker save -o images.tar holiday-planner-test-web holiday-planner-test-api holiday-planner-test-fake
 
       - name: Keep the images for the other jobs
-        uses: actions/cache/save@v6
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: images.tar
           key: ${{ env.IMAGES_KEY }}
@@ -84,9 +86,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
           cache: npm
@@ -110,12 +112,17 @@ jobs:
           sudo apt-get install -y -q fail2ban
           bash scripts/setup-server.test.sh
 
+      # The deploy button's two halves, with a stand-in docker and curl: which version it tags on
+      # GitHub, and what the server does with it (NFR-28).
+      - name: Check the deploy scripts
+        run: bash scripts/tag-production.test.sh && bash scripts/deploy.test.sh
+
       # alloy validate, then what the log pipeline sends, in the Alloy image the script pins.
       - name: Check the server's Alloy configuration
         run: bash scripts/setup-server.alloy-test.sh
 
       - name: Restore the images of the build job
-        uses: actions/cache/restore@v6
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: images.tar
           key: ${{ env.IMAGES_KEY }}
@@ -198,9 +205,9 @@ jobs:
       matrix:
         shard: [1, 2, 3]
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
           cache: npm
@@ -208,7 +215,7 @@ jobs:
       - run: npm ci
 
       - name: Cache the Playwright browsers
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
@@ -218,7 +225,7 @@ jobs:
         run: npx playwright install --with-deps chromium webkit
 
       - name: Restore the images of the build job
-        uses: actions/cache/restore@v6
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: images.tar
           key: ${{ env.IMAGES_KEY }}
@@ -238,7 +245,7 @@ jobs:
 
       - name: Keep the Playwright report
         if: failure() || cancelled()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: playwright-report-${{ matrix.shard }}
           path: |
@@ -262,7 +269,7 @@ jobs:
       contents: read
       packages: write
     steps:
-      # Pinned to a commit: these run with the token that may push and delete the images.
+      # These run with the token that may push and delete the images.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false

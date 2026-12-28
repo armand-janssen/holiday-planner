@@ -155,10 +155,12 @@ After every push to `main` whose lint and test suites all pass, GitHub Actions p
 and `-api`, for Intel/AMD (`linux/amd64`), tagged with the full commit hash and with `main` (the
 newest). They are the images the test suites ran against and whose sizes were checked above, not
 a second build. Nothing is pushed from another branch. The same run cleans up
-(`scripts/ghcr-cleanup.sh`): of each image it keeps the 5 newest tagged versions and the one tagged
-`main`, and deletes the older ones and every untagged version older than the newest tagged one (a
+(`scripts/ghcr-cleanup.sh`): of each image it keeps the 5 newest tagged versions and those tagged
+`main` and `production` (the deploy button's, see Deploy; also its `production-request`), and deletes the older ones and every untagged version older than the newest tagged one (a
 version whose tags a re-run moved to a new one); an untagged version newer than that stays, as it
-may be a push whose tags the listing does not show yet. Neither image holds a secret: `.env` stays out of the build context (`.dockerignore`),
+may be a push whose tags the listing does not show yet. Each image names the commit it was built from in its label
+`org.opencontainers.image.revision`; the status page shows it to admins ("unknown" for an image
+built on your own machine). Neither image holds a secret: `.env` stays out of the build context (`.dockerignore`),
 and every setting is read when the container starts.
 
 A server runs these images without the sources, from `docker-compose.yml`, `scripts/backup.sh` and
@@ -225,8 +227,9 @@ logs in (root, or the one that ran `sudo`) has a key in `~/.ssh/authorized_keys`
 leaves password logins on and ends with an error that says so; Docker, whose container logs are
 kept at most 3 files of 10 MB; Caddy, with one file per site in `/etc/caddy/sites`, this one
 forwarding `planner.example.nl` to `127.0.0.1:3710` and logging every request to
-`/var/log/caddy/planner.example.nl.access.log`; fail2ban (below); the user `deploy` for the
-deploy button, without a key and without `sudo`; and Grafana Alloy when the Grafana Cloud keys are
+`/var/log/caddy/planner.example.nl.access.log`; fail2ban (below); the deploy button's timer, when
+`deploy.sh` is next to the script (see The deploy button below; without it the script says it
+skipped it); and Grafana Alloy when the Grafana Cloud keys are
 on the server (see Monitoring below; without them it says it skipped Alloy). Docker, Caddy and
 Alloy come from their own apt repositories, signed by their own keys as their install pages describe (the keys are trusted on
 their first download over TLS; their fingerprints are not pinned). Running it again changes
@@ -274,6 +277,7 @@ ORS_API_KEY=<your OpenRouteService key>
 IMAGE_PREFIX=ghcr.io/armand-janssen/holiday-planner
 IMAGE_TAG=<a full commit hash of main>
 BACKUP_HEARTBEAT_URL=<the healthchecks.io ping address>
+DEPLOY_HEARTBEAT_URL=<the ping address of another check, for the deploy button>
 ```
 
 Keep it readable for root only: `chmod 600 .env`. See Behind a reverse proxy for `TRUST_PROXY`.
@@ -293,6 +297,55 @@ docker compose pull --policy always web api && docker compose up -d --no-build
 `https://planner.example.nl/api/health` then answers `ok` (503 `unavailable` while the database
 cannot be reached); after logging in as the admin, `/status` shows the details.
 
+**The deploy button.** On GitHub: Actions > Deploy > Run workflow, on `main`, with the full commit
+hash of a version, or empty for the newest published one. The workflow (`scripts/tag-production.sh`)
+builds nothing: it gives the images CI tested and published the tag `production`. It refuses
+anything that is not a full commit hash of `main`, a version whose `web` or `api` image is not on
+ghcr.io (any but the last 5 is deleted) or does not name its commit (built before the button
+existed), and one older than the version tagged `production`. The run's summary shows the version before
+and after, and warns when `docker-compose.yml`, `.env.example` or one of the server's scripts
+changed between the two: the button does not update those, so copy them to the server by hand. GitHub holds no key to
+the server and does not know whether the update worked: the server reports that itself.
+
+On the server a systemd timer runs `scripts/deploy.sh` (installed as
+`/usr/local/sbin/holiday-planner-deploy`) every 5 minutes. When the button was used since the last
+look, it pulls both images, makes a backup, sets `IMAGE_TAG` in `.env` to the commit hash, starts the
+new version and waits at most 2 minutes until `/api/health` answers `ok`. When the pull or the
+backup fails, the running app and `.env` stay as they were. When the new version is not healthy it
+stays as it is: nothing goes back by itself, since the new version may have changed the database.
+A failed update is not tried again until you use the button again, for the same version too. A
+version you set by hand stays until you use the button again.
+
+The button refuses every version while `production` is on a commit that is not in `main`'s history. Then put
+the tag on a published version of `main` by hand, on your own machine and logged in to ghcr.io with a token that may
+write packages (never the server's), and use the button after it; the tag alone does not start an update:
+
+```sh
+docker buildx imagetools create --prefer-index=false -t ghcr.io/armand-janssen/holiday-planner-web:production ghcr.io/armand-janssen/holiday-planner-web:<commit hash>
+docker buildx imagetools create --prefer-index=false -t ghcr.io/armand-janssen/holiday-planner-api:production ghcr.io/armand-janssen/holiday-planner-api:<commit hash>
+```
+
+To set it up, also on an existing server, from your checkout and then on the server:
+
+```sh
+scp scripts/setup-server.sh scripts/setup-server.alloy scripts/deploy.sh root@<server>:
+ssh root@<server> bash setup-server.sh planner.example.nl 3710
+# once, on the server: is the timer there, and does a look succeed?
+systemctl list-timers holiday-planner-deploy.timer
+systemctl start holiday-planner-deploy && journalctl -u holiday-planner-deploy -n 20
+```
+
+It uses the server's own login to ghcr.io (root's, see Images from GitHub) and does nothing until the button is used
+for the first time. A server built with an earlier version of the script has an account `deploy` that nothing uses any
+more: `userdel -r deploy` removes it (look first with `ls -A /home/deploy/.ssh` that nobody put a key there). A newer `deploy.sh` gets there the same way. For an e-mail when something is wrong, make a check on
+[healthchecks.io](https://healthchecks.io) (period 5 minutes, grace time 45 minutes, as an update can take a while) and
+put its ping address in `.env` as `DEPLOY_HEARTBEAT_URL` (`https` only): it gets a ping after each
+good look, and a failure ping when a look or an update fails, for example because the
+registry login expired. After a failed update the next good look, 5 minutes later, turns the check
+green again: that says the timer works, not that the update did.
+`journalctl -u holiday-planner-deploy` shows each update with the version before and after, and why one failed;
+Grafana Cloud shows the same lines (see Monitoring). Keep the check's address out of git.
+
 **An update by hand**, with a backup right before it (it deletes no old ones):
 
 ```sh
@@ -302,7 +355,25 @@ docker compose exec backup sh /backup.sh now
 docker compose pull --policy always web api && docker compose up -d --no-build
 ```
 
-When the new version is not right, go back as described at the end of Images from GitHub.
+This also finishes an update by the button that failed or was cut off by a restart of the server.
+
+**Going back by hand.** The version before is in `journalctl -u holiday-planner-deploy`, and so is
+the backup made right before the update. A version this server ran before is still on it (`docker
+images`), also when ghcr.io no longer has it. When the newer version did not change the database,
+set `IMAGE_TAG` in `.env` to the older commit hash and run the last line below. When it did, or when you are not
+sure, restore that backup too; **what was changed in the app since the update is then gone**:
+
+```sh
+cd /opt/holiday-planner
+docker compose exec backup sh /backup.sh now   # the current state, in case you want it back
+# set IMAGE_TAG in .env to the older commit hash
+docker image inspect ghcr.io/armand-janssen/holiday-planner-{web,api}:<the older hash> >/dev/null || docker compose pull --policy always web api
+docker compose down -v                         # deletes the current database; see Restore in Backups
+docker compose run --rm backup sh /backup.sh restore holiday-planner-<time>.sql.gz
+docker compose up -d --no-build
+```
+
+The timer leaves that version alone until you use the button again.
 
 **Failed logins (fail2ban).** fail2ban reads Caddy's access log of this site. An address that gets
 5 answers `401` (wrong name or password) or `429` (locked, see `LOGIN_MAX_ATTEMPTS`) to the login
@@ -325,11 +396,12 @@ scripts/setup-server.container-test.sh` runs the whole script twice and more in 
 container (a few minutes, not in CI; a container cannot turn swap on, so there a stand-in `swapon`
 shows what the script turns on). Caddy's access log leaves out invitation tokens, which alone
 let anyone join a trip: they are written as `REDACTED`, and the request headers `Referer`,
-`Next-Url` and `Next-Router-State-Tree` are not logged. That covers the access log only: Caddy's
+`Next-Url` and `Next-Router-State-Tree` are not logged. Cookies and authorization headers Caddy
+redacts by itself. That covers the access log only: Caddy's
 own log (`journalctl -u caddy`) can still show a full address when the app does not answer.
 
-**Monitoring (Grafana Cloud).** Grafana Alloy sends the logs of the app's containers and the
-server's processor, memory and disk figures to Grafana Cloud's free plan (NFR-31). The script
+**Monitoring (Grafana Cloud).** Grafana Alloy sends the logs of the app's containers, Caddy's
+access logs and the server's processor, memory and disk figures to Grafana Cloud's free plan (NFR-31). The script
 installs it only when the keys are on the server, in `/etc/grafana-cloud.env`, readable by root
 only (the script makes it so): systemd reads that file as the unit's environment file, so the
 `alloy` user never reads it, and the keys are in no image, no log and not in this repository.
@@ -359,15 +431,18 @@ and service into its log lines, which a container only gets when it is created. 
 keys restarts Alloy, so a changed key in `/etc/grafana-cloud.env` takes effect with a rerun. The
 configuration is `scripts/setup-server.alloy` (installed as `/etc/alloy/config.alloy`); CI checks
 it with `bash scripts/setup-server.alloy-test.sh`: `alloy validate`, then its log pipeline over
-sample lines, in the Alloy image pinned there.
+sample lines, in the Alloy image pinned there. The whole chain with the real Caddy, fail2ban and
+Alloy and a local Loki, log rotation included, is step 12 of `bash
+scripts/setup-server.container-test.sh` (by hand).
 
 What is sent: every log line of the containers of the compose project `holiday-planner` (web,
 api, db, backup, and any service added later), labelled `service`, `project` and `stream`; and,
 every minute, the `cpu`, `loadavg`, `meminfo`, `filesystem`, `diskstats`, `stat`, `time`, `uname`
 and `os` figures of the server (job `integrations/unix`, instance the server's host name), which
-also fill Grafana's Linux node dashboard (uptime, host name, kernel, OS). Nothing else: not
-journald (Caddy's own log there can hold an invitation token when the app does not answer), not
-Caddy's access log, not another app's containers. What the app logs: no password, session cookie
+also fill Grafana's Linux node dashboard (uptime, host name, kernel, OS); and of journald only the
+log of the deploy button's updates (`holiday-planner-deploy.service`), labelled `service="deploy"`; and Caddy's access logs (below). Nothing else: not the
+rest of journald (Caddy's own log there can hold an invitation token when the app does not answer),
+not another app's containers. What the app logs: no password, session cookie
 or API key; the database stores sessions and invitations as hashes only. The API masks an
 invitation's token in its own error line, but the web app logs it when it cannot reach the API
 (`Failed to proxy http://api:3001/invites/<token>/accept`): Alloy replaces such a token with
@@ -375,7 +450,24 @@ invitation's token in its own error line, but the web app logs it when it cannot
 a failed request's address with its query, so search words and coordinates can be in what is
 sent.
 
-Alloy reads Docker's log files from disk, with read access to all files (`CAP_DAC_READ_SEARCH`)
+*Caddy's access logs* are sent whole: every request to every site with a
+`/var/log/caddy/<domain>.access.log`, a second app's too, with the visitor's IP address, user agent,
+path and query, status and duration. Labels are only `service="caddy"` and `filename` (one per
+site); the time is that of the request. Not in it: cookies, authorization headers (Caddy redacts
+them) and passwords (they are in the request's body, which Caddy does not log); an invitation's
+token is `REDACTED` in every field. A second app that puts secrets of its own in an address must
+redact them in its site block, or stay out by another file name. The first start sends what the
+current log holds of the last week; older lines Grafana Cloud refuses.
+
+Grafana Cloud's free plan keeps logs 14 days. That is also its minimum, so it cannot be set shorter
+(its documentation, December 2026: "the minimum retention period is 14 days for free accounts").
+After those days the lines are gone there; on the server Caddy's
+files stay longer (a new one at 100 MB; the last 10 are kept, up to 90 days). The plan takes 50 GB of logs a month. A line is 1 to 2 kB, so that is over 25 million requests a month;
+a thousand page views a day of 50 requests each are about 3 GB. Someone who floods the site can use it up;
+Grafana Labs' forum says it then discards new logs, the containers' too, until the next month, at no cost.
+
+Alloy reads Docker's log files and Caddy's (the `caddy` user's, mode 0600, which stay so) from disk,
+with read access to all files (`CAP_DAC_READ_SEARCH`, its one extra right; its package also puts it in the groups `adm` and `systemd-journal`)
 but not the Docker socket, whose `docker` group would make the `alloy` user root. Homes, `/opt`
 (the app's `.env` and backups) and Docker's volumes (the database) are hidden from it
 (`/etc/systemd/system/alloy.service.d/holiday-planner.conf`). Its web page listens on
@@ -397,6 +489,17 @@ On the server, `curl -s 127.0.0.1:12345/metrics | grep -E
 'loki_write_(sent|dropped)_entries_total|prometheus_remote_storage_samples_(total|failed_total)'`
 shows what Alloy sent and what failed.
 
+The updates by the deploy button: `{service="deploy"}` shows every line of them, and
+`{service="deploy"} |~ "is live|FAILED"` only which version went live when and why an update (or a
+look) failed.
+
+The requests, from Caddy's access logs (add `|= "planner.example.nl"` for one site):
+
+- server errors (5xx): `{service="caddy"} | json status="status" | status >= 500`
+- failed logins (what fail2ban counts):
+  `{service="caddy"} |~ "\"X-Middleware-Rewrite\":\\[\"[a-z]+://[^\"]*/auth/login" | json status="status", method="request.method" | method="POST" | status=~"401|429"`
+- slower than 2 seconds: `{service="caddy"} | json seconds="duration" | seconds > 2`
+
 **The check from outside and the alerts**, in Grafana Cloud (steps from Grafana's documentation
 of December 2026; the exact labels on screen may differ):
 
@@ -417,6 +520,14 @@ of December 2026; the exact labels on screen may differ):
    condition: is above 80. A folder, an evaluation group of 1 minute, pending period 5 minutes; for
    No data choose Alerting (Alloy stopped sending is worth an e-mail too). Your contact point.
    Save rule.
+
+4. *The alert "update failed".* As 3, with the logs data source and the query
+   `sum(count_over_time({service="deploy"} |= "FAILED" [10m]))`, condition: is above 0, pending period 0; for No data choose
+   Normal (no failure gives no data). healthchecks.io (`DEPLOY_HEARTBEAT_URL`) reports the same by
+   e-mail, and also a timer that stopped, which this alert does not see.
+5. *The alert "server errors".* As 4, with the query
+   `sum(count_over_time({service="caddy"} | json status="status" | status >= 500 [5m]))`, condition:
+   is above 0 (raise it when single errors are too much mail); for No data choose Normal.
 
 Not verified in Grafana Cloud's screens: these steps are from its documentation only.
 

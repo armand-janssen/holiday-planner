@@ -52,13 +52,12 @@ async function longTrip(page: Page, request: Parameters<typeof createUser>[0], t
 test("the POIs are searched and filtered by category and stay together; the filters stay when another tab is opened, one button clears them, and nothing is asked for", async ({ page, request }, testInfo) => {
   const phone = testInfo.project.name === "phone";
   const { tripUrl, stayIds } = await longTrip(page, request, testInfo);
-  // The page asks for the driving times by itself once it runs, on a slow machine after the network has been idle.
+  // The driving times are all the page asks for by itself, once it runs.
   const legs = page.waitForResponse((response) => response.url().endsWith("/legs"));
   await page.goto(`${tripUrl}?tab=pois`);
   await expect(listed(page)).toHaveCount(12);
   await expect(clear(page)).toHaveCount(0);
   await legs;
-  await page.waitForLoadState("networkidle");
   const asked: string[] = [];
   page.on("request", (request) => new URL(request.url()).pathname.startsWith("/api/") && asked.push(request.url()));
 
@@ -158,7 +157,7 @@ test("while selecting, a group's checkbox takes only the rows that show, and wha
   expect(pois.filter(({ stayId }) => stayId === stayIds[2]).map(({ place }) => place.name).sort()).toEqual(["Plek 10", "Plek 11", "Plek 12", "Plek 5"]);
 });
 
-test("a reader searches the stays and filters them by type, in Dutch in a Dutch browser", async ({ page, request, browser }, testInfo) => {
+test("a reader searches the stays and filters them by type, in Dutch in a Dutch browser; the filters stay when another tab is opened", async ({ page, request, browser }, testInfo) => {
   const { tripUrl } = await longTrip(page, request, testInfo);
   const invite = await page.request.post(`/api${tripUrl}/invites`, { data: { permission: "reader" } });
   expect(invite.status()).toBe(201);
@@ -180,5 +179,17 @@ test("a reader searches the stays and filters them by type, in Dutch in a Dutch 
   await expect(listed(theirs)).toHaveCount(3);
   await expect(main(theirs).getByText(matching(nl.stays, 3, 6), { exact: true }).first()).toBeVisible();
   await expectNoSidewaysScroll(theirs);
+  // Closing, the menu gives the focus back to its button: only then is there typing in the search field.
+  await theirs.keyboard.press("Escape");
+  await expect(menu(theirs, nl.stays.type)).toBeFocused();
+  // Both filters are still there after a look at another tab.
+  await search(theirs, nl).stays.fill("camping");
+  await expect(listed(theirs)).toHaveCount(2);
+  await openTab(theirs, nl.pois.title);
+  await expect(listed(theirs)).toHaveCount(12);
+  await openTab(theirs, nl.stays.title);
+  await expect(search(theirs, nl).stays).toHaveValue("camping");
+  await expect(menu(theirs, nl.stays.type)).toHaveText(`${nl.stays.type} (1)`);
+  await expect(listed(theirs)).toHaveCount(2);
   await context.close();
 });

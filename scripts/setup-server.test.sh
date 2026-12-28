@@ -42,7 +42,12 @@ put "$work/file" 644 <<<"one" >/dev/null
 [[ $changed == 1 && $(cat "$work/file") == one ]] || fail "put did not write a new file"
 put "$work/file" 644 <<<"one" >/dev/null
 [[ $changed == 0 ]] || fail "put wrote a file whose content was the same"
+exec 7<"$work/file"
 put "$work/file" 644 < <(echo two) >/dev/null
+# A running script reads on in the file it was started from: put replaces a file, it does not write into it.
+[[ $(cat <&7) == one ]] || fail "put wrote into the file in place"
+exec 7<&-
+[[ -z $(find "$work" -name '*.new') ]] || fail "put left its temporary file"
 [[ $changed == 1 && $(cat "$work/file") == two ]] || fail "put did not report a changed file"
 if echo three | put "$work/file" 644 2>/dev/null; then fail "put ran in a pipe"; fi
 [[ $(cat "$work/file") == two ]] || fail "put wrote from a pipe"
@@ -57,7 +62,8 @@ if grep -qi -- '-X-Middleware-Rewrite' <<<"$site"; then fail "caddy_site removes
 grep -qx $'\t\tStrict-Transport-Security "max-age=31536000"' <<<"$site" || fail "caddy_site sends no HSTS header"
 grep -qx $'\t\t-X-Powered-By' <<<"$site" || fail "caddy_site keeps X-Powered-By"
 for field in 'request>uri regexp (/invites?/)' 'request>headers>Referer delete' 'request>headers>Next-Url delete' \
-  'request>headers>Next-Router-State-Tree delete' 'resp_headers>X-Middleware-Rewrite regexp (/invites?/)'; do
+  'request>headers>Next-Router-State-Tree delete' 'resp_headers>Location regexp (/invites?/)' \
+  'resp_headers>Refresh regexp (/invites?/)' 'resp_headers>X-Middleware-Rewrite regexp (/invites?/)'; do
   grep -qF "$field" <<<"$site" || fail "caddy_site does not filter $field"
 done
 
@@ -92,6 +98,12 @@ if out=$(chown() { :; }; ALLOY_KEYS=$work/keys.env ALLOY_CONFIG=$work/none.alloy
 # shellcheck disable=SC2317,SC2329 # monitoring calls the chown
 if out=$(chown() { :; }; ALLOY_KEYS=$work/keys.env monitoring 2>&1); then fail "monitoring went on with an empty key"; fi
 [[ $out == "setup-server: $work/keys.env has no value for GCLOUD_RW_API_KEY" ]] || fail "monitoring with an empty key: $out"
+
+# The deploy button's timer: skipped, saying so, when deploy.sh is not next to the script (cloud-init).
+# With it: setup-server.container-test.sh. Alloy sends the log of the very unit the script installs.
+out=$(DEPLOY_SCRIPT=$work/no-deploy.sh deploy_button)
+[[ $out == "setup-server: skipped the deploy button: no $work/no-deploy.sh (see Deploy in the README)" ]] || fail "deploy_button without deploy.sh: $out"
+grep -qF "\"_SYSTEMD_UNIT=$DEPLOY_UNIT.service\"" "$here/setup-server.alloy" || fail "Alloy does not read the log of $DEPLOY_UNIT.service"
 
 # Swap: 2 GB by default; a wrong size, or 0, is refused or skipped; a server with a swap of its own
 # keeps it; too little free disk stops it before anything is written. swapon is a stand-in here
