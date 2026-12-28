@@ -1,11 +1,11 @@
 meta {
-  name: The owner logs out
+  name: The owner deletes the trip
   type: http
   seq: 62
 }
 
-post {
-  url: {{apiUrl}}/auth/logout
+delete {
+  url: {{apiUrl}}/trips/{{loosePoisTripId}}
   body: json
   auth: none
 }
