@@ -7,6 +7,11 @@ export function formatDate(date: Date, locale: Locale): string {
   return new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeZone: "UTC" }).format(date);
 }
 
+/** The dates of a trip or a stay, given as calendar days, e.g. "5 jul 2026 – 8 jul 2026". */
+export function formatDateRange(from: string, to: string, locale: Locale): string {
+  return `${formatDate(new Date(from), locale)} – ${formatDate(new Date(to), locale)}`;
+}
+
 /** A number; with `decimals`, rounded to exactly that many (a distance in km has one). */
 export function formatNumber(value: number, locale: Locale, decimals?: number): string {
   return new Intl.NumberFormat(locale, { minimumFractionDigits: decimals, maximumFractionDigits: decimals }).format(value);

@@ -2,7 +2,7 @@
 
 import { deviceDate, todayOnStrip, tripStrip, type Crossing, type CrossingDates, type ListedStay, type StayDates } from "@holiday-planner/shared";
 import type { BoxProps } from "@chakra-ui/react";
-import { formatDate } from "../format.ts";
+import { formatDateRange } from "../format.ts";
 import type { Locale, Messages } from "../messages.ts";
 import { tabAddress } from "../trip-tabs.ts";
 import { Button } from "./button.tsx";
@@ -63,7 +63,6 @@ export function TripPageStrip({
 }) {
   const { show } = useShownPlace();
   const { segments, label, today } = useStrip(trip, stays, crossings, messages);
-  const date = (day: string) => formatDate(new Date(day), locale);
   const button = (kind: ShownKind, id: string, name: string, from: string, to: string) => (
     <Button
       variant="ghost"
@@ -71,7 +70,7 @@ export function TripPageStrip({
       h="full"
       minW="0"
       px="0"
-      aria-label={fill(messages.timeline.stripSegment, { name, dates: `${date(from)} – ${date(to)}` })}
+      aria-label={fill(messages.timeline.stripSegment, { name, dates: formatDateRange(from, to, locale) })}
       onClick={() => {
         // The address names the tab, as choosing the tab does (TripWorkspace).
         window.history.replaceState(null, "", tabAddress(trip.id, "timeline"));

@@ -4,7 +4,7 @@ import { Link } from "@chakra-ui/react";
 import { STAY_TYPES, type Stay } from "@holiday-planner/shared";
 import NextLink from "next/link";
 import { useRef, useState } from "react";
-import { formatDate } from "../format.ts";
+import { formatDateRange } from "../format.ts";
 import { actionIcons, sectionIcons, stayTypeIcons } from "../icons.ts";
 import { filtersInUse, matches, noFilters } from "../list-filter.ts";
 import type { Locale, Messages } from "../messages.ts";
@@ -76,9 +76,7 @@ export function TripStays({
                   <NextLink href={`/trips/${tripId}/stays/${stay.id}`}>{stay.place.name}</NextLink>
                 </Link>
                 <Chip>{t.types[stay.type]}</Chip>
-                <Chip>
-                  {formatDate(new Date(stay.arrivalDate), locale)} – {formatDate(new Date(stay.departureDate), locale)}
-                </Chip>
+                <Chip>{formatDateRange(stay.arrivalDate, stay.departureDate, locale)}</Chip>
               </RowFacts>
             </ListRow>
           ))}
