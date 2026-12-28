@@ -85,7 +85,7 @@ points of interest (museum, other city, village, winery etc.), and by assigning 
   gives a stay dates later, by the rules of FR-07 and FR-08, or takes them away. Then its POIs stay assigned and lose their day and order.
   Not there yet: these stays on the trip's map, and assigning POIs to them in the app (the API accepts it).
 - FR-05: The user can add, edit and remove stays, and the options of a stay (FR-09). The order follows the
-  arrival dates; there is no separate manual reorder. The confirmation for removing a stay says how many
+  arrival dates, with the stays without dates (FR-04) last; there is no separate manual reorder. The confirmation for removing a stay says how many
   POIs lose their stay and how many other options go with it.
 - FR-07: Stays must fall within the trip's start and end date and may not overlap
   (a stay may start on the day the previous one ends). Gaps between stays are allowed.
@@ -252,7 +252,7 @@ points of interest (museum, other city, village, winery etc.), and by assigning 
 
 ### 4.3 Routing and travel times
 - FR-20: If the trip has a home location, the app calculates the routes
-  home → first stay or crossing (FR-08) and last stay or crossing → home.
+  home → first stay with dates (FR-04) or crossing (FR-08) and last stay with dates or crossing → home.
 - FR-21: The app calculates the route between consecutive stays and crossings, in the order of the
   journey, which has only stays with dates (FR-04): stays and crossings together by start date, then end date, so a crossing within one day
   comes after the stay that ends that day and before the one that starts; crossings within the same
