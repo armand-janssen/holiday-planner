@@ -11,12 +11,12 @@ export const legName = (leg: Pick<Leg, "from" | "to">, t: Messages["legs"]) => t
 
 /**
  * The distance and travel time of a leg, or of a drive of an option (null: not there yet), as chips; until they are there, placeholders that take their
- * place; in their place, why the leg has none; with `error` (the legs were refused), a dash.
+ * place; in their place, why the leg has none; with `error` (no numbers are on their way: the legs were refused, or the drives are not asked for yet), a dash.
  */
 export function LegFacts({ leg, error, locale, messages: t }: { leg: Drive | Pick<Leg, "from" | "to"> | null; error: boolean; locale: Locale; messages: Messages["legs"] }) {
   // In the place of the numbers, in words: why this leg has none.
   if (leg && "status" in leg) return <Chip>{leg.status === "no_route" ? t.noRoute : t.unavailable}</Chip>;
-  // No numbers will come: the message under the list says why.
+  // No numbers are on their way: what is under the list says why.
   if (error) return <Text as="span">–</Text>;
   return (
     <>
