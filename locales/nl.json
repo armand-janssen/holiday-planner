@@ -502,6 +502,7 @@
     },
     "copy": "Link kopiëren",
     "copied": "Gekopieerd",
+    "notCopied": "De link kon niet worden gekopieerd. Selecteer de link om die zelf te kopiëren.",
     "role": "Jouw rol: {role}",
     "noMembers": "Er doet nog niemand anders mee aan deze reis. Maak een uitnodigingslink om iemand toe te voegen.",
     "memberPermission": "Recht van {name}",
