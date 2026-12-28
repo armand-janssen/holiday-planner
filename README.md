@@ -17,6 +17,9 @@ from enough addresses every window; Caddy's access log shows such a run as login
 When that proxy sends no header, the web app fills in the address it sees itself; since the image
 runs Next's standalone server (#125) that is `172.x.x.x` instead of `::ffff:172.x.x.x`, so failed
 logins counted before the update stop counting once, for one window (`LOGIN_ATTEMPT_WINDOW_MINUTES`).
+The app's answers under `/api` name its internal API address in the response header
+`x-middleware-rewrite`: the Caddy of `scripts/setup-server.sh` masks it, and another proxy should mask
+or drop it too (mask it, not drop it, when fail2ban reads that proxy's log; see Failed logins under Deploy).
 
 ## Place details
 
@@ -306,7 +309,12 @@ When the new version is not right, go back as described at the end of Images fro
 within 10 minutes cannot reach ports 80 and 443 for an hour; this jail leaves SSH open to it. A
 login is a `POST` that the web app forwarded to the API's `/auth/login`, whatever path the visitor
 typed (`/api/auth/./login` is the login too): Caddy logs that from the response header
-`X-Middleware-Rewrite`, which the app sets. The address is the one of the connection, not a
+`X-Middleware-Rewrite`, which the app sets and in which Caddy replaces the API's internal address
+by `app://`, for the visitor and the log alike. Do not remove that header in Caddy: it is then gone
+from the log too, and nobody is blocked any more. The filter matches the header with and without
+the replacement, so a server built with an older script can get the newer site block (run the
+script again, see above) before or after an update of the app, in any order, and keeps blocking.
+The address is the one of the connection, not a
 header; an IPv6 visitor is blocked per address, so one with a /64 of them gets past fail2ban, but
 not past the app's own locks: per username and address (an IPv6 address by its /64), and per
 username from all addresses together (`LOGIN_MAX_USERNAME_ATTEMPTS`, see Behind a reverse proxy). fail2ban's package also

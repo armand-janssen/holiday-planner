@@ -235,7 +235,11 @@ caddy_site() {
   cat <<EOF
 # Written by setup-server.sh for the holiday planner. Another app gets a file of its own here.
 $domain {
-	reverse_proxy 127.0.0.1:$port
+	reverse_proxy 127.0.0.1:$port {
+		# The API's own address stays inside. Not removed: what goes here is what the log below gets,
+		# and fail2ban finds a failed login by this header's path.
+		header_down X-Middleware-Rewrite "^[a-z]+://[^/?]*" "app://"
+	}
 	# Browsers come back over HTTPS only. The app's other security headers come from the app itself.
 	header {
 		Strict-Transport-Security "max-age=31536000"
@@ -283,7 +287,8 @@ EOF
 # LOGIN_MAX_ATTEMPTS) that the web app forwarded to the API's /auth/login. That is what the app
 # did, whatever path the visitor typed (/api/auth/./login is the login too): the response header
 # X-Middleware-Rewrite names it, among the response headers, which the app alone sets: the API's
-# address, then exactly /auth/login, then the end or a query (the e2e test in auth.spec.ts checks
+# address (app:// since caddy_site masks it; a site block of before still logs the address, and
+# both match), then exactly /auth/login, then the end or a query (the e2e test in auth.spec.ts checks
 # that the web app still sends it). The address is the connection's (remote_ip), not a header
 # the visitor sets. JSON escapes a quote inside a value, so a value cannot pose as a key.
 fail2ban_filter() {

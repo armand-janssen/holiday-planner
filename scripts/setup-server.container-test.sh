@@ -68,7 +68,7 @@ changed=$(find /etc /home /var/log/caddy /swapfile -newer /root/marker)
 echo "4. another port: the site file is rewritten and Caddy reloaded"
 run planner.example.test 3711 || fail "the run with another port failed"
 has "wrote /etc/caddy/sites/planner.example.test.caddy"
-grep -qx $'\treverse_proxy 127.0.0.1:3711' /etc/caddy/sites/planner.example.test.caddy || fail "the site does not forward to 3711"
+grep -qx $'\treverse_proxy 127.0.0.1:3711 {' /etc/caddy/sites/planner.example.test.caddy || fail "the site does not forward to 3711"
 reloads
 
 echo "5. another jail value (a newer script): the jail is rewritten and fail2ban restarted"
@@ -127,5 +127,20 @@ run planner.example.test 3711 || fail "the run with a swap of its own failed"
 has "unchanged swap: the server has its own (/dev/sda3)"
 [[ ! -e /swapfile ]] || fail "a swap file was made next to the server's own swap"
 if grep -q swapfile /etc/fstab; then fail "the fstab line was written next to the server's own swap"; fi
-echo "container-test: all ten right"
+echo "11. the site block in the installed Caddy: a failed login does not name the API's address, and fail2ban still finds it in the log"
+printf '%s\n' '{' 'local_certs' 'skip_install_trust' 'admin off' '}' 'import /etc/caddy/sites/*.caddy' \
+  'http://:3711 {' 'header X-Middleware-Rewrite http://api:3001/auth/login' 'respond 401' '}' >/root/live.caddyfile
+caddy run --config /root/live.caddyfile --adapter caddyfile >/root/live.log 2>&1 &
+caddy_pid=$!
+answer=$(curl -sk --retry 10 --retry-all-errors --retry-delay 1 --resolve planner.example.test:443:127.0.0.1 \
+  -o /dev/null -D - -X POST https://planner.example.test/api/auth/login) || { cat /root/live.log >&2; fail "Caddy did not answer"; }
+kill "$caddy_pid" && wait "$caddy_pid" || true
+grep -qi '^x-middleware-rewrite: app:///auth/login' <<<"$answer" || fail "the rewrite header is not masked: $answer"
+if grep -q 'api:3001' <<<"$answer"; then fail "the answer names the API's address: $answer"; fi
+grep -qF '"X-Middleware-Rewrite":["app:///auth/login"]' /var/log/caddy/planner.example.test.access.log ||
+  fail "the access log does not hold the masked header: $(cat /var/log/caddy/planner.example.test.access.log)"
+found=$(fail2ban-regex /var/log/caddy/planner.example.test.access.log /etc/fail2ban/filter.d/holiday-planner-login.conf)
+grep -q '^Lines: 1 lines, 0 ignored, 1 matched' <<<"$found" ||
+  fail "fail2ban does not find the failed login: $(cat /var/log/caddy/planner.example.test.access.log)"
+echo "container-test: all eleven right"
 CHECKS
