@@ -504,10 +504,16 @@ test.each([
   expect(screen.getAllByRole("list").map((list) => list.getAttribute("aria-label")).filter(Boolean)).toEqual([looseName]);
 });
 
-test("with only stays without dates POIs can be assigned to them, by who may edit, and there is no distance to explain", () => {
+test("with only stays without dates POIs can be assigned to them, by who may edit, and there is no distance to explain", async () => {
+  const fetchMock = answering(noContent);
   show([poi("5", "Rijks", null)], { stays: [loose] });
-  expect(screen.getByRole("button", { name: en.pois.select })).toBeTruthy();
   expect(screen.queryByText(en.pois.straightLine)).toBeNull();
+  press(en.pois.select);
+  await tick(box("Rijks"));
+  fireEvent.change(choice(), { target: { value: "9" } });
+  press(en.pois.assign);
+  await waitFor(() => expect(screen.getByRole("status").textContent).toBe("1 POI assigned to Los (Without dates)."));
+  expect(fetchMock.mock.calls.map(([address, init]) => [address, JSON.parse(String(init?.body))])).toEqual([["/api/trips/7/pois/stay", { poiIds: ["5"], stayId: "9" }]]);
   cleanup();
   show([poi("6", "Brug", "9")], { stays: [loose], readOnly: true });
   expect(rows(screen.getByRole("list", { name: "Los (Without dates)" }))).toHaveLength(1);

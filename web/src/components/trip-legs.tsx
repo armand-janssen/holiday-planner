@@ -90,8 +90,8 @@ export function TripLegs({
 
   const map = (
     <TripHome
+      // Every stay: one without dates is on the map too.
       {...props}
-      stays={props.stays}
       crossings={crossings}
       messages={messages}
       // A leg without a route has no line.
