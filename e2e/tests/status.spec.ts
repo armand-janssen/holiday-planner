@@ -46,4 +46,5 @@ test("the status page is for admins only", async ({ page, request }, testInfo) =
   await expect(page.getByRole("main")).not.toContainText(en.status.apiReachable);
   await expect(page.getByRole("main")).not.toContainText(en.status.databaseReachable);
   await expect(page.getByRole("main")).not.toContainText(en.status.version.split("{")[0]);
+  await expect(page.getByRole("main")).not.toContainText(en.status.versionUnknown);
 });

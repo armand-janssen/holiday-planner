@@ -44,7 +44,7 @@ read_revision "$images-web:production"
 previous=$revision
 if [[ -n $previous ]]; then
   git merge-base --is-ancestor "$previous" HEAD 2>/dev/null ||
-    refuse "The version tagged production ($previous) is not a commit of main, so older or newer cannot be told: tag a version of main production by hand first"
+    refuse "The version tagged production ($previous) is not a commit of main, so older or newer cannot be told: put the tag on a version of main by hand first, see Deploy in the README"
   git merge-base --is-ancestor "$previous" "$version" ||
     refuse "$version is older than the version tagged production ($previous), which may have changed the database: go back by hand, see Deploy in the README"
 fi

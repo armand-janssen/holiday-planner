@@ -12,6 +12,7 @@ fail() { echo "selftest: FAIL, $*" >&2; cat "$work/out" >&2; exit 1; }
 # The label's name comes from the Dockerfiles, which write it.
 # shellcheck disable=SC2016 # the Dockerfile's own $APP_VERSION
 COMMIT_LABEL=$(sed -n 's/^LABEL \(.*\)=\$APP_VERSION$/\1/p' "$here/../web/Dockerfile" "$here/../api/Dockerfile" | sort -u)
+[[ $COMMIT_LABEL =~ ^[a-z.]+$ ]] || { echo "selftest: FAIL, no single label name in the Dockerfiles: '$COMMIT_LABEL'" >&2; exit 1; }
 export COMMIT_LABEL
 
 mkdir "$work/bin" "$work/repo"

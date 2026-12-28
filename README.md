@@ -316,6 +316,15 @@ stays as it is: nothing goes back by itself, since the new version may have chan
 A failed update is not tried again until you use the button again, for the same version too. A
 version you set by hand stays until you use the button again.
 
+The button refuses every version while `production` is on a commit that is not in `main`'s history. Then put
+the tag on a published version of `main` by hand, on your own machine and logged in to ghcr.io with a token that may
+write packages (never the server's), and use the button after it; the tag alone does not start an update:
+
+```sh
+docker buildx imagetools create --prefer-index=false -t ghcr.io/armand-janssen/holiday-planner-web:production ghcr.io/armand-janssen/holiday-planner-web:<commit hash>
+docker buildx imagetools create --prefer-index=false -t ghcr.io/armand-janssen/holiday-planner-api:production ghcr.io/armand-janssen/holiday-planner-api:<commit hash>
+```
+
 To set it up, also on an existing server, from your checkout and then on the server:
 
 ```sh
