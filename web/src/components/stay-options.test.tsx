@@ -284,7 +284,7 @@ const compared = (messages: typeof en = en) =>
 
 test.each(languages)("the drives are asked for with the button only; each row then has its own, and the others the difference with the chosen one, in %s", async (locale, messages) => {
   const t = messages.stays;
-  let release = (_answer: Response) => {};
+  let release: (answer: Response) => void = () => {};
   // A reader compares too.
   const fetchMock = open(three, messages, true, () => new Promise((resolve) => (release = resolve)));
   const [from, to] = [named(t.driveFrom, "Thuis"), named(t.driveTo, hostile)];

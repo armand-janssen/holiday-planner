@@ -67,8 +67,9 @@ test("no row moves when the drives come, with ten options, long names and long d
   await api("POST", `${trip}/crossings`, { from: place(`Kiel ${"Schwedenkai".repeat(5)}`, 52.7), to: place("Oslo", 53), departureDate: "2026-07-16", arrivalDate: "2026-07-17" });
   // Held back, so what shows meanwhile is measured too; one of every kind of answer, and nothing is asked of the routing service.
   let release = () => {};
+  let held = Promise.resolve();
   await page.route("**/options/drives", async (route) => {
-    await new Promise<void>((resolve) => (release = resolve));
+    await held;
     const long = { distanceMeters: 1234500, durationSeconds: 45_240 };
     const after = (index: number) =>
       index === 3 ? { status: "unavailable" } : index === 4 ? { status: "no_route" } : { distanceMeters: 1_000_000 * (index % 3), durationSeconds: 36_000 * (index % 3) };
@@ -80,6 +81,7 @@ test("no row moves when the drives come, with ten options, long names and long d
     await page.goto(stay);
     await expect(rows(page)).toHaveCount(10);
     const before = await tops();
+    held = new Promise((resolve) => (release = resolve));
     await button(page, t.compareDrives).click();
     await expect(main(page).getByText(t.calculatingDrives)).toBeVisible();
     expect(await tops()).toEqual(before);
