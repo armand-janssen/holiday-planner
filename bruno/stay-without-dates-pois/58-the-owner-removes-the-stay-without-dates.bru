@@ -1,0 +1,19 @@
+meta {
+  name: The owner removes the stay without dates
+  type: http
+  seq: 58
+}
+
+delete {
+  url: {{apiUrl}}/trips/{{loosePoisTripId}}/stays/{{loosePoisStayId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {}
+}
+
+assert {
+  res.status: eq 204
+}

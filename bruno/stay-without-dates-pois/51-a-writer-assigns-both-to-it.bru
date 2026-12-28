@@ -1,0 +1,19 @@
+meta {
+  name: A writer assigns both to it
+  type: http
+  seq: 51
+}
+
+put {
+  url: {{apiUrl}}/trips/{{loosePoisTripId}}/pois/stay
+  body: json
+  auth: none
+}
+
+body:json {
+  {"poiIds": ["{{loosePoisOneId}}", "{{loosePoisTwoId}}"], "stayId": "{{loosePoisStayId}}"}
+}
+
+assert {
+  res.status: eq 204
+}

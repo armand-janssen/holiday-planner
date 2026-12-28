@@ -1,0 +1,29 @@
+meta {
+  name: A writer adds a POI to it
+  type: http
+  seq: 47
+}
+
+post {
+  url: {{apiUrl}}/trips/{{loosePoisTripId}}/pois
+  body: json
+  auth: none
+}
+
+body:json {
+  {"place": {"name": "Drie", "lat": {{loosePoisPoi}}, "lon": 5}, "category": "museum", "source": "map-click", "stayId": "{{loosePoisStayId}}"}
+}
+
+assert {
+  res.status: eq 201
+}
+
+script:post-response {
+  bru.setVar("loosePoisThreeId", res.getBody().id);
+}
+
+tests {
+  test("assigned, without a day or order", function () {
+    expect(res.getBody()).to.include({ stayId: bru.getVar("loosePoisStayId"), day: null, dayOrder: null });
+  });
+}

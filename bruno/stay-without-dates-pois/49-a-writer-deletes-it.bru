@@ -1,0 +1,19 @@
+meta {
+  name: A writer deletes it
+  type: http
+  seq: 49
+}
+
+delete {
+  url: {{apiUrl}}/trips/{{loosePoisTripId}}/pois/{{loosePoisThreeId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {}
+}
+
+assert {
+  res.status: eq 204
+}

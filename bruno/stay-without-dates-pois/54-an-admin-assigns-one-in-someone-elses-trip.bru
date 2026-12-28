@@ -1,0 +1,25 @@
+meta {
+  name: An admin assigns one in someone elses trip
+  type: http
+  seq: 54
+}
+
+put {
+  url: {{apiUrl}}/trips/{{loosePoisTripId}}/pois/{{loosePoisTwoId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {"place": {"name": "Twee", "lat": {{loosePoisPoi}}, "lon": 5}, "category": "museum", "source": "map-click", "stayId": "{{loosePoisStayId}}"}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("assigned, without a day or order", function () {
+    expect(res.getBody()).to.include({ stayId: bru.getVar("loosePoisStayId"), day: null, dayOrder: null });
+  });
+}

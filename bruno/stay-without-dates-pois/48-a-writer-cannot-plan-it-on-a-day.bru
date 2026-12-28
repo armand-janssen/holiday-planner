@@ -1,0 +1,25 @@
+meta {
+  name: A writer cannot plan it on a day
+  type: http
+  seq: 48
+}
+
+put {
+  url: {{apiUrl}}/trips/{{loosePoisTripId}}/pois/{{loosePoisThreeId}}/day
+  body: json
+  auth: none
+}
+
+body:json {
+  {"day": "2026-07-06"}
+}
+
+assert {
+  res.status: eq 400
+}
+
+tests {
+  test("the refusal names the field and why", function () {
+    expect(res.getBody()).to.eql({ code: "validation_failed", field: "day", reason: "outside_stay" });
+  });
+}

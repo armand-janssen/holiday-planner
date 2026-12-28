@@ -1,0 +1,25 @@
+meta {
+  name: Its POIs cannot be put in the order of a day
+  type: http
+  seq: 17
+}
+
+put {
+  url: {{apiUrl}}/trips/{{loosePoisTripId}}/stays/{{loosePoisStayId}}/days/2026-07-06
+  body: json
+  auth: none
+}
+
+body:json {
+  {"poiIds": ["{{loosePoisOneId}}"]}
+}
+
+assert {
+  res.status: eq 400
+}
+
+tests {
+  test("the refusal names the field and why", function () {
+    expect(res.getBody()).to.eql({ code: "validation_failed", field: "day", reason: "outside_stay" });
+  });
+}
