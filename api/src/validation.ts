@@ -8,8 +8,8 @@ export const controlCharacters = /[\u0000-\u001f\u007f]/;
 export const MAX_NAME_LENGTH = 100;
 
 /** Why a name (already trimmed) is refused, or null when it is fine. */
-export const nameProblem = (name: string) =>
-  name === "" ? "required" : name.length > MAX_NAME_LENGTH ? "too_long" : controlCharacters.test(name) ? "invalid_characters" : null;
+export const nameProblem = (name: string, maxLength = MAX_NAME_LENGTH) =>
+  name === "" ? "required" : name.length > maxLength ? "too_long" : controlCharacters.test(name) ? "invalid_characters" : null;
 
 /**
  * The place in a request body, or the error to answer with. Every endpoint that takes a place

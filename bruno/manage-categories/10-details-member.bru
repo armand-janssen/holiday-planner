@@ -1,0 +1,16 @@
+meta {
+  name: member: the list for managing is refused
+  type: http
+  seq: 10
+}
+
+get {
+  url: {{apiUrl}}/poi-categories/details
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 403
+  res.body.code: eq forbidden
+}

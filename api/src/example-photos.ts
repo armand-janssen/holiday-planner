@@ -2,6 +2,7 @@ import {
   MAX_PHOTO_CHOICES,
   MAX_PHOTO_WORDS,
   MAX_URL_LENGTH,
+  OTHER_CATEGORY,
   isPixabayPage,
   type Coordinates,
   type ExamplePhoto,
@@ -357,9 +358,11 @@ export function townFinder(town: (spot: Coordinates, timeoutMs: number) => Promi
 /** The place `id` of `owner` in the trip: the search words of its category or type and where it is; undefined when the trip has no such place. */
 export async function photoPlace(db: Db, owner: Exclude<PhotoOwner, "trips">, tripId: string, id: string): Promise<({ words: string } & Coordinates) | undefined> {
   if (owner === "pois") {
+    // A category without words of its own is searched for by its English name; "other" says nothing.
     const found = await db.query<{ words: string } & Coordinates>(
-      "select photo_words as words, lat, lon from pois join poi_categories on code = category where trip_id = $1 and id = $2",
-      [tripId, id],
+      `select case when photo_words = '' and code <> $3 then name_en else photo_words end
+         as words, lat, lon from pois join poi_categories on code = category where trip_id = $1 and id = $2`,
+      [tripId, id, OTHER_CATEGORY],
     );
     return found.rows.at(0);
   }

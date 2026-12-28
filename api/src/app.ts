@@ -53,7 +53,7 @@ import { tripLegs } from "./legs.ts";
 import { PasswordChecksBusy } from "./password.ts";
 import { placeOsm, type DetailsGateway } from "./place-details.ts";
 import type { PictureStore } from "./pictures.ts";
-import { listPoiCategories } from "./poi-categories.ts";
+import { categoryRoute, listPoiCategories } from "./poi-categories.ts";
 import { listPois, poiRoute } from "./pois.ts";
 import { isochroneMaxMinutes, type Router } from "./routing.ts";
 import { acceptInvite, changeMember, createInvite, inviteInfo, listInvites, listMembers, removeMember, revokeInvite, signUp } from "./sharing.ts";
@@ -227,6 +227,13 @@ export function createApp(
     if (changesState && !isJson(request)) {
       return sendError(response, 415, { code: "unsupported_media_type" });
     }
+    /** The object in the request's body. Without one the refusal is sent and the answer is null. */
+    const readObject = async () => {
+      const body = (await readJson(request)) as Record<string, unknown> | null | undefined;
+      if (typeof body === "object" && body !== null) return body;
+      sendError(response, 400, { code: "invalid_request" });
+      return null;
+    };
     if (testControls && request.method === "POST" && path === "/test/clock/shift") {
       const seconds = ((await readJson(request)) as { seconds?: unknown } | null)?.seconds;
       if (typeof seconds !== "number" || !Number.isFinite(seconds) || seconds <= 0) {
@@ -407,13 +414,15 @@ export function createApp(
       if (!user) return sendError(response, 404, { code: "not_found" });
       return sendJson(response, 200, user);
     }
-    // The POI categories, for every logged-in user.
-    if (path === "/poi-categories" && request.method === "GET") {
+    // The POI categories: the list for every logged-in user, managing them for an admin.
+    if (path === "/poi-categories" || path.startsWith("/poi-categories/")) {
       const token = sessionToken(request);
-      if (!token || !(await currentUser(db, token, clock.now(), settings.sessionMs))) {
-        return sendError(response, 401, { code: "not_authenticated" });
-      }
-      return sendJson(response, 200, await listPoiCategories(db));
+      const user = token ? await currentUser(db, token, clock.now(), settings.sessionMs) : null;
+      if (!user) return sendError(response, 401, { code: "not_authenticated" });
+      if (path === "/poi-categories" && request.method === "GET") return sendJson(response, 200, await listPoiCategories(db));
+      if (!user.isAdmin) return sendError(response, 403, { code: "forbidden" });
+      const answer = await categoryRoute(db, request.method, path.slice("/poi-categories".length), readObject);
+      return answer && sendJson(response, answer.status, answer.body);
     }
     // Geocoding, for every logged-in user: search by name or address, and the address at a spot.
     if (path.startsWith("/geocode/")) {
@@ -521,13 +530,6 @@ export function createApp(
       if (!session) return sendError(response, 401, { code: "not_authenticated" });
       const { method } = request;
       const notFound = () => sendError(response, 404, { code: "not_found" });
-      /** The object in the request's body. Without one the refusal is sent and the answer is null. */
-      const readObject = async () => {
-        const body = (await readJson(request)) as Record<string, unknown> | null | undefined;
-        if (typeof body === "object" && body !== null) return body;
-        sendError(response, 400, { code: "invalid_request" });
-        return null;
-      };
       /** The trip in the request's body. Without a valid one the refusal is sent and the answer is null. */
       const readTrip = async () => {
         const body = await readObject();

@@ -1,0 +1,22 @@
+meta {
+  name: With search words of 41 characters
+  type: http
+  seq: 24
+}
+
+post {
+  url: {{apiUrl}}/poi-categories
+  body: json
+  auth: none
+}
+
+body:json {
+  {"names": {"nl": "Bruno zwembad", "en": "Bruno pool"}, "icon": "swimming", "photoWords": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"}
+}
+
+assert {
+  res.status: eq 400
+  res.body.code: eq validation_failed
+  res.body.field: eq photoWords
+  res.body.reason: eq too_long
+}

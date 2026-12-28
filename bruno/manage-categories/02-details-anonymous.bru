@@ -1,0 +1,16 @@
+meta {
+  name: anonymous: the list for managing is refused
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{apiUrl}}/poi-categories/details
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 401
+  res.body.code: eq not_authenticated
+}

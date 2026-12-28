@@ -1,0 +1,32 @@
+meta {
+  name: A category is added, before "other"
+  type: http
+  seq: 29
+}
+
+post {
+  url: {{apiUrl}}/poi-categories
+  body: json
+  auth: none
+}
+
+body:json {
+  {"names": {"nl": "Bruno zwembad", "en": "Bruno pool"}, "icon": "swimming"}
+}
+
+assert {
+  res.status: eq 201
+}
+
+tests {
+  test("it is the last before other, without POIs and enabled", function () {
+    const { code, ...added } = res.getBody().at(-2);
+    expect(added).to.eql({ names: { nl: "Bruno zwembad", en: "Bruno pool" }, icon: "swimming", disabled: false, photoWords: "", pois: 0 });
+    expect(res.getBody().at(-1).code).to.equal("other");
+    expect(res.getBody()).to.have.length(15);
+  });
+}
+
+script:post-response {
+  bru.setVar("newCategory", res.getBody().at(-2).code);
+}

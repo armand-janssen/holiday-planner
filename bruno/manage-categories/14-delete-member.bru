@@ -1,0 +1,20 @@
+meta {
+  name: member: deleting a category is refused
+  type: http
+  seq: 14
+}
+
+delete {
+  url: {{apiUrl}}/poi-categories/museum
+  body: json
+  auth: none
+}
+
+body:json {
+  {}
+}
+
+assert {
+  res.status: eq 403
+  res.body.code: eq forbidden
+}

@@ -1,0 +1,22 @@
+meta {
+  name: A move in no direction
+  type: http
+  seq: 37
+}
+
+post {
+  url: {{apiUrl}}/poi-categories/{{newCategory}}/move
+  body: json
+  auth: none
+}
+
+body:json {
+  {"direction": "left"}
+}
+
+assert {
+  res.status: eq 400
+  res.body.code: eq validation_failed
+  res.body.field: eq direction
+  res.body.reason: eq invalid
+}

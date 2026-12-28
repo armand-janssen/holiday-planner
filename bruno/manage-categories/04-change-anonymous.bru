@@ -1,0 +1,20 @@
+meta {
+  name: anonymous: changing a category is refused
+  type: http
+  seq: 4
+}
+
+put {
+  url: {{apiUrl}}/poi-categories/museum
+  body: json
+  auth: none
+}
+
+body:json {
+  {"disabled": true}
+}
+
+assert {
+  res.status: eq 401
+  res.body.code: eq not_authenticated
+}

@@ -1,0 +1,20 @@
+meta {
+  name: "Other" is not moved
+  type: http
+  seq: 41
+}
+
+post {
+  url: {{apiUrl}}/poi-categories/other/move
+  body: json
+  auth: none
+}
+
+body:json {
+  {"direction": "up"}
+}
+
+assert {
+  res.status: eq 409
+  res.body.code: eq category_fixed
+}

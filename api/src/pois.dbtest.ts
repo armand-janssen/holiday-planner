@@ -146,13 +146,12 @@ test("whoever is logged in gets the categories in their order, 'other' last, and
   const { status, body } = await user("GET", "/poi-categories");
   expect(status).toBe(200);
   // Without a trip; each with an icon of its own, and nothing the pages do not show.
-  expect(body).toEqual(categories.map(([code, nl, en]) => ({ code, names: { nl, en }, icon: expect.any(String) })));
+  expect(body).toEqual(categories.map(([code, nl, en]) => ({ code, names: { nl, en }, icon: expect.any(String), disabled: false })));
   const icons = body.map(({ icon }: { icon: string }) => icon);
   expect(new Set(icons).size).toBe(14);
   for (const icon of icons) expect(POI_ICONS).toContain(icon);
   const anonymous = await fetch(`${url}/poi-categories`);
   expect([anonymous.status, await anonymous.json()]).toEqual([401, { code: "not_authenticated" }]);
-  expect(await user("POST", "/poi-categories", {})).toEqual(notFound);
 });
 
 test("a POI can get every category, when it is added and when it is changed", async () => {

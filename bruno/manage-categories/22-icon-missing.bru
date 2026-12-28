@@ -1,0 +1,22 @@
+meta {
+  name: Without an icon
+  type: http
+  seq: 22
+}
+
+post {
+  url: {{apiUrl}}/poi-categories
+  body: json
+  auth: none
+}
+
+body:json {
+  {"names": {"nl": "Bruno zwembad", "en": "Bruno pool"}}
+}
+
+assert {
+  res.status: eq 400
+  res.body.code: eq validation_failed
+  res.body.field: eq icon
+  res.body.reason: eq required
+}

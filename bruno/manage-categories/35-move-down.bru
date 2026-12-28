@@ -1,0 +1,19 @@
+meta {
+  name: And down again
+  type: http
+  seq: 35
+}
+
+post {
+  url: {{apiUrl}}/poi-categories/{{newCategory}}/move
+  body: json
+  auth: none
+}
+
+body:json {
+  {"direction": "down"}
+}
+
+assert {
+  res.status: eq 200
+}

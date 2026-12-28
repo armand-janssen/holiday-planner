@@ -1,0 +1,20 @@
+meta {
+  name: "Other" is not disabled
+  type: http
+  seq: 39
+}
+
+put {
+  url: {{apiUrl}}/poi-categories/other
+  body: json
+  auth: none
+}
+
+body:json {
+  {"disabled": true}
+}
+
+assert {
+  res.status: eq 409
+  res.body.code: eq category_fixed
+}

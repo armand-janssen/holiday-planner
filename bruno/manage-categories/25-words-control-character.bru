@@ -1,0 +1,22 @@
+meta {
+  name: With a line break in the search words
+  type: http
+  seq: 25
+}
+
+post {
+  url: {{apiUrl}}/poi-categories
+  body: json
+  auth: none
+}
+
+body:json {
+  {"names": {"nl": "Bruno zwembad", "en": "Bruno pool"}, "icon": "swimming", "photoWords": "a\nb"}
+}
+
+assert {
+  res.status: eq 400
+  res.body.code: eq validation_failed
+  res.body.field: eq photoWords
+  res.body.reason: eq invalid_characters
+}

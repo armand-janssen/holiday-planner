@@ -10,7 +10,7 @@ import { FormStack } from "./layout.tsx";
 export type Texts = { messages: Messages["users"]; errors: Messages["errors"] };
 
 /** Sends a new user or a change to the API. Answers what the API answers (the user as it has it now), or the API's error. */
-export async function send<T = User>(method: "POST" | "PUT", path: string, body: unknown): Promise<T | ApiError> {
+export async function send<T = User>(method: "POST" | "PUT" | "DELETE", path: string, body?: unknown): Promise<T | ApiError> {
   try {
     const response = await fetch(path, {
       method,

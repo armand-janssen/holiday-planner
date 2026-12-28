@@ -1,0 +1,22 @@
+meta {
+  name: With a name of 41 characters
+  type: http
+  seq: 20
+}
+
+post {
+  url: {{apiUrl}}/poi-categories
+  body: json
+  auth: none
+}
+
+body:json {
+  {"names": {"nl": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "en": "Bruno pool"}, "icon": "swimming"}
+}
+
+assert {
+  res.status: eq 400
+  res.body.code: eq validation_failed
+  res.body.field: eq names.nl
+  res.body.reason: eq too_long
+}

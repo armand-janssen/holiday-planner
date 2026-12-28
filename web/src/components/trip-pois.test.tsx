@@ -399,6 +399,12 @@ test("the categories offered are those of the trip's POIs in their own order, th
   expect(screen.queryByRole("combobox")).toBeNull();
 });
 
+test("a disabled category is still a filter for the POIs that have it", async () => {
+  render(<Provider disabled="parking">{tab(seven).props.children}</Provider>);
+  await byCategory("Parking");
+  expect(shownPois()).toEqual(["Fuel stop"]);
+});
+
 test("how many match is read out once the typing stops, not at every key", () => {
   vi.useFakeTimers();
   try {

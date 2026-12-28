@@ -1,0 +1,23 @@
+meta {
+  name: A POI with another category
+  type: http
+  seq: 46
+}
+
+post {
+  url: {{apiUrl}}/trips/{{manageTripId}}/pois
+  body: json
+  auth: none
+}
+
+body:json {
+  {"place": {"name": "Bad", "lat": 52.36, "lon": 4.8852}, "category": "museum", "source": "map-click"}
+}
+
+assert {
+  res.status: eq 201
+}
+
+script:post-response {
+  bru.setVar("manageOtherPoiId", res.getBody().id);
+}

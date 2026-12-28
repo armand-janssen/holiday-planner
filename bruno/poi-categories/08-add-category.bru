@@ -1,5 +1,5 @@
 meta {
-  name: Nobody adds a category through this address
+  name: The owner of a trip who is not an admin adds no category
   type: http
   seq: 8
 }
@@ -15,6 +15,6 @@ body:json {
 }
 
 assert {
-  res.status: eq 404
-  res.body.code: eq not_found
+  res.status: eq 403
+  res.body.code: eq forbidden
 }

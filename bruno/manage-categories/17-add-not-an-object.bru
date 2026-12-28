@@ -1,0 +1,20 @@
+meta {
+  name: A category that is not an object
+  type: http
+  seq: 17
+}
+
+post {
+  url: {{apiUrl}}/poi-categories
+  body: json
+  auth: none
+}
+
+body:json {
+  "text"
+}
+
+assert {
+  res.status: eq 400
+  res.body.code: eq invalid_request
+}

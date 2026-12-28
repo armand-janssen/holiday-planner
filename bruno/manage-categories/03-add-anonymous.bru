@@ -1,0 +1,20 @@
+meta {
+  name: anonymous: adding a category is refused
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{apiUrl}}/poi-categories
+  body: json
+  auth: none
+}
+
+body:json {
+  {"names": {"nl": "Bruno zwembad", "en": "Bruno pool"}, "icon": "swimming"}
+}
+
+assert {
+  res.status: eq 401
+  res.body.code: eq not_authenticated
+}

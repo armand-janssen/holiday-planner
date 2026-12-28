@@ -33,7 +33,7 @@ export function AppShell({
         align="center"
         justify="space-between"
         wrap="wrap"
-        // On a phone smaller and closer together, so the name and the menu stay on one line, and an admin's menu on a second.
+        // On a phone smaller and closer together, so the name and the menu stay on one line, and an admin's menu under it.
         // Its links are as high as a button, to tap.
         columnGap={{ base: "2", md: "4" }}
         rowGap="1"
@@ -56,6 +56,9 @@ export function AppShell({
               <>
                 <Link asChild>
                   <NextLink href="/users">{messages.users.title}</NextLink>
+                </Link>
+                <Link asChild>
+                  <NextLink href="/categories">{messages.categories.title}</NextLink>
                 </Link>
                 <Link asChild>
                   <NextLink href="/status">{messages.status.title}</NextLink>

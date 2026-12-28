@@ -20,7 +20,9 @@ import {
   Umbrella,
   WavesLadder,
   Wine,
+  ArrowDown,
   ArrowLeft,
+  ArrowUp,
   BedDouble,
   CalendarDays,
   Car,
@@ -79,6 +81,8 @@ export const actionIcons = {
   back: ArrowLeft,
   select: ListChecks,
   choose: ChevronDown,
+  up: ArrowUp,
+  down: ArrowDown,
 } satisfies Record<string, LucideIcon>;
 
 export const tabIcons: Record<TripTab, LucideIcon> = { timeline: GitCommitVertical, route: Route, stays: BedDouble, pois: MapPin, sharing: Users };

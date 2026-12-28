@@ -1,0 +1,19 @@
+meta {
+  name: The category is enabled again
+  type: http
+  seq: 52
+}
+
+put {
+  url: {{apiUrl}}/poi-categories/{{newCategory}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {"disabled": false}
+}
+
+assert {
+  res.status: eq 200
+}

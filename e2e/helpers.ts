@@ -141,6 +141,11 @@ export const poiCategories = {
   other: { en: "Other", nl: "Anders" },
 };
 
+/** The start of the names of the categories a test adds: everyone has them while that test runs. */
+export const addedCategory = "E2E";
+/** The options of a choice of category, without those that a test next to this one has added. */
+export const categoryOptions = (field: Locator) => field.locator("option").filter({ hasNotText: new RegExp(`^${addedCategory} `) });
+
 /** A username that no other test, browser or earlier run has: users cannot be deleted. */
 export const newUsername = (testInfo: TestInfo, prefix: string) =>
   `${prefix}-${testInfo.project.name}-${Date.now().toString(36)}`;

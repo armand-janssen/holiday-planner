@@ -179,3 +179,27 @@ test("url and notes cannot be typed longer than the API takes", () => {
   expect(field("Website").maxLength).toBe(500);
   expect(field("Notes").maxLength).toBe(2000);
 });
+
+test("a disabled category is offered only to the POI that has it, which keeps it when something else is changed", async () => {
+  const form = (poi?: Poi) => (
+    <Provider disabled="museum">
+      <PoiForm tripId="7" stays={stays} poi={poi} tileUrl="http://tiles.test/{z}/{x}/{y}.png" messages={en} locale="en" />
+    </Provider>
+  );
+  render(form());
+  // A new POI starts with the first one that is offered.
+  expect([options("Category")[0], field("Category").value]).toEqual(["Parking", "parking"]);
+  cleanup();
+  render(form({ ...museum, category: "shop" }));
+  expect(options("Category")).not.toContain("Museum");
+  cleanup();
+
+  const fetchMock = vi.fn<typeof fetch>(async () => Response.json(museum));
+  vi.stubGlobal("fetch", fetchMock);
+  render(form(museum));
+  expect(field("Category").value).toBe("museum");
+  fill("Notes", "Dicht");
+  click("Save");
+  await waitFor(() => expect(loadPage).toHaveBeenCalled());
+  expect(sent(fetchMock).body).toMatchObject({ category: "museum", notes: "Dicht" });
+});
