@@ -1,4 +1,6 @@
+import { Flex, Text } from "@chakra-ui/react";
 import { redirect } from "next/navigation";
+import { AppLogo } from "../../components/app-logo.tsx";
 import { PageStack, PageTitle } from "../../components/layout.tsx";
 import { LoginForm } from "../../components/login-form.tsx";
 import { Unavailable } from "../../components/unavailable.tsx";
@@ -13,6 +15,10 @@ export default async function LoginPage() {
   if (user) redirect("/");
   return (
     <PageStack>
+      <Flex align="center" gap="3" fontSize="2xl" fontWeight="bold">
+        <AppLogo size={64} />
+        <Text>{messages.app.name}</Text>
+      </Flex>
       <PageTitle>{messages.login.title}</PageTitle>
       <LoginForm messages={messages.login} errors={messages.errors} />
     </PageStack>

@@ -50,6 +50,18 @@ test.describe("with a browser in another language", () => {
   });
 });
 
+test("the login page shows the pin mark with the app's name, and links an icon for the browser tab that needs no login", async ({ page, request }) => {
+  await page.goto("/login");
+  const mark = 'svg[data-block="app-logo"]';
+  await expect(page.getByRole("banner").getByRole("link", { name: en.app.name, exact: true }).locator(mark)).toBeVisible();
+  await expect(page.getByRole("main").locator(mark)).toBeVisible();
+  await expect(page.getByRole("main").getByText(en.app.name, { exact: true })).toBeVisible();
+  const icon = await page.locator('link[rel="icon"]').getAttribute("href");
+  const answer = await request.get(icon!, { maxRedirects: 0 });
+  expect(answer.status()).toBe(200);
+  expect(answer.headers()["content-type"]).toContain("image/svg+xml");
+});
+
 /** Brightness (0 = black, 765 = white) of the page's background and of its text. */
 async function brightness(page: Page) {
   await page.goto("/login");
