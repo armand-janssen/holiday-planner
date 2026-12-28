@@ -1,4 +1,4 @@
-import { isDayOrder, stayHasDay, type ApiError, type Poi } from "@holiday-planner/shared";
+import { hasDates, isDayOrder, stayHasDay, type ApiError, type NoStayDates, type Poi, type StayDates } from "@holiday-planner/shared";
 import { idPattern } from "./answers.ts";
 import { inTransaction, type Db, type Transaction } from "./auth.ts";
 import { poiColumns, toPoi, type PoiRow } from "./poi-rows.ts";
@@ -77,13 +77,13 @@ export function orderDay(
 ): Promise<Poi[] | "not_found" | "outside_stay" | "invalid_order"> {
   return inTransaction(db, async (transaction) => {
     if (!(await lockTrip(transaction, tripId))) return "not_found";
-    const stays = await transaction.query<{ arrivalDate: string; departureDate: string }>(
+    const stays = await transaction.query<StayDates | NoStayDates>(
       `select arrival_date::text as "arrivalDate", departure_date::text as "departureDate" from stays where trip_id = $1 and id = $2`,
       [tripId, stayId],
     );
     const stay = stays.rows.at(0);
     if (!stay) return "not_found";
-    if (!stayHasDay(stay, day)) return "outside_stay";
+    if (!hasDates(stay) || !stayHasDay(stay, day)) return "outside_stay";
     // Locked, so a save that moves one of them elsewhere waits until the new order is in.
     const planned = await transaction.query<{ id: string }>("select id from pois where stay_id = $1 and day = $2 for update", [stayId, day]);
     if (!isDayOrder(planned.rows.map(({ id }) => id), poiIds)) return "invalid_order";
