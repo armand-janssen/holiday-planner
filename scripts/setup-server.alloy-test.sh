@@ -25,7 +25,7 @@ attrs() { printf '"attrs":{"com.docker.compose.project":"%s","com.docker.compose
 line "api listening on 3001" stdout "$(attrs holiday-planner api)" >"$work/logs/api-json.log"
 line "Failed to proxy http://api:3001/invites/Tok3nSecret129/accept Error: connect ECONNREFUSED" stderr \
   "$(attrs holiday-planner web)" >"$work/logs/web-json.log"
-line "GET /invite/Tok3nSecret129b?x=1" stdout "$(attrs holiday-planner web)" >>"$work/logs/web-json.log"
+line "GET /invite/Tok3nSecret129b?x=1&u=%2FInvite%2FTok3nSecret129c" stdout "$(attrs holiday-planner web)" >>"$work/logs/web-json.log"
 line "another app's line" stdout "$(attrs recipes web)" >"$work/logs/other-json.log"
 line "a line without attrs" stdout "" >"$work/logs/old-json.log"
 # Caddy's access log: a token in fields its site block does not redact, a line too old, a rotated file.
@@ -62,7 +62,7 @@ grep -qF 'labels="{project=\"holiday-planner\", service=\"api\", stream=\"stdout
   fail "the api line is not sent with its labels"
 grep -qF 'labels="{project=\"holiday-planner\", service=\"web\", stream=\"stderr\"}" entry="Failed to proxy http://api:3001/invites/REDACTED/accept' <<<"$out" ||
   fail "the web line is not sent with its labels and its token redacted"
-grep -qF 'labels="{project=\"holiday-planner\", service=\"web\", stream=\"stdout\"}" entry="GET /invite/REDACTED?x=1\n"' <<<"$out" ||
+grep -qF 'labels="{project=\"holiday-planner\", service=\"web\", stream=\"stdout\"}" entry="GET /invite/REDACTED?x=1&u=%2FInvite%2FREDACTED\n"' <<<"$out" ||
   fail "the invitation page's line is not sent with its token redacted"
 caddy=$(grep -F 'service=\"caddy\"' <<<"$out") || fail "the access log's line is not sent with its label"
 grep -qF 'labels="{filename=\"/samples/caddy/planner.example.nl.access.log\", service=\"caddy\"}"' <<<"$caddy" ||

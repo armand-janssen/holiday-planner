@@ -44,7 +44,7 @@ loki.process "containers" {
 	// An invitation's token alone lets anyone join its trip: the web app logs one when it cannot
 	// reach the API (/invites/<token>/accept), so it is redacted in every line, as in Caddy's log.
 	stage.replace {
-		expression = "/invites?/([^/?#\\s\"']+)"
+		expression = "(?i)(?:/|%2F)invites?(?:/|%2F)+([^/?#\\s\"'\\\\]+)"
 		replace    = "REDACTED"
 	}
 

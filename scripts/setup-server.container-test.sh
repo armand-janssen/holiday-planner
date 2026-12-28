@@ -191,10 +191,8 @@ mv /root/caddy-logs /var/log/caddy
 [[ $(stat -c '%a %U' "$log") == "600 caddy" ]] || fail "the access log is not the caddy user's only"
 if as alloy cat "$log" >/dev/null 2>&1; then fail "the alloy user can read the access log without the unit's right"; fi
 
-# A line of before the site block's redaction, and one that Grafana Cloud would refuse as too old.
-now=$(date +%s)
-printf '{"ts":%s.25,"request":{"uri":"/x"},"resp_headers":{"Location":["/invite/Tok3nSecret193"]},"duration":0.1,"status":308}\n' "$((now - 60))" >"$log"
-printf '{"ts":%s.25,"request":{"uri":"/too-old"},"status":200}\n' "$((now - 8 * 86400))" >>"$log"
+# A line of before the site block's redaction.
+printf '{"ts":%s.25,"request":{"uri":"/x"},"resp_headers":{"Location":["/invite/Tok3nSecret193"]},"duration":0.1,"status":308}\n' "$(($(date +%s) - 60))" >"$log"
 
 # The address of this machine itself counts here, and the ban is only written to a file.
 printf '%s\n' '[sshd]' 'enabled = false' '[holiday-planner-login]' 'ignoreself = false' 'action = dummy' >/etc/fail2ban/jail.d/zz-test.local
@@ -232,7 +230,6 @@ until_is 512 count '| json seconds="duration" | seconds < 2'
 until_is 4 bash -c "fail2ban-client status holiday-planner-login | sed -n 's/.*Total failed:[[:space:]]*//p'"
 loki query_range --data-urlencode 'query={service="caddy"} != "/fill/"' --data-urlencode limit=100 >/root/sent.json
 if grep -iE 'Tok3nSecret|S3cret' /root/sent.json; then fail "a secret was sent"; fi
-if grep -q too-old /root/sent.json; then fail "a line older than a week was sent"; fi
 python3 - <<'PY' || fail "the lines sent are not right"
 import json
 streams = json.load(open("/root/sent.json"))["data"]["result"]
