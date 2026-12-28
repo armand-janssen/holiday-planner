@@ -31,6 +31,7 @@
   "overrides": {
     "@usebruno/cli": {
       "@faker-js/faker": "^10.5.0",
+      "axios": "^1.22.0",
       "csv-parse": "^7.0.2",
       "glob": "^14.0.6",
       "minimatch": "^11.0.10",
