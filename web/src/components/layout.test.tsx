@@ -2,7 +2,7 @@ import { cleanup, render, screen, within } from "@testing-library/react";
 import { Milestone } from "lucide-react";
 import { afterEach, expect, test } from "vitest";
 import { looks } from "../themes.ts";
-import { Card, Chip, CompactList, ConfirmBox, Connector, EmptyState, FormRow, FormStack, ListRow, PageStack, PageTitle, RowButton, RowFacts, Section, SectionCard, SectionHeading, SubHeading, SummaryLine, Timeline, TimelineStep } from "./layout.tsx";
+import { Card, Chip, CompactList, ConfirmBox, Connector, EmptyState, FormRow, FormStack, ListRow, Notice, PageStack, PageTitle, RowButton, RowFacts, Section, SectionCard, SectionHeading, SubHeading, SummaryLine, Timeline, TimelineStep } from "./layout.tsx";
 import { Provider } from "./provider.tsx";
 
 afterEach(cleanup);
@@ -284,4 +284,16 @@ test("a timeline is a named ordered list of steps and the connectors between the
   // The icon is drawn in the rail before the content, and is decoration.
   for (const item of items) expect(item.querySelector("svg")!.compareDocumentPosition(within(item).getByText(/Thuis|12 km|De Berk/)) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   expect(items[1]!.querySelector("[data-block=chip]")).toBeTruthy();
+});
+
+test("a notice is a warning sign and then its sentence", () => {
+  render(
+    <Provider>
+      <Notice>This place is full.</Notice>
+    </Provider>,
+  );
+  const notice = screen.getByText("This place is full.").closest("[data-block]") as HTMLElement;
+  expect(notice.dataset.block).toBe("notice");
+  expect([...notice.children].map((part) => part.tagName)).toEqual(["svg", "P"]);
+  expect(notice.textContent).toBe("This place is full.");
 });

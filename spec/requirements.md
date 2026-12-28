@@ -136,8 +136,10 @@ points of interest (museum, other city, village, winery etc.), and by assigning 
   notes with their line breaks, the website as a link. With one option they are with the stay's facts and nothing
   is said about options; with more they are in the row of each option (FR-81).
 - FR-06: Each trip has a travel mode for the legs between home, stays and crossings: car, caravan or camper.
-  Caravan and camper use the car route; the travel time is multiplied by a fixed factor
-  (configurable, defaults: caravan 1.3, camper 1.15). The distance is unchanged.
+  Caravan and camper use the car route and its distance. Each has a highest average speed (settings,
+  defaults: caravan 80 km/h, camper 100 km/h): a leg takes the larger of the car's time and its distance
+  divided by that speed. The list of legs and the timeline say in words for which travel mode the times
+  are, and that they are estimates without traffic.
 
 ### 4.2 Points of interest
 - FR-10: The user can add a POI to a trip by:
@@ -843,7 +845,7 @@ Fallback (future): self-host OpenRouteService or Valhalla in Docker for unlimite
 - GET/POST/PUT /users            (admin only: list, create, reset password, deactivate)
 - GET/POST/PUT/DELETE /trips
 - GET /trips?all=true            (admin only: every trip, each with its owner's name)
-- GET /trips/:id/legs            (legs with the caravan/camper factor applied, over the crossings:
+- GET /trips/:id/legs            (legs with the travel mode's times (FR-06), over the crossings:
   to a departure harbour and on from an arrival harbour)
 - GET/POST/PUT/DELETE /trips/:id/stays   (GET gives each stay `picture`: "place" when its
   place's own picture is stored, else "example" when it has an example photo, else null; read

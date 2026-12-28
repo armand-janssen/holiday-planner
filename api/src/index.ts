@@ -1,12 +1,12 @@
 import { access, constants } from "node:fs/promises";
 import { createServer } from "node:http";
-import type { TravelFactors } from "@holiday-planner/shared";
+import type { TravelSpeeds } from "@holiday-planner/shared";
 import { Pool } from "pg";
 import { createApp } from "./app.ts";
 import { cleanUp, loginSettings, seedAdmin, type LoginSettings } from "./auth.ts";
 import { createClock } from "./clock.ts";
 import { createGeocoder } from "./geocoding.ts";
-import { travelFactors } from "./legs.ts";
+import { travelSpeeds } from "./legs.ts";
 import { migrate } from "./migrate.ts";
 import { commonsSettings } from "./commons.ts";
 import { createPhotoSearch, examplePhotoSettings } from "./example-photos.ts";
@@ -23,12 +23,12 @@ const pool = new Pool({ connectionTimeoutMillis: 2000 });
 pool.on("error", (error) => console.error("database connection lost:", error.message));
 
 await migrate(pool);
-let settings: LoginSettings & { travelFactors: TravelFactors; isochroneMaxMinutes: ReturnType<typeof isochroneMaxMinutes>; travelLimits: ReturnType<typeof travelLimits> };
+let settings: LoginSettings & { travelSpeeds: TravelSpeeds; isochroneMaxMinutes: ReturnType<typeof isochroneMaxMinutes>; travelLimits: ReturnType<typeof travelLimits> };
 let routing: ReturnType<typeof routingSettings>;
 let picturesBudget: number;
 let photoSettings: ReturnType<typeof examplePhotoSettings>;
 try {
-  settings = { ...loginSettings(), travelFactors: travelFactors(), isochroneMaxMinutes: isochroneMaxMinutes(), travelLimits: travelLimits() };
+  settings = { ...loginSettings(), travelSpeeds: travelSpeeds(), isochroneMaxMinutes: isochroneMaxMinutes(), travelLimits: travelLimits() };
   routing = routingSettings();
   picturesBudget = picturesMaxBytes();
   photoSettings = examplePhotoSettings();

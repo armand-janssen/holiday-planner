@@ -237,6 +237,11 @@
     "empty": "No legs yet.",
     "loading": "Calculating the routes…",
     "leg": "{from} → {to}",
+    "times": {
+      "car": "Times by car: an estimate, without traffic.",
+      "caravan": "Times with a caravan: an estimate, without traffic.",
+      "camper": "Times with a camper: an estimate, without traffic."
+    },
     "total": "Total distance: {distance}",
     "totalAtLeast": "Total distance: at least {distance}",
     "unavailable": "Temporarily unavailable",

@@ -6,7 +6,7 @@ import { useState, type ComponentProps } from "react";
 import type { Messages } from "../messages.ts";
 import { useFetched } from "../use-fetched.ts";
 import { rowIcons, sectionIcons } from "../icons.ts";
-import { LegFacts, legName, LegsTotal } from "./leg-facts.tsx";
+import { LegFacts, legName, LegsTotal, LegTimesNote } from "./leg-facts.tsx";
 import { CompactList, EmptyState, RowButton, SectionCard, selectedFill } from "./layout.tsx";
 import { TripHome } from "./trip-home.tsx";
 import { TripRoute } from "./trip-route.tsx";
@@ -121,6 +121,7 @@ export function TripLegs({
       {/* Made anew when a place changes: its choices and its answer were about the places as they were. */}
       <TripRoute key={placesKey} places={places} messages={messages} locale={locale} readOnly={readOnly} onRoute={(line) => setRoute(line && { key: placesKey, line })} />
       <SectionCard title={t.title} icon={sectionIcons.legs}>
+        {listed.length > 0 && <LegTimesNote travelMode={trip.travelMode} messages={t} />}
         {listed.length === 0 ? (
           <EmptyState icon={sectionIcons.legs}>{t.empty}</EmptyState>
         ) : (

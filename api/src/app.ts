@@ -17,7 +17,7 @@ import {
   type Coordinates,
   type ExamplePhotoState,
   type Me,
-  type TravelFactors,
+  type TravelSpeeds,
   type TravelProfile,
   type TripAction,
 } from "@holiday-planner/shared";
@@ -144,7 +144,7 @@ async function sendPicture(request: IncomingMessage, response: ServerResponse, f
  * `pictures` is the picture store the chosen example photos are kept in; without one, none can be kept.
  * `isochroneMaxMinutes` replace the most minutes of a reachability area per profile (60 each).
  * `travelLimits` replace the most km by car that still get a walking (10) and a cycling (40) travel time.
- * `travelFactors` replace how much longer a trip leg takes with a caravan (1.3) and a camper (1.15).
+ * `travelSpeeds` replace the highest average speed in km/h of a trip leg with a caravan (80) and a camper (100).
  * `maxAttempts`, `maxUsernameAttempts`, `attemptWindowMs` and `sessionMs` replace the default login settings.
  */
 export function createApp(
@@ -160,7 +160,7 @@ export function createApp(
     pictures,
     isochroneMaxMinutes: maxMinutes = isochroneMaxMinutes({}),
     travelLimits: limits = travelLimits({}),
-    travelFactors,
+    travelSpeeds,
     ...loginSettings
   }: {
     clock?: Clock;
@@ -173,7 +173,7 @@ export function createApp(
     pictures?: PictureStore;
     isochroneMaxMinutes?: Record<TravelProfile, number>;
     travelLimits?: TravelLimits;
-    travelFactors?: TravelFactors;
+    travelSpeeds?: TravelSpeeds;
   } & Partial<LoginSettings> = {},
 ) {
   if (testControls) {
@@ -455,7 +455,7 @@ export function createApp(
     }
     // Directions and reachability areas, for every logged-in user: the route between two points,
     // and the area reachable from one within some minutes, for a profile, as OpenRouteService
-    // gives them. The caravan and camper factor is for trip legs only.
+    // gives them. The speeds of a caravan and a camper are for trip legs only.
     if (path.startsWith("/routes/")) {
       const token = sessionToken(request);
       const session = token ? await sessionUser(db, token, clock.now(), settings.sessionMs) : null;
@@ -617,7 +617,7 @@ export function createApp(
         if (!trip) return;
         // Always an answer: a leg whose route cannot be had says so itself.
         const [stays, crossings] = await Promise.all([listStays(db, tripId), listCrossings(db, tripId)]);
-        return sendJson(response, 200, await tripLegs(trip, journey(stays, crossings), router, travelFactors, session.id));
+        return sendJson(response, 200, await tripLegs(trip, journey(stays, crossings), router, travelSpeeds, session.id));
       }
       // The travel times from a stay to its POIs, by car, by bike and on foot.
       const travelStay = /^\/stays\/([1-9]\d{0,17})\/travel-times$/.exec(inTrip)?.[1];

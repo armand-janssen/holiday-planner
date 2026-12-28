@@ -109,13 +109,16 @@ test.each([
   expect(screen.queryAllByRole("button", { name: (locale === "nl" ? nl : en).stays.edit })).toHaveLength(role === "reader" ? 0 : 1);
 });
 
-test("a stay without any of it shows its type and dates only; a price of 0 is a price", async () => {
-  const card = await factsCard("en", "reader", {});
-  expect(chips(card)).toEqual(["Camping", "Jul 4, 2026 – Jul 8, 2026"]);
+test.each([
+  ["nl", "4 jul 2026 – 8 jul 2026", "€\u00a00,00 (€\u00a00,00 per nacht)"],
+  ["en", "Jul 4, 2026 – Jul 8, 2026", "€0.00 (€0.00 per night)"],
+] as const)("a stay without any of it shows its type and dates only, in %s; a price of 0 is a price", async (locale, dates, free) => {
+  const card = await factsCard(locale, "reader", {});
+  expect(chips(card)).toEqual(["Camping", dates]);
   expect(within(card).getAllByRole("link")).toHaveLength(1);
   expect(card.querySelector('[data-block="notice"]')).toBeNull();
   cleanup();
-  expect(chips(await factsCard("en", "reader", { priceCents: 0 }))).toContain("€0.00 (€0.00 per night)");
+  expect(chips(await factsCard(locale, "reader", { priceCents: 0 }))).toContain(free);
 });
 
 test("a stored address that is not a web address is no link", async () => {

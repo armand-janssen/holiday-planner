@@ -1,6 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
+import type { TravelSpeeds } from "@holiday-planner/shared";
 import { Pool } from "pg";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { createApp } from "./app.ts";
@@ -52,10 +53,16 @@ beforeEach(async () => {
       }),
     );
   }).listen(0);
-  const router = createRouter({ baseUrl: `http://localhost:${(ors.address() as AddressInfo).port}`, apiKey: "the-secret-key" }, createRouteCache(db));
-  http = createServer(createApp(db, { router, travelFactors: { caravan: 1.3, camper: 1.15 } })).listen(0);
-  url = `http://localhost:${(http.address() as AddressInfo).port}`;
+  startApp();
 });
+
+/** (Re)starts the app on the test's database and OpenRouteService, with `travelSpeeds` when given. */
+function startApp(travelSpeeds?: TravelSpeeds) {
+  if (http?.listening) http.close();
+  const router = createRouter({ baseUrl: `http://localhost:${(ors.address() as AddressInfo).port}`, apiKey: "the-secret-key" }, createRouteCache(db));
+  http = createServer(createApp(db, { router, travelSpeeds })).listen(0);
+  url = `http://localhost:${(http.address() as AddressInfo).port}`;
+}
 
 afterEach(async () => {
   http.close();
@@ -133,16 +140,23 @@ test("the legs of a trip: none until there are two points, then stay to stay, an
   expect(asked).toBe(7);
 });
 
-test("changing the travel mode changes the travel times, not the distances, without asking OpenRouteService again", async () => {
+test("changing the travel mode changes the travel times, not the distances, without asking OpenRouteService again; so does changing the speeds", async () => {
   const owner = await userWithSession("owner");
   const path = `/trips/${(await owner("POST", "/trips", summer)).body.id}`;
   await owner("POST", `${path}/stays`, stay(berk, "2026-07-05", "2026-07-08"));
   await owner("POST", `${path}/stays`, stay(maas, "2026-07-10", "2026-07-14"));
   expect((await owner("GET", `${path}/legs`)).body).toEqual({ legs: [leg(berk, maas, 3600)], totalDistanceMeters: 100000, totalIncomplete: false });
   await owner("PUT", path, { ...summer, travelMode: "caravan" });
-  expect((await owner("GET", `${path}/legs`)).body).toEqual({ legs: [leg(berk, maas, 4680)], totalDistanceMeters: 100000, totalIncomplete: false });
+  expect((await owner("GET", `${path}/legs`)).body).toEqual({ legs: [leg(berk, maas, 4500)], totalDistanceMeters: 100000, totalIncomplete: false });
   await owner("PUT", path, { ...summer, travelMode: "camper" });
-  expect((await owner("GET", `${path}/legs`)).body).toEqual({ legs: [leg(berk, maas, 4140)], totalDistanceMeters: 100000, totalIncomplete: false });
+  expect((await owner("GET", `${path}/legs`)).body).toEqual({ legs: [leg(berk, maas, 3600)], totalDistanceMeters: 100000, totalIncomplete: false });
+  // Started again with other speeds, every time follows, also of a route that was cached before.
+  startApp({ caravan: 50, camper: 90 });
+  expect((await owner("GET", `${path}/legs`)).body).toEqual({ legs: [leg(berk, maas, 4000)], totalDistanceMeters: 100000, totalIncomplete: false });
+  await owner("PUT", path, { ...summer, travelMode: "caravan" });
+  expect((await owner("GET", `${path}/legs`)).body).toEqual({ legs: [leg(berk, maas, 7200)], totalDistanceMeters: 100000, totalIncomplete: false });
+  await owner("PUT", path, summer);
+  expect((await owner("GET", `${path}/legs`)).body).toEqual({ legs: [leg(berk, maas, 3600)], totalDistanceMeters: 100000, totalIncomplete: false });
   expect(asked).toBe(1);
   // The cache holds the car's route, whatever the travel mode was when it was asked for.
   const cached = await db.query("select profile, duration_s from route_cache");
@@ -232,9 +246,9 @@ test("the legs go over a crossing: to its departure harbour and on from its arri
   const legs = async () => (await owner("GET", `${path}/legs`)).body;
   // Crossings without stays have legs too.
   const boat = await owner("POST", `${path}/crossings`, crossing({ ...kiel, address: "Kai 1" } as typeof kiel, goteborg, "2026-07-04", "2026-07-05"));
-  expect(await legs()).toEqual({ legs: [leg(home, kiel, 4680), leg(goteborg, home, 4680)], totalDistanceMeters: 200000, totalIncomplete: false });
+  expect(await legs()).toEqual({ legs: [leg(home, kiel, 4500), leg(goteborg, home, 4500)], totalDistanceMeters: 200000, totalIncomplete: false });
   const first = await owner("POST", `${path}/stays`, stay(berk, "2026-07-05", "2026-07-08"));
-  const answer = { legs: [leg(home, kiel, 4680), leg(goteborg, berk, 4680), leg(berk, home, 4680)], totalDistanceMeters: 300000, totalIncomplete: false };
+  const answer = { legs: [leg(home, kiel, 4500), leg(goteborg, berk, 4500), leg(berk, home, 4500)], totalDistanceMeters: 300000, totalIncomplete: false };
   expect(await legs()).toEqual(answer);
   // From the cache the second time: four routes were asked for, each once.
   expect(await legs()).toEqual(answer);
@@ -242,11 +256,11 @@ test("the legs go over a crossing: to its departure harbour and on from its arri
 
   // Moved to after the stay, and with another arrival harbour.
   await owner("PUT", `${path}/crossings/${boat.body.id}`, crossing(kiel, maas, "2026-07-08", "2026-07-09"));
-  expect((await legs()).legs).toEqual([leg(home, berk, 4680), leg(berk, kiel, 4680), leg(maas, home, 4680)]);
+  expect((await legs()).legs).toEqual([leg(home, berk, 4500), leg(berk, kiel, 4500), leg(maas, home, 4500)]);
   await owner("PUT", `${path}/stays/${first.body.id}`, stay(berk, "2026-07-09", "2026-07-12"));
-  expect((await legs()).legs).toEqual([leg(home, kiel, 4680), leg(maas, berk, 4680), leg(berk, home, 4680)]);
+  expect((await legs()).legs).toEqual([leg(home, kiel, 4500), leg(maas, berk, 4500), leg(berk, home, 4500)]);
   await owner("DELETE", `${path}/crossings/${boat.body.id}`);
-  expect((await legs()).legs).toEqual([leg(home, berk, 4680), leg(berk, home, 4680)]);
+  expect((await legs()).legs).toEqual([leg(home, berk, 4500), leg(berk, home, 4500)]);
   const at = ({ lat, lon }: typeof kiel) => `${lat},${lon}`;
   // The drive to the harbour was asked for, in the form the two crossings below are looked for in.
   expect(routes).toContain(`${at(home)} > ${at(kiel)}`);
