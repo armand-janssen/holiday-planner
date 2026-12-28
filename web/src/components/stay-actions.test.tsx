@@ -42,7 +42,7 @@ function open(answer: () => Promise<Response> = async () => new Response(null, {
   vi.stubGlobal("fetch", fetchMock);
   render(
     <Provider>
-      <StayActions tripId="7" stay={berk} pois={pois} tileUrl="http://tiles.test/{z}/{x}/{y}.png" messages={messages} locale="en" isochroneMaxMinutes={{ "driving-car": 60, "cycling-regular": 60, "foot-walking": 30 }} />
+      <StayActions tripId="7" stay={berk} around={{ before: null, after: null }} travelMode="car" pois={pois} tileUrl="http://tiles.test/{z}/{x}/{y}.png" messages={messages} locale="en" isochroneMaxMinutes={{ "driving-car": 60, "cycling-regular": 60, "foot-walking": 30 }} />
     </Provider>,
   );
   return fetchMock;
@@ -161,7 +161,7 @@ test("editing puts the stay in the form, with the map of the place picker as the
 test("the edit form offers the trip's dates", () => {
   render(
     <Provider>
-      <StayActions tripId="7" trip={{ startDate: "2026-07-04", endDate: "2026-07-18" }} stay={berk} pois={[]} tileUrl="http://tiles.test/{z}/{x}/{y}.png" messages={en} locale="en" isochroneMaxMinutes={{ "driving-car": 60, "cycling-regular": 60, "foot-walking": 30 }} />
+      <StayActions tripId="7" trip={{ startDate: "2026-07-04", endDate: "2026-07-18" }} stay={berk} around={{ before: null, after: null }} travelMode="car" pois={[]} tileUrl="http://tiles.test/{z}/{x}/{y}.png" messages={en} locale="en" isochroneMaxMinutes={{ "driving-car": 60, "cycling-regular": 60, "foot-walking": 30 }} />
     </Provider>,
   );
   click("Edit");
@@ -211,7 +211,7 @@ test("an area still being asked for when the stay is edited never reaches the ma
 test("a reader sees the stay on the map and may show its reachability area, but changes nothing and drags no marker", () => {
   render(
     <Provider>
-      <StayActions tripId="7" stay={berk} pois={[poi("9", "Markt")]} tileUrl="http://tiles.test/{z}/{x}/{y}.png" messages={en} locale="en" isochroneMaxMinutes={{ "driving-car": 60, "cycling-regular": 60, "foot-walking": 30 }} readOnly />
+      <StayActions tripId="7" stay={berk} around={{ before: null, after: null }} travelMode="car" pois={[poi("9", "Markt")]} tileUrl="http://tiles.test/{z}/{x}/{y}.png" messages={en} locale="en" isochroneMaxMinutes={{ "driving-car": 60, "cycling-regular": 60, "foot-walking": 30 }} readOnly />
     </Provider>,
   );
   // Neither marker says "draggable".

@@ -1,0 +1,19 @@
+meta {
+  name: The owner chooses option B
+  type: http
+  seq: 33
+}
+
+post {
+  url: {{apiUrl}}/trips/{{drivesTripId}}/stays/{{drivesStayId}}/options/{{drivesBId}}/choose
+  body: json
+  auth: none
+}
+
+body:json {
+  {}
+}
+
+assert {
+  res.status: eq 200
+}

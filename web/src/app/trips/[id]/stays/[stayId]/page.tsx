@@ -1,4 +1,4 @@
-import { chosenIsFull, chosenOption, otherIsBooked, tripAccess, type ExamplePhotoState, type Poi, type PoiCategory, type Stay, type TripWithRole } from "@holiday-planner/shared";
+import { chosenIsFull, chosenOption, journey, otherIsBooked, placesAround, tripAccess, type Crossing, type ExamplePhotoState, type Poi, type PoiCategory, type Stay, type TripWithRole } from "@holiday-planner/shared";
 import { BackLink } from "../../../../../components/back-link.tsx";
 import { GoogleMapsLink } from "../../../../../components/google-maps-link.tsx";
 import { Chip, Notice, PageStack, PageTitle, RowFacts, SectionCard } from "../../../../../components/layout.tsx";
@@ -29,10 +29,11 @@ export default async function StayPage({ params }: { params: Promise<{ id: strin
   const { id, stayId } = await params;
   // Encoded, so an address cannot ask the API for something else.
   const path = `/trips/${encodeURIComponent(id)}`;
-  const [user, answer, staysAnswer, poisAnswer, categoriesAnswer, photoAnswer] = await Promise.all([
+  const [user, answer, staysAnswer, crossingsAnswer, poisAnswer, categoriesAnswer, photoAnswer] = await Promise.all([
     requestUser(),
     requestFromApi<TripWithRole>(path),
     requestFromApi<Stay[]>(`${path}/stays`),
+    requestFromApi<Crossing[]>(`${path}/crossings`),
     requestFromApi<Poi[]>(`${path}/pois`),
     requestFromApi<PoiCategory[]>("/poi-categories"),
     // With the page, so it does not move when the photo is there. Without an answer, no example photo.
@@ -43,6 +44,7 @@ export default async function StayPage({ params }: { params: Promise<{ id: strin
   if (user === "unavailable") return <Unavailable messages={messages.unavailable} />;
   if ("error" in answer) return refused(answer.error);
   if ("error" in staysAnswer) return refused(staysAnswer.error);
+  if ("error" in crossingsAnswer) return refused(crossingsAnswer.error);
   if ("error" in poisAnswer) return refused(poisAnswer.error);
   if ("error" in categoriesAnswer) return refused(categoriesAnswer.error);
   // The stays of a trip are few: the one asked for is taken from the list. A stay that is not
@@ -80,13 +82,15 @@ export default async function StayPage({ params }: { params: Promise<{ id: strin
           tripId={trip.id}
           trip={{ startDate: trip.startDate, endDate: trip.endDate }}
           stay={stay}
+          around={placesAround(trip.home, journey(staysAnswer.data, crossingsAnswer.data), stay.id)}
+          travelMode={trip.travelMode}
           pois={pois}
           tileUrl={tileUrl()}
           locale={locale}
           isochroneMaxMinutes={user.isochroneMaxMinutes}
           readOnly={readOnly}
           // Only the texts the map and the forms show go to the browser.
-          messages={{ stays: messages.stays, pois: messages.pois, travelTimes: messages.travelTimes, reachability: messages.reachability, places: messages.places, map: messages.map, errors: messages.errors }}
+          messages={{ stays: messages.stays, legs: messages.legs, pois: messages.pois, travelTimes: messages.travelTimes, reachability: messages.reachability, places: messages.places, map: messages.map, errors: messages.errors }}
         />
         {/* The travel times are fetched by the browser: a matrix that is not cached yet can take seconds, and the page does not wait for it. */}
         <StayPois

@@ -1,5 +1,5 @@
 import { Text } from "@chakra-ui/react";
-import type { Leg, TravelMode, TripLegs as Legs } from "@holiday-planner/shared";
+import type { Drive, Leg, TravelMode, TripLegs as Legs } from "@holiday-planner/shared";
 import { formatDistance, formatDuration } from "../format.ts";
 import type { Locale, Messages } from "../messages.ts";
 import { Chip, SummaryLine } from "./layout.tsx";
@@ -10,18 +10,18 @@ import { Chip, SummaryLine } from "./layout.tsx";
 export const legName = (leg: Pick<Leg, "from" | "to">, t: Messages["legs"]) => t.leg.replace(/\{(from|to)\}/g, (_, end: "from" | "to") => leg[end].name);
 
 /**
- * A leg's distance and travel time as chips; until they are there, placeholders that take their
+ * The distance and travel time of a leg, or of a drive of an option (null: not there yet), as chips; until they are there, placeholders that take their
  * place; in their place, why the leg has none; with `error` (the legs were refused), a dash.
  */
-export function LegFacts({ leg, error, locale, messages: t }: { leg: Leg | Pick<Leg, "from" | "to">; error: boolean; locale: Locale; messages: Messages["legs"] }) {
+export function LegFacts({ leg, error, locale, messages: t }: { leg: Drive | Pick<Leg, "from" | "to"> | null; error: boolean; locale: Locale; messages: Messages["legs"] }) {
   // In the place of the numbers, in words: why this leg has none.
-  if ("status" in leg) return <Chip>{leg.status === "no_route" ? t.noRoute : t.unavailable}</Chip>;
+  if (leg && "status" in leg) return <Chip>{leg.status === "no_route" ? t.noRoute : t.unavailable}</Chip>;
   // No numbers will come: the message under the list says why.
   if (error) return <Text as="span">–</Text>;
   return (
     <>
-      <Chip>{"distanceMeters" in leg ? formatDistance(leg.distanceMeters, locale) : "…"}</Chip>
-      <Chip>{"durationSeconds" in leg ? formatDuration(leg.durationSeconds, locale) : "…"}</Chip>
+      <Chip>{leg && "distanceMeters" in leg ? formatDistance(leg.distanceMeters, locale) : "…"}</Chip>
+      <Chip>{leg && "durationSeconds" in leg ? formatDuration(leg.durationSeconds, locale) : "…"}</Chip>
     </>
   );
 }

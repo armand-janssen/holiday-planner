@@ -56,10 +56,10 @@ beforeEach(async () => {
   startApp();
 });
 
-/** (Re)starts the app on the test's database and OpenRouteService, with `travelSpeeds` when given. */
-function startApp(travelSpeeds?: TravelSpeeds) {
+/** (Re)starts the app on the test's database and OpenRouteService, with `travelSpeeds` and with a user's share of it a minute (`userShare`) when given. */
+function startApp(travelSpeeds?: TravelSpeeds, userShare: { userRequestsPerMinute?: number; now?: () => number } = {}) {
   if (http?.listening) http.close();
-  const router = createRouter({ baseUrl: `http://localhost:${(ors.address() as AddressInfo).port}`, apiKey: "the-secret-key" }, createRouteCache(db));
+  const router = createRouter({ baseUrl: `http://localhost:${(ors.address() as AddressInfo).port}`, apiKey: "the-secret-key", ...userShare }, createRouteCache(db));
   http = createServer(createApp(db, { router, travelSpeeds })).listen(0);
   url = `http://localhost:${(http.address() as AddressInfo).port}`;
 }
@@ -284,4 +284,44 @@ test("two crossings on one day go by departure time, one without a time last; a 
   expect(await last()).toEqual({ from: kiel, to: home, status: "no_route" });
   noRouteFrom = null;
   expect(await last()).toEqual({ from: kiel, to: home, status: "no_route" });
+});
+
+test("the options of a stay are compared within the user's share: the chosen one's drives first, the cached ones stay, and asking again fetches only what is missing", async () => {
+  const owner = await userWithSession("owner");
+  const path = `/trips/${(await owner("POST", "/trips", { ...summer, travelMode: "caravan" })).body.id}`;
+  await owner("PUT", `${path}/home`, home);
+  await owner("POST", `${path}/crossings`, crossing(kiel, goteborg, "2026-07-10", "2026-07-11"));
+  const { body: added } = await owner("POST", `${path}/stays`, stay(berk, "2026-07-05", "2026-07-08"));
+  const options = `${path}/stays/${added.id}/options`;
+  const second = (await owner("POST", options, { type: "hotel", place: maas })).body.id;
+  const third = (await owner("POST", options, { type: "hotel", place: tour })).body.id;
+  // The chosen one is not the first.
+  await owner("POST", `${options}/${second}/choose`);
+  const first = added.options[0].id;
+  let minute = 0;
+  startApp(undefined, { userRequestsPerMinute: 2, now: () => minute * 60_000 });
+  expect(asked).toBe(0);
+
+  const drive = { distanceMeters: 100000, durationSeconds: 4500 };
+  const both = (optionId: string) => ({ optionId, before: drive, after: drive });
+  const missing = (optionId: string) => ({ optionId, before: { status: "unavailable" }, after: { status: "unavailable" } });
+  const at = ({ lat, lon }: typeof kiel) => `${lat},${lon}`;
+  const around = (place: typeof kiel) => [`${at(home)} > ${at(place)}`, `${at(place)} > ${at(kiel)}`].sort();
+  const newRoutes = () => routes.splice(0).sort();
+  expect(await owner("GET", `${options}/drives`)).toEqual({ status: 200, body: [missing(first), both(second), missing(third)] });
+  expect(newRoutes()).toEqual(around(maas));
+  // In the same minute nothing more is asked for, and what is there stays.
+  expect((await owner("GET", `${options}/drives`)).body).toEqual([missing(first), both(second), missing(third)]);
+  expect(newRoutes()).toEqual([]);
+  // A minute later only what is missing, the first of the others first.
+  minute = 1;
+  expect((await owner("GET", `${options}/drives`)).body).toEqual([both(first), both(second), missing(third)]);
+  expect(newRoutes()).toEqual(around(berk));
+  minute = 2;
+  expect((await owner("GET", `${options}/drives`)).body).toEqual([both(first), both(second), both(third)]);
+  expect(newRoutes()).toEqual(around(tour));
+  expect((await owner("GET", `${options}/drives`)).body).toEqual([both(first), both(second), both(third)]);
+  // The legs use the same cache: with the chosen one all but the way home from the boat is there. It counts for the same share, which is used up.
+  expect((await owner("GET", `${path}/legs`)).body.legs).toEqual([leg(home, maas, 4500), leg(maas, kiel, 4500), { from: goteborg, to: home, status: "unavailable" }]);
+  expect(newRoutes()).toEqual([]);
 });

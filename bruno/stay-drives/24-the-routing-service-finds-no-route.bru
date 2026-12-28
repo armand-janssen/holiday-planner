@@ -1,0 +1,19 @@
+meta {
+  name: The routing service finds no route
+  type: http
+  seq: 24
+}
+
+put {
+  url: {{fakeUrl}}/control/behaviour/ors
+  body: json
+  auth: none
+}
+
+body:json {
+  {"behaviour": "no_route"}
+}
+
+assert {
+  res.status: eq 204
+}

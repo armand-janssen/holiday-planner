@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { DEFAULT_TRAVEL_SPEEDS, legDuration, legEnds } from "./legs.ts";
+import { DEFAULT_TRAVEL_SPEEDS, drivesDifference, legDuration, legEnds, placesAround, type OptionDrives } from "./legs.ts";
 
 test("by car a leg takes the car's time, in whole seconds", () => {
   expect(legDuration(100000, 3600, "car")).toBe(3600);
@@ -68,4 +68,49 @@ test("crossings without stays have legs too; without a home the journey runs fro
   expect(ends(null, [there])).toEqual([]);
   expect(ends(null, [there, back])).toEqual(["Göteborg > Göteborg"]);
   expect(ends(null, [there, { place: berk }])).toEqual(["Göteborg > De Berk"]);
+});
+
+const nights = { arrivalDate: "2026-07-05", departureDate: "2026-07-08" };
+const first = { id: "1", place: berk, ...nights };
+const last = { id: "2", place: maas, ...nights };
+const around = (...args: Parameters<typeof placesAround>) => {
+  const { before, after } = placesAround(...args);
+  return [before?.name ?? null, after?.name ?? null];
+};
+
+test("the drives of a stay's options come from the step before it and go to the step after it", () => {
+  const middle = { id: "3", place: kiel, ...nights };
+  expect(around(null, [first, middle, last], "3")).toEqual(["De Berk", "Hotel Maas"]);
+  // The first and the last stay: home, or nothing without one.
+  expect(around(home, [first, last], "1")).toEqual(["Thuis", "Hotel Maas"]);
+  expect(around(home, [first, last], "2")).toEqual(["De Berk", "Thuis"]);
+  expect(around(null, [first, last], "1")).toEqual([null, "Hotel Maas"]);
+  expect(around(null, [first, last], "2")).toEqual(["De Berk", null]);
+  expect(around(home, [first], "1")).toEqual(["Thuis", "Thuis"]);
+  expect(around(null, [first], "1")).toEqual([null, null]);
+});
+
+test("next to a crossing they come from the harbour it arrives at and go to the one it departs from, also when it has the stay's id", () => {
+  expect(around(home, [{ id: "1", ...there }, first, { id: "2", ...there }], "1")).toEqual(["Göteborg", "Kiel"]);
+  expect(around(null, [{ id: "1", ...there }, first], "1")).toEqual(["Göteborg", null]);
+});
+
+const drive = (distanceMeters: number, durationSeconds: number) => ({ distanceMeters, durationSeconds });
+const drives = (before: OptionDrives["before"], after: OptionDrives["after"]): OptionDrives => ({ optionId: "1", before, after });
+
+test("the difference with the chosen option is over both sides together, less being negative; a side without a step does not count", () => {
+  const chosen = drives(drive(100000, 3600), drive(50000, 1800));
+  expect(drivesDifference(drives(drive(130000, 4000), drive(10000, 600)), chosen)).toEqual(drive(-10000, -800));
+  expect(drivesDifference(chosen, chosen)).toEqual(drive(0, 0));
+  expect(drivesDifference(drives(null, drive(70000, 2000)), drives(null, drive(50000, 1800)))).toEqual(drive(20000, 200));
+});
+
+test("without one of the drives it needs there is no difference, on either side and of either option", () => {
+  const whole = drives(drive(1, 1), drive(1, 1));
+  for (const status of ["no_route", "unavailable"] as const) {
+    for (const missing of [drives({ status }, drive(1, 1)), drives(drive(1, 1), { status })]) {
+      expect(drivesDifference(missing, whole)).toBeNull();
+      expect(drivesDifference(whole, missing)).toBeNull();
+    }
+  }
 });

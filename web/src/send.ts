@@ -1,7 +1,7 @@
 import type { ApiError } from "@holiday-planner/shared";
 
-/** Sends a change to the API at `path` (an address under /api), with `body` as JSON. Answers what the API answers, or its error. */
-export async function send<T>(method: "POST" | "PUT" | "DELETE", path: string, body?: unknown): Promise<T | ApiError> {
+/** Asks the API at `path` (an address under /api) something on request, or sends it a change, with `body` as JSON. Answers what the API answers, or its error. */
+export async function send<T>(method: "GET" | "POST" | "PUT" | "DELETE", path: string, body?: unknown): Promise<T | ApiError> {
   try {
     const response = await fetch(path, {
       method,

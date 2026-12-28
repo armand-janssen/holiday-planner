@@ -1,6 +1,7 @@
 import type { Coordinates, Place } from "./coordinates.ts";
 import { isCrossing } from "./crossings.ts";
 import type { TravelMode } from "./index.ts";
+import type { StayDates } from "./stays.ts";
 
 /** A route: of a leg, for the trip's travel mode; of directions between two places, as OpenRouteService gives it for a profile. */
 export type LegRoute = { distanceMeters: number; durationSeconds: number; geometry: Coordinates[] };
@@ -17,6 +18,12 @@ export type Leg = { from: Place; to: Place } & (LegRoute | { status: "unavailabl
  * route together: `totalIncomplete` says that a leg is missing from it.
  */
 export type TripLegs = { legs: Leg[]; totalDistanceMeters: number; totalIncomplete: boolean };
+
+/** A drive as a leg has it, without its ends and its line: its distance and travel time, or the status it has instead. */
+export type Drive = Omit<LegRoute, "geometry"> | { status: "unavailable" | "no_route" };
+
+/** The drives of an option of a stay (FR-28): from the step before and to the step after, each null when the journey has no step there. */
+export type OptionDrives = { optionId: string; before: Drive | null; after: Drive | null };
 
 /** The highest average speed of a leg with a caravan and with a camper, in km/h. */
 export type TravelSpeeds = Record<Exclude<TravelMode, "car">, number>;
@@ -46,4 +53,29 @@ const leaveFrom = (step: LegStep) => (isCrossing(step) ? step.to : "place" in st
 export function legEnds(home: Place | null, steps: LegStep[]): Pick<Leg, "from" | "to">[] {
   const points = home && steps.length > 0 ? [home, ...steps, home] : steps;
   return points.slice(1).map((step, index) => ({ from: leaveFrom(points[index]!), to: arriveAt(step) }));
+}
+
+/** Where the journey comes from to a stay, one of its `steps`, and where it goes on to: null where the journey has no step. */
+export function placesAround(home: Place | null, steps: (LegStep & (StayDates & { id: string } | { from: Place }))[], stayId: string): { before: Place | null; after: Place | null } {
+  const ends = legEnds(home, steps);
+  // The leg from the stay: with a home there is one more before it.
+  const next = steps.findIndex((step) => !isCrossing(step) && step.id === stayId) + (home ? 1 : 0);
+  return { before: ends[next - 1]?.from ?? null, after: ends[next]?.to ?? null };
+}
+
+/**
+ * How much further and longer the drives of an option are than those of the `chosen` one, both sides
+ * together: negative when less. Null when a drive it needs has no distance.
+ */
+export function drivesDifference(option: OptionDrives, chosen: OptionDrives): Omit<LegRoute, "geometry"> | null {
+  const difference = { distanceMeters: 0, durationSeconds: 0 };
+  for (const [drives, sign] of [[option, 1], [chosen, -1]] as const) {
+    for (const drive of [drives.before, drives.after]) {
+      if (!drive) continue;
+      if ("status" in drive) return null;
+      difference.distanceMeters += sign * drive.distanceMeters;
+      difference.durationSeconds += sign * drive.durationSeconds;
+    }
+  }
+  return difference;
 }

@@ -1,0 +1,23 @@
+meta {
+  name: A stay with one option gets that one
+  type: http
+  seq: 37
+}
+
+get {
+  url: {{apiUrl}}/trips/{{drivesTripId}}/stays/{{drivesLastStayId}}/options/drives
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("from the harbour the boat arrives at, and to home", function () {
+    expect(res.getBody()).to.eql([
+      { optionId: bru.getVar("drivesLastId"), before: { distanceMeters: 10000, durationSeconds: 450 }, after: { distanceMeters: 510000, durationSeconds: 22950 } },
+    ]);
+  });
+}

@@ -7,24 +7,24 @@ import { Provider } from "../../../../../components/provider.tsx";
 import { PlaceDetailsCard } from "../../../../../components/place-details-card.tsx";
 import { StayActions } from "../../../../../components/stay-actions.tsx";
 import { requestUser } from "../../../../../request-locale.ts";
-import type { StayOption } from "@holiday-planner/shared";
+import type { Place, StayOption } from "@holiday-planner/shared";
 import { apiCategories } from "../../../../../test/poi-categories.tsx";
 import { withOption } from "../../../../../test/with-option.ts";
 import StayPage from "./page.tsx";
 
 // The language, the visitor's role, what is filled in about the stay's chosen option and its other options: set by a test that needs another.
-const api = vi.hoisted(() => ({ locale: "en", role: "owner", facts: {}, others: [] as StayOption[] }));
+const api = vi.hoisted(() => ({ locale: "en", role: "owner", facts: {}, others: [] as StayOption[], home: null as Place | null }));
 vi.mock("../../../../../request-locale.ts", () => ({ requestLocale: async () => api.locale, requestUser: vi.fn() }));
 // What the API gives a member: the trip, its one stay and no POIs.
 vi.mock("../../../../../request-api.ts", () => ({
   requestFromApi: async (path: string) => ({
     data: path.endsWith("/stays")
       ? [withOption({ id: "3", type: "camping" as const, place: { name: "Camping Zon", lat: 1, lon: 2, osm: null, address: "Dorpsstraat 1, Amsterdam", mapsQuery: null }, arrivalDate: "2026-07-04", departureDate: "2026-07-08" }, api.facts, api.others)]
-      : path.endsWith("/pois")
+      : path.endsWith("/pois") || path.endsWith("/crossings")
         ? []
         : path === "/poi-categories"
           ? apiCategories
-          : { id: "7", name: "Zomer", role: api.role, startDate: "2026-07-04", endDate: "2026-07-18" },
+          : { id: "7", name: "Zomer", role: api.role, startDate: "2026-07-04", endDate: "2026-07-18", home: api.home, travelMode: "caravan" },
   }),
 }));
 
@@ -36,7 +36,7 @@ vi.mock("../../../../../components/place-map.tsx", () => ({ PlaceMap: () => null
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
-  Object.assign(api, { locale: "en", role: "owner", facts: {}, others: [] });
+  Object.assign(api, { locale: "en", role: "owner", facts: {}, others: [], home: null });
 });
 
 test("when the API cannot say who the visitor is, the page says so and shows nothing of the trip", async () => {
@@ -58,6 +58,13 @@ test("the stay's actions get the trip's dates, which the edit form offers", asyn
   vi.mocked(requestUser).mockResolvedValue({ name: "An", isochroneMaxMinutes: {} } as never);
   const page = await StayPage({ params: Promise.resolve({ id: "7", stayId: "3" }) });
   expect(propsOf(page, StayActions)?.trip).toEqual({ startDate: "2026-07-04", endDate: "2026-07-18" });
+});
+
+test("the options are compared by the steps around the stay, which here are home, and by the trip's travel mode", async () => {
+  vi.mocked(requestUser).mockResolvedValue({ name: "An", isochroneMaxMinutes: {} } as never);
+  api.home = { name: "Thuis", lat: 52, lon: 4 };
+  const page = await StayPage({ params: Promise.resolve({ id: "7", stayId: "3" }) });
+  expect(propsOf(page, StayActions)).toMatchObject({ around: { before: api.home, after: api.home }, travelMode: "caravan" });
 });
 
 test("the place card is about the chosen option, whichever that is", async () => {

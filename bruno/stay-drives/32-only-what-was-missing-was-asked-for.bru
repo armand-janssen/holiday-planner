@@ -1,0 +1,21 @@
+meta {
+  name: Only what was missing was asked for
+  type: http
+  seq: 32
+}
+
+get {
+  url: {{fakeUrl}}/control/requests
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("2 new routes", function () {
+    expect(res.getBody().ors).to.equal(2);
+  });
+}

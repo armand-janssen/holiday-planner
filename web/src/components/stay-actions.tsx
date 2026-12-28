@@ -1,7 +1,7 @@
 "use client";
 
 import { Box, Flex, Text } from "@chakra-ui/react";
-import { MAX_OPTIONS, chosenOption, type Coordinates, type Me, type Poi, type Stay, type StayOption, type TripDates } from "@holiday-planner/shared";
+import { MAX_OPTIONS, chosenOption, type Coordinates, type Me, type Place, type Poi, type Stay, type StayOption, type TravelMode, type TripDates } from "@holiday-planner/shared";
 import { useEffect, useRef, useState } from "react";
 import type { Locale, Messages } from "../messages.ts";
 import { actionIcons } from "../icons.ts";
@@ -26,6 +26,8 @@ export function StayActions({
   tripId,
   trip,
   stay,
+  around,
+  travelMode,
   pois,
   tileUrl,
   messages,
@@ -37,10 +39,13 @@ export function StayActions({
   /** The trip's dates, which the form's date fields offer. */
   trip?: TripDates;
   stay: Stay;
+  /** The places the journey comes from to the stay and goes on to, and how the trip drives: what its options are compared by. */
+  around: { before: Place | null; after: Place | null };
+  travelMode: TravelMode;
   /** The POIs assigned to the stay. */
   pois: Poi[];
   tileUrl: string;
-  messages: Pick<Messages, "stays" | "pois" | "travelTimes" | "reachability" | "places" | "map" | "errors">;
+  messages: Pick<Messages, "stays" | "legs" | "pois" | "travelTimes" | "reachability" | "places" | "map" | "errors">;
   locale: Locale;
   /** The most minutes of a reachability area per mode, from the current user's answer. */
   isochroneMaxMinutes: Me["isochroneMaxMinutes"];
@@ -122,6 +127,8 @@ export function StayActions({
         <StayOptions
           tripId={tripId}
           stay={stay}
+          around={around}
+          travelMode={travelMode}
           messages={messages}
           locale={locale}
           // The chosen one is changed with the stay, its dates included.

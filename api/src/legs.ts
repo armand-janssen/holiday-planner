@@ -1,5 +1,19 @@
-import { DEFAULT_TRAVEL_SPEEDS, legDuration, legEnds, type Crossing, type Leg, type Place, type Stay, type TravelSpeeds, type Trip, type TripLegs } from "@holiday-planner/shared";
-import type { Router } from "./routing.ts";
+import {
+  DEFAULT_TRAVEL_SPEEDS,
+  legDuration,
+  legEnds,
+  placesAround,
+  type Crossing,
+  type Drive,
+  type Leg,
+  type OptionDrives,
+  type Place,
+  type Stay,
+  type TravelSpeeds,
+  type Trip,
+  type TripLegs,
+} from "@holiday-planner/shared";
+import type { Route, Router } from "./routing.ts";
 
 // The trip legs: the one place where the speeds of a caravan and a camper count. The routing
 // gateway and its cache only ever hold the car's route.
@@ -22,6 +36,12 @@ export function travelSpeeds(env: Record<string, string | undefined> = process.e
 
 // Routes that are not cached yet are asked for together, but OpenRouteService allows only so many a minute.
 const ROUTES_AT_ONCE = 3;
+
+/** The distance of a car's route, and its travel time for the trip's travel mode. */
+const travelled = ({ distanceMeters, durationSeconds }: Route, { travelMode }: Pick<Trip, "travelMode">, speeds: TravelSpeeds) => ({
+  distanceMeters,
+  durationSeconds: legDuration(distanceMeters, durationSeconds, travelMode, speeds),
+});
 
 /**
  * The legs of a trip with `steps`, its stays and crossings in the order of the journey: with a home,
@@ -58,12 +78,37 @@ export async function tripLegs(
   const legs = routes.map((route, index): Leg => {
     if (typeof route === "string") return { ...ends[index]!, status: route };
     totalDistanceMeters += route.distanceMeters;
-    return {
-      ...ends[index]!,
-      distanceMeters: route.distanceMeters,
-      durationSeconds: legDuration(route.distanceMeters, route.durationSeconds, trip.travelMode, speeds),
-      geometry: route.geometry,
-    };
+    return { ...ends[index]!, ...travelled(route, trip, speeds), geometry: route.geometry };
   });
   return { legs, totalDistanceMeters, totalIncomplete: legs.some((leg) => "status" in leg) };
+}
+
+/**
+ * The drives of every option of `stay`, one of the trip's `steps` in the order of the journey: from the step before and to
+ * the step after, as the leg would be with that option chosen. In the order of the options. The chosen
+ * one's are asked for first, then those of the others one option after the other, so what is left of the
+ * user's share goes to the first of them. Once one is unavailable no new one is fetched, as for the legs.
+ */
+export async function optionDrives(
+  trip: Pick<Trip, "home" | "travelMode">,
+  steps: (Stay | Crossing)[],
+  stay: Stay,
+  router: Pick<Router, "route">,
+  speeds: TravelSpeeds = DEFAULT_TRAVEL_SPEEDS,
+  user?: string,
+): Promise<OptionDrives[]> {
+  const { before, after } = placesAround(trip.home, steps, stay.id);
+  let unavailable = false;
+  const drive = async (from: Place | null, to: Place | null): Promise<Drive | null> => {
+    if (!from || !to) return null;
+    const route = await router.route(from, to, "driving-car", unavailable, user);
+    if (route === "unavailable") unavailable = true;
+    return typeof route === "string" ? { status: route } : travelled(route, trip, speeds);
+  };
+  const drives = new Map<string, OptionDrives>();
+  for (const { id, place } of [...stay.options].sort((one, other) => Number(other.chosen) - Number(one.chosen))) {
+    const [toOption, fromOption] = await Promise.all([drive(before, place), drive(place, after)]);
+    drives.set(id, { optionId: id, before: toOption, after: fromOption });
+  }
+  return stay.options.map(({ id }) => drives.get(id)!);
 }

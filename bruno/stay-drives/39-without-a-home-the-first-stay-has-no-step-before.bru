@@ -1,0 +1,22 @@
+meta {
+  name: Without a home the first stay has no step before it
+  type: http
+  seq: 39
+}
+
+get {
+  url: {{apiUrl}}/trips/{{drivesTripId}}/stays/{{drivesStayId}}/options/drives
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("null on that side, and the other side as it was", function () {
+    expect(res.getBody().map(({ before }) => before)).to.eql([null, null, null, null]);
+    expect(res.getBody()[0].after).to.eql({ distanceMeters: 50000, durationSeconds: 2250 });
+  });
+}

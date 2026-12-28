@@ -1,0 +1,19 @@
+meta {
+  name: The home is back
+  type: http
+  seq: 40
+}
+
+put {
+  url: {{apiUrl}}/trips/{{drivesTripId}}/home
+  body: json
+  auth: none
+}
+
+body:json {
+  {"name": "Thuis", "lat": {{drivesHomeLat}}, "lon": 5}
+}
+
+assert {
+  res.status: eq 200
+}

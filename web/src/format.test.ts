@@ -1,5 +1,5 @@
 import { afterEach, expect, test, vi } from "vitest";
-import { formatDate, formatDateRange, formatDistance, formatDuration, formatNumber } from "./format.ts";
+import { formatDate, formatDateRange, formatDifference, formatDistance, formatDuration, formatNumber } from "./format.ts";
 
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -63,4 +63,10 @@ test("a duration under an hour is minutes only, a whole hour keeps its 0 minutes
   expect(formatDuration(30, "en")).toBe("1 min");
   // 59 minutes and 31 seconds is an hour, not "0 hr 60 min".
   expect(formatDuration(3571, "nl")).toBe("1 uur 0 min");
+});
+
+test("a difference has its sign in front, and none when it is nothing once rounded, for Dutch and for English", () => {
+  expect([12345, -12345, 0, -49].map((meters) => formatDifference(formatDistance, meters, "nl"))).toEqual(["+12,3 km", "−12,3 km", "0,0 km", "0,0 km"]);
+  expect([5400, -300, 29, -29].map((seconds) => formatDifference(formatDuration, seconds, "nl"))).toEqual(["+1 uur 30 min", "−5 min", "0 min", "0 min"]);
+  expect([formatDifference(formatDistance, -1234567, "en"), formatDifference(formatDuration, 5400, "en")]).toEqual(["−1,234.6 km", "+1 hr 30 min"]);
 });

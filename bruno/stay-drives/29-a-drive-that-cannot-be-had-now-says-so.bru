@@ -1,0 +1,27 @@
+meta {
+  name: A drive that cannot be had now says so
+  type: http
+  seq: 29
+}
+
+get {
+  url: {{apiUrl}}/trips/{{drivesTripId}}/stays/{{drivesStayId}}/options/drives
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  const drive = (distanceMeters, durationSeconds) => ({ distanceMeters, durationSeconds });
+  test("and the cached ones still show", function () {
+    expect(res.getBody()).to.eql([
+      { optionId: bru.getVar("drivesAId"), before: drive(10000, 450), after: drive(50000, 2250) },
+      { optionId: bru.getVar("drivesBId"), before: drive(30000, 1350), after: drive(30000, 1350) },
+      { optionId: bru.getVar("drivesCId"), before: { status: "no_route" }, after: { status: "no_route" } },
+      { optionId: bru.getVar("drivesDId"), before: { status: "unavailable" }, after: { status: "unavailable" } },
+    ]);
+  });
+}

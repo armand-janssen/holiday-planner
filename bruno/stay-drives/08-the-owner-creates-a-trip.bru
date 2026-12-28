@@ -1,0 +1,30 @@
+meta {
+  name: The owner creates a trip
+  type: http
+  seq: 8
+}
+
+post {
+  url: {{apiUrl}}/trips
+  body: json
+  auth: none
+}
+
+body:json {
+  {"name": "Drives", "startDate": "2026-07-04", "endDate": "2026-07-18", "travelMode": "car"}
+}
+
+assert {
+  res.status: eq 201
+}
+
+script:pre-request {
+  // Places of this run only, so no route is in the cache yet: all on one meridian, where a degree is 100 km.
+  const lat = 30 + Math.floor(Math.random() * 1000000) / 100000;
+  const places = { Home: 0, A: 0.1, B: 0.3, C: 0.4, D: 0.45, Harbour: 0.6, Across: 5, Last: 5.1 };
+  for (const [name, further] of Object.entries(places)) bru.setVar(`drives${name}Lat`, Number((lat + further).toFixed(5)));
+}
+
+script:post-response {
+  bru.setVar("drivesTripId", res.getBody().id);
+}

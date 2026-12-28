@@ -1,0 +1,19 @@
+meta {
+  name: The owner adds a crossing after the stay
+  type: http
+  seq: 12
+}
+
+post {
+  url: {{apiUrl}}/trips/{{drivesTripId}}/crossings
+  body: json
+  auth: none
+}
+
+body:json {
+  {"from": {"name": "Harbour", "lat": {{drivesHarbourLat}}, "lon": 5}, "to": {"name": "Across", "lat": {{drivesAcrossLat}}, "lon": 5}, "departureDate": "2026-07-08", "arrivalDate": "2026-07-09"}
+}
+
+assert {
+  res.status: eq 201
+}

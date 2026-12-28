@@ -1,5 +1,5 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { MAX_OPTIONS, type Stay, type StayOption } from "@holiday-planner/shared";
+import { MAX_OPTIONS, type Drive, type OptionDrives, type Place, type Stay, type StayOption } from "@holiday-planner/shared";
 import { afterEach, expect, test, vi } from "vitest";
 import en from "../../../locales/en.json";
 import nl from "../../../locales/nl.json";
@@ -46,13 +46,17 @@ const maas: StayOption = {
 };
 const oma: StayOption = { id: "22", chosen: false, type: "other", place: { name: "Bij oma", lat: 50, lon: 5, osm: null, address: null, mapsQuery: null }, priceCents: null, notes: null, url: null, availability: null };
 
-function open(stay: Stay, messages: typeof en = en, readOnly = false, answer: () => Promise<Response> = async () => new Response(null, { status: 204 })) {
+const thuis = { name: "Thuis", lat: 52.08, lon: 4.3 };
+const kiel = { name: hostile, lat: 54.3, lon: 10.1 };
+const bothSides: { before: Place | null; after: Place | null } = { before: thuis, after: kiel };
+
+function open(stay: Stay, messages: typeof en = en, readOnly = false, answer: () => Promise<Response> = async () => new Response(null, { status: 204 }), around = bothSides) {
   const fetchMock = vi.fn<typeof fetch>(answer);
   vi.stubGlobal("fetch", fetchMock);
   const locale = messages === en ? "en" : "nl";
   render(
     <Provider>
-      <StayActions tripId="7" stay={stay} pois={[]} tileUrl="http://tiles.test/{z}/{x}/{y}.png" messages={messages} locale={locale} isochroneMaxMinutes={{ "driving-car": 60, "cycling-regular": 60, "foot-walking": 30 }} readOnly={readOnly} />
+      <StayActions tripId="7" stay={stay} around={around} travelMode="caravan" pois={[]} tileUrl="http://tiles.test/{z}/{x}/{y}.png" messages={messages} locale={locale} isochroneMaxMinutes={{ "driving-car": 60, "cycling-regular": 60, "foot-walking": 30 }} readOnly={readOnly} />
     </Provider>,
   );
   return fetchMock;
@@ -121,9 +125,9 @@ test.each(languages)("another option is chosen in its row or in its popup on the
 function openUntilHotelIsChosen(answer: () => Promise<Response>) {
   const fetchMock = vi.fn<typeof fetch>(answer);
   vi.stubGlobal("fetch", fetchMock);
-  const page = (stay: Stay) => (
+  const page = (stay: Stay, around = bothSides) => (
     <Provider>
-      <StayActions tripId="7" stay={stay} pois={[]} tileUrl="http://tiles.test/{z}/{x}/{y}.png" messages={en} locale="en" isochroneMaxMinutes={{ "driving-car": 60, "cycling-regular": 60, "foot-walking": 30 }} />
+      <StayActions tripId="7" stay={stay} around={around} travelMode="caravan" pois={[]} tileUrl="http://tiles.test/{z}/{x}/{y}.png" messages={en} locale="en" isochroneMaxMinutes={{ "driving-car": 60, "cycling-regular": 60, "foot-walking": 30 }} />
     </Provider>
   );
   const { rerender } = render(page(three));
@@ -270,4 +274,89 @@ test.each(languages)("the question before removing the stay says how many other 
   expect(question([])).toBe(without);
   expect(question([maas])).toBe(`${without} ${locale === "nl" ? "De 1 andere optie van dit verblijf wordt ook verwijderd." : "Its 1 other option is removed too."}`);
   expect(question([maas, oma])).toBe(`${without} ${locale === "nl" ? "De 2 andere opties van dit verblijf worden ook verwijderd." : "Its 2 other options are removed too."}`);
+});
+
+const km = (kilometers: number, minutes: number): Drive => ({ distanceMeters: kilometers * 1000, durationSeconds: minutes * 60 });
+const drives = (optionId: string, before: Drive | null, after: Drive | null): OptionDrives => ({ optionId, before, after });
+/** What each row says about its drives, line by line. */
+const compared = (messages: typeof en = en) =>
+  rows(messages).map((row) => [...within(row).getByRole("group").children].map((line) => [...line.children].map((part) => [...(part.children.length ? part.children : [part])].map((text) => text.textContent).join(" "))));
+
+test.each(languages)("the drives are asked for with the button only; each row then has its own, and the others the difference with the chosen one, in %s", async (locale, messages) => {
+  const t = messages.stays;
+  let release = (_answer: Response) => {};
+  // A reader compares too.
+  const fetchMock = open(three, messages, true, () => new Promise((resolve) => (release = resolve)));
+  const [from, to] = [named(t.driveFrom, "Thuis"), named(t.driveTo, hostile)];
+  const without = (value: string) => [[[from, value], [to, value]], ...Array(2).fill([[from, value], [to, value], [t.driveDifference, value]])];
+  expect(rows(messages).map((row) => within(row).getByRole("group")).map((group) => group.getAttribute("aria-label"))).toEqual(["De Berk", hostile, "Bij oma"].map((name) => named(t.drivesOf, name)));
+  expect(compared(messages)).toEqual(without("–"));
+  expect(screen.getByText(messages.legs.times.caravan)).toBeTruthy();
+  // After those of the buttons that copy an address.
+  const status = within(screen.getByRole("region", { name: t.options })).getAllByRole("status").at(-1)!;
+  expect(status.textContent).toBe("");
+  expect(fetchMock).not.toHaveBeenCalled();
+
+  click(t.compareDrives);
+  expect(status.textContent).toBe(t.calculatingDrives);
+  expect(compared(messages)).toEqual(without("… …"));
+  release(Response.json([drives("13", km(100, 60), km(50, 30)), drives("21", km(1234.5, 725), km(10, 9)), drives("22", km(100, 60), km(20, 25))]));
+  await waitFor(() => expect(status.textContent).toBe(t.drivesThere));
+  expect(fetchMock.mock.calls.map(([url, init]) => [url, init?.method])).toEqual([["/api/trips/7/stays/3/options/drives", "GET"]]);
+  const text = locale === "nl"
+    ? [["100,0 km 1 uur 0 min", "50,0 km 30 min"], ["1.234,5 km 12 uur 5 min", "10,0 km 9 min", "+1.094,5 km +10 uur 44 min"], ["100,0 km 1 uur 0 min", "20,0 km 25 min", "−30,0 km −5 min"]]
+    : [["100.0 km 1 hr 0 min", "50.0 km 30 min"], ["1,234.5 km 12 hr 5 min", "10.0 km 9 min", "+1,094.5 km +10 hr 44 min"], ["100.0 km 1 hr 0 min", "20.0 km 25 min", "−30.0 km −5 min"]];
+  expect(compared(messages).map((lines) => lines.map(([, value]) => value))).toEqual(text);
+});
+
+test.each(languages)("a missing drive says why and leaves the difference out; pressed again what is there stays until the new answer, in %s", async (_locale, messages) => {
+  const t = messages.stays;
+  const answers = [
+    [drives("13", km(1, 1), km(1, 1)), drives("21", { status: "no_route" }, km(1, 1)), drives("22", km(1, 1), { status: "unavailable" })],
+    [drives("13", km(1, 1), km(1, 1)), drives("21", { status: "no_route" }, km(1, 1)), drives("22", km(1, 1), km(1, 1))],
+  ];
+  open(three, messages, false, async () => Response.json(answers.shift()));
+  click(t.compareDrives);
+  await screen.findByText(t.someDrivesUnavailable);
+  const values = () => compared(messages).map((lines) => lines.map(([, value]) => value));
+  const one = values()[0]![0]!;
+  expect(values()).toEqual([[one, one], [messages.legs.noRoute, one, "–"], [one, messages.legs.unavailable, "–"]]);
+  click(t.compareDrives);
+  expect(screen.queryByText(t.someDrivesUnavailable)).toBeNull();
+  expect(values()[2]).toEqual([one, messages.legs.unavailable, "–"]);
+  await screen.findByText(t.drivesThere);
+  expect(values()[2]!.slice(0, 2)).toEqual([one, one]);
+});
+
+test.each(languages)("why the drives cannot be had is said, and the button can be pressed again, in %s", async (_locale, messages) => {
+  const answers = [async () => Response.json({ code: "not_authenticated" }, { status: 401 }), async () => new Response("Internal Server Error", { status: 500 })];
+  open(three, messages, false, () => answers.shift()!());
+  click(messages.stays.compareDrives);
+  await screen.findByText(messages.errors.not_authenticated);
+  click(messages.stays.compareDrives);
+  await screen.findByText(messages.errors.unknown);
+  expect(compared(messages)[0]![0]![1]).toBe("–");
+});
+
+test("a side without a step has no line; without a step on either side there is nothing to compare, nor with one option", async () => {
+  open(three, en, false, undefined, { before: null, after: thuis });
+  expect(compared()[0]!.map(([name]) => name)).toEqual(["To Thuis"]);
+  cleanup();
+  open(three, en, false, undefined, { before: null, after: null });
+  expect(screen.getByText(en.stays.noDrives)).toBeTruthy();
+  expect(screen.queryByRole("button", { name: en.stays.compareDrives })).toBeNull();
+  expect(rows().flatMap((row) => within(row).queryAllByRole("group"))).toEqual([]);
+  expect(screen.getByRole("button", { name: en.stays.addOption })).toBeTruthy();
+  cleanup();
+  open(withOption(berk));
+  expect(screen.queryByRole("button", { name: en.stays.compareDrives })).toBeNull();
+});
+
+test("drives that were asked for are not shown for a stay that is changed since", async () => {
+  const { chooseHotel } = openUntilHotelIsChosen(async () => Response.json(three.options.map(({ id }) => drives(id, km(1, 1), km(1, 1)))));
+  click(en.stays.compareDrives);
+  await screen.findByText(en.stays.drivesThere);
+  chooseHotel();
+  expect(compared()[1]).toEqual([["From Thuis", "–"], [named(en.stays.driveTo, hostile), "–"]]);
+  expect(screen.queryByText(en.stays.drivesThere)).toBeNull();
 });

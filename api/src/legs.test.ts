@@ -1,6 +1,6 @@
 import type { Coordinates, Crossing, Stay } from "@holiday-planner/shared";
 import { expect, test } from "vitest";
-import { travelSpeeds, tripLegs } from "./legs.ts";
+import { optionDrives, travelSpeeds, tripLegs } from "./legs.ts";
 import type { Router } from "./routing.ts";
 
 const home = { name: "Thuis", lat: 52.08, lon: 4.3 };
@@ -205,4 +205,48 @@ test("a crossing gives the drives to and from its harbours, for the travel mode;
     totalIncomplete: true,
   });
   expect([...asked].sort()).toEqual(["driving-car 48,5 > 52,4", "driving-car 52,4 > 54,10", "driving-car 58,12 > 48,5"]);
+});
+
+/** A stay at `latitudes`, an option at each; the one at `chosen` is the chosen one. */
+const stayWithOptions = (id: string, latitudes: number[], chosen: number): Stay => {
+  const options = latitudes.map((lat) => ({ ...stayAt(id, `At ${lat}`, lat, 5).options[0]!, id: `at-${lat}`, chosen: lat === chosen }));
+  return { ...stayAt(id, `At ${chosen}`, chosen, 5), options };
+};
+
+test("the drives of a stay's options are answered in their order, with the chosen one's asked for first and then one option after the other", async () => {
+  const { router, asked, busy } = fakeRouter();
+  const stay = stayWithOptions("2", [45, 44, 46], 44);
+  const steps = [stayWithOptions("1", [40, 60], 40), stay, stayAt("3", "After", 50, 5)];
+  expect(await optionDrives({ home, travelMode: "caravan" }, steps, stay, router, { caravan: 40, camper: 50 })).toEqual([
+    { optionId: "at-45", before: { distanceMeters: 5000, durationSeconds: 450 }, after: { distanceMeters: 5000, durationSeconds: 450 } },
+    { optionId: "at-44", before: { distanceMeters: 4000, durationSeconds: 360 }, after: { distanceMeters: 6000, durationSeconds: 540 } },
+    { optionId: "at-46", before: { distanceMeters: 6000, durationSeconds: 540 }, after: { distanceMeters: 4000, durationSeconds: 360 } },
+  ]);
+  // From the neighbour's chosen option, and never for its other one.
+  expect(asked).toEqual(["40,5 > 44,5", "44,5 > 50,5", "40,5 > 45,5", "45,5 > 50,5", "40,5 > 46,5", "46,5 > 50,5"].map((ends) => `driving-car ${ends}`));
+  expect(busy.most).toBe(2);
+});
+
+test("a side without a step is null and is not asked for; without a route it says so and the others are still asked for", async () => {
+  const { router, asked } = fakeRouter((from) => (from.lat === 45 ? "no_route" : undefined));
+  const stay = stayWithOptions("1", [45, 44], 45);
+  expect(await optionDrives({ home: null, travelMode: "car" }, [stay, stayAt("2", "After", 50, 5)], stay, router)).toEqual([
+    { optionId: "at-45", before: null, after: { status: "no_route" } },
+    { optionId: "at-44", before: null, after: { distanceMeters: 6000, durationSeconds: 360 } },
+  ]);
+  expect(asked).toHaveLength(2);
+});
+
+test("after the first unavailable drive no further ones are asked for; the cached ones still show, and all count for the user", async () => {
+  const stay = stayWithOptions("1", [45, 44, 46], 45);
+  const { router, asked } = fakeRouter((from) => (from.lat === 45 ? "unavailable" : undefined), (from) => from.lat === 46);
+  const users: unknown[] = [];
+  const counted: Pick<Router, "route"> = { route: (from, to, profile, cachedOnly, user) => (users.push(user), router.route(from, to, profile, cachedOnly, user)) };
+  expect(await optionDrives({ home: null, travelMode: "car" }, [stay, stayAt("2", "After", 50, 5)], stay, counted, undefined, "7")).toEqual([
+    { optionId: "at-45", before: null, after: { status: "unavailable" } },
+    { optionId: "at-44", before: null, after: { status: "unavailable" } },
+    { optionId: "at-46", before: null, after: { distanceMeters: 4000, durationSeconds: 240 } },
+  ]);
+  expect(asked).toEqual(["driving-car 45,5 > 50,5"]);
+  expect(users).toEqual(["7", "7", "7"]);
 });

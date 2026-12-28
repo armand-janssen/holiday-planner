@@ -1,0 +1,25 @@
+meta {
+  name: The owner compares them again
+  type: http
+  seq: 18
+}
+
+get {
+  url: {{apiUrl}}/trips/{{drivesTripId}}/stays/{{drivesStayId}}/options/drives
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  const drive = (distanceMeters, durationSeconds) => ({ distanceMeters, durationSeconds });
+  test("the same", function () {
+    expect(res.getBody()).to.eql([
+      { optionId: bru.getVar("drivesAId"), before: drive(10000, 400), after: drive(50000, 2000) },
+      { optionId: bru.getVar("drivesBId"), before: drive(30000, 1200), after: drive(30000, 1200) },
+    ]);
+  });
+}

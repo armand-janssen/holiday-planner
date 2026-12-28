@@ -31,3 +31,9 @@ export function formatDuration(seconds: number, locale: Locale): string {
   const rest = unit(minutes % 60, "minute", locale);
   return minutes < 60 ? rest : `${unit(Math.floor(minutes / 60), "hour", locale)} ${rest}`;
 }
+
+/** How much more or less a value is, as `format` shows it, with its sign: "+12,3 km", "−5 min"; no sign when it shows as nothing. */
+export function formatDifference(format: (value: number, locale: Locale) => string, difference: number, locale: Locale): string {
+  const text = format(Math.abs(difference), locale);
+  return text === format(0, locale) ? text : `${difference > 0 ? "+" : "−"}${text}`;
+}

@@ -1,0 +1,21 @@
+meta {
+  name: The drives of an unknown trip
+  type: http
+  seq: 43
+}
+
+get {
+  url: {{apiUrl}}/trips/999999999/stays/{{drivesStayId}}/options/drives
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 404
+}
+
+tests {
+  test("only the refusal", function () {
+    expect(res.getBody()).to.eql({ code: "not_found" });
+  });
+}
