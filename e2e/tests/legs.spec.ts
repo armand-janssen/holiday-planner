@@ -70,7 +70,7 @@ test("a trip with a home and two stays shows its legs with distance and travel t
   await expect(main(page).getByText(total("346.0"), { exact: true })).toBeVisible();
 });
 
-test("with a caravan the legs take longer than by car, over the same distance", async ({ page }) => {
+test("with a caravan the legs take longer than by car at 90 km/h, over the same distance, and the list and the timeline say the times are a caravan's", async ({ page }) => {
   const tripUrl = await tripWith(page, berk, maas);
   expect((await page.request.put(`/api${tripUrl}/home`, { data: home })).status()).toBe(200);
   // The legs and the route tool are on the Route tab (FR-80).
@@ -81,16 +81,28 @@ test("with a caravan the legs take longer than by car, over the same distance", 
     leg("Hotel Maas", "Thuis", "185.6", "2 hr 4 min"),
   ]);
 
+  await expect(main(page).getByText(t.times.car, { exact: true }).filter({ visible: true })).toHaveCount(1);
+
   await main(page).getByRole("button", { name: en.trips.edit, exact: true }).click();
   await page.getByLabel(en.trips.travelMode).selectOption({ label: en.trips.travelModes.caravan });
   await main(page).getByRole("button", { name: en.trips.save, exact: true }).click();
   await expect(main(page)).toContainText(`${en.trips.travelMode}: ${en.trips.travelModes.caravan}`);
   await expect(listed(page)).toHaveText([
-    leg("Thuis", "Camping De Berk", "64.9", "56 min"),
-    leg("Camping De Berk", "Hotel Maas", "171.0", "2 hr 28 min"),
-    leg("Hotel Maas", "Thuis", "185.6", "2 hr 41 min"),
+    leg("Thuis", "Camping De Berk", "64.9", "49 min"),
+    leg("Camping De Berk", "Hotel Maas", "171.0", "2 hr 8 min"),
+    leg("Hotel Maas", "Thuis", "185.6", "2 hr 19 min"),
   ]);
   await expect(main(page).getByText(total("421.5"), { exact: true })).toBeVisible();
+  const words = main(page).getByText(t.times.caravan, { exact: true }).filter({ visible: true });
+  await expect(words).toHaveCount(1);
+  await expectNoSidewaysScroll(page);
+  // The timeline has the same times and the same words.
+  await openTab(page, en.timeline.title);
+  await expect(words).toHaveCount(1);
+  for (const time of ["49 min", "2 hr 8 min", "2 hr 19 min"]) {
+    await expect(main(page).getByRole("list", { name: en.timeline.label }).getByText(time, { exact: true })).toBeVisible();
+  }
+  await expectNoSidewaysScroll(page);
 });
 
 test("a leg selected in the list or on the map is highlighted in both, by more than its colour", async ({ page }) => {

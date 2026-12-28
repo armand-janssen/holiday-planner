@@ -54,7 +54,7 @@ beforeEach(async () => {
 function startApp(travelLimits?: TravelLimits) {
   if (http?.listening) http.close();
   const router = createRouter({ baseUrl: `http://localhost:${(ors.address() as AddressInfo).port}`, apiKey: "the-secret-key" }, createRouteCache(db));
-  http = createServer(createApp(db, { router, travelFactors: { caravan: 1.3, camper: 1.15 }, travelLimits })).listen(0);
+  http = createServer(createApp(db, { router, travelSpeeds: { caravan: 40, camper: 40 }, travelLimits })).listen(0);
   url = `http://localhost:${(http.address() as AddressInfo).port}`;
 }
 
@@ -87,7 +87,7 @@ async function userWithSession(username: string) {
   };
 }
 
-// A caravan trip: its legs take 1.3 times as long, its travel times do not.
+// A caravan trip: its legs go at 40 km/h at most, its travel times (72 km/h by car) do not.
 const summer = { name: "Zomer", startDate: "2026-07-04", endDate: "2026-07-18", travelMode: "caravan" };
 const berk = { type: "camping", place: { name: "De Berk", lat: 52.36, lon: 4.8852, osm: null, address: null, mapsQuery: null }, arrivalDate: "2026-07-05", departureDate: "2026-07-08" };
 const maas = { type: "hotel", place: { name: "Hotel Maas", lat: 50.8514, lon: 5.691, osm: null, address: null, mapsQuery: null }, arrivalDate: "2026-07-10", departureDate: "2026-07-14" };
@@ -106,7 +106,7 @@ async function tripWithStay() {
   return { owner, path, stayId, times: `${path}/stays/${stayId}/travel-times` };
 }
 
-test("the travel times of a stay: its own POIs only, by car, bike and on foot, never with the caravan factor, from one matrix per profile asked once", async () => {
+test("the travel times of a stay: its own POIs only, by car, bike and on foot, never at the caravan's speed, from one matrix per profile asked once", async () => {
   const { owner, path, stayId, times } = await tripWithStay();
   expect(await owner("GET", times)).toEqual({ status: 200, body: [] });
   const other = (await owner("POST", `${path}/stays`, maas)).body.id;

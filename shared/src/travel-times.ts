@@ -10,5 +10,5 @@ export type TravelProfile = (typeof TRAVEL_PROFILES)[number];
  */
 export type TravelTime = { distanceMeters: number; durationSeconds: number } | { status: "unavailable" | "no_route" | "too_far" };
 
-/** The travel times from a stay to one of its POIs, per profile. Never with the caravan or camper factor. */
+/** The travel times from a stay to one of its POIs, per profile. Never at the speed of a caravan or camper. */
 export type PoiTravelTimes = { poiId: string; times: Record<TravelProfile, TravelTime> };

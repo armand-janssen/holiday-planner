@@ -13,7 +13,7 @@ import { Button } from "./button.tsx";
 import { CrossingFacts } from "./crossing-facts.tsx";
 import { HeaderImage } from "./header-image.tsx";
 import { Card, cardStrip, Chip, CompactList, Connector, EmptyState, ListRow, RowFacts, SectionCard, SectionHeading, SubHeading, Timeline, TimelineStep } from "./layout.tsx";
-import { LegFacts, legName, LegsTotal } from "./leg-facts.tsx";
+import { LegFacts, legName, LegsTotal, LegTimesNote } from "./leg-facts.tsx";
 import { usePoiCategories } from "./poi-categories.tsx";
 import { useActionLabels } from "./provider.tsx";
 import type { ShownKind, ShownPlace } from "./trip-selection.tsx";
@@ -146,6 +146,7 @@ export function TripTimeline({ trip, stays, crossings, pois, legs, error, readOn
   return (
     // In its own tab, which names it.
     <SectionCard>
+      {ends.length > 0 && <LegTimesNote travelMode={trip.travelMode} messages={messages.legs} />}
       <Timeline aria-label={t.label}>
         {items.map((step, index) => {
           if (step.kind === "home")

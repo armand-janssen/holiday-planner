@@ -100,10 +100,27 @@ test("in Dutch the legs have Dutch texts, decimals and hours", async () => {
   expect(screen.getByText("Totale afstand: 421,5 km")).toBeTruthy();
 });
 
+test.each([
+  ["en", en, "car", "Times by car: an estimate, without traffic."],
+  ["en", en, "caravan", "Times with a caravan: an estimate, without traffic."],
+  ["en", en, "camper", "Times with a camper: an estimate, without traffic."],
+  ["nl", nl, "car", "Tijden met de auto: een schatting, zonder verkeer."],
+  ["nl", nl, "caravan", "Tijden met de caravan: een schatting, zonder verkeer."],
+  ["nl", nl, "camper", "Tijden met de camper: een schatting, zonder verkeer."],
+] as const)("the legs say in words for which travel mode their times are (%s, %#)", async (locale, messages, travelMode, text) => {
+  show(async () => Response.json(three), messages, locale, { ...summer, travelMode });
+  const card = screen.getByRole("region", { name: messages.legs.title });
+  // There before the times are, so nothing moves when they come.
+  expect(within(card).getByText(text)).toBeTruthy();
+  await waitFor(() => expect(listed(messages.legs.title)[0]).toContain("43 min"));
+  expect(within(card).getByText(text)).toBeTruthy();
+});
+
 test("a trip with fewer than two points to connect says there are no legs yet, with a total of 0", async () => {
   show(async () => Response.json(none));
   expect(await screen.findByText("No legs yet.")).toBeTruthy();
   expect(screen.getByText("Total distance: 0.0 km")).toBeTruthy();
+  expect(within(screen.getByRole("region", { name: "Legs" })).queryByText(/estimate/)).toBeNull();
   expect(screen.queryByRole("list", { name: "Legs" })).toBeNull();
   expect(lines()).toEqual([]);
 });
@@ -216,14 +233,14 @@ test.each([
 });
 
 test("when the trip changes (another travel mode, a moved home) the legs are fetched again, and the highlight is gone", async () => {
-  const caravan: Legs = { ...three, legs: three.legs.map((leg) => ("status" in leg ? leg : { ...leg, durationSeconds: Math.round(leg.durationSeconds * 1.3) })) };
+  const caravan: Legs = { ...three, legs: three.legs.map((leg) => ("status" in leg ? leg : { ...leg, durationSeconds: Math.round(leg.durationSeconds * 1.125) })) };
   let answer = three;
   const { fetchMock, show: showTrip } = show(async () => Response.json(answer));
   await waitFor(() => expect(listed()[1]).toBe("De Berk → Hotel Maas171.0 km1 hr 54 min"));
   fireEvent.click(legButton(/^De Berk → Hotel Maas/));
   answer = caravan;
   showTrip({ ...summer, travelMode: "caravan" });
-  await waitFor(() => expect(listed()[1]).toBe("De Berk → Hotel Maas171.0 km2 hr 28 min"));
+  await waitFor(() => expect(listed()[1]).toBe("De Berk → Hotel Maas171.0 km2 hr 8 min"));
   expect(legButton(/^De Berk → Hotel Maas/).getAttribute("aria-pressed")).toBe("false");
   showTrip({ ...summer, travelMode: "caravan", home: { ...home, lat: 52.09 } });
   await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(3));

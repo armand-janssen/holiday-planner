@@ -237,6 +237,11 @@
     "empty": "Nog geen trajecten.",
     "loading": "De routes worden berekend…",
     "leg": "{from} → {to}",
+    "times": {
+      "car": "Tijden met de auto: een schatting, zonder verkeer.",
+      "caravan": "Tijden met de caravan: een schatting, zonder verkeer.",
+      "camper": "Tijden met de camper: een schatting, zonder verkeer."
+    },
     "total": "Totale afstand: {distance}",
     "totalAtLeast": "Totale afstand: minstens {distance}",
     "unavailable": "Tijdelijk niet beschikbaar",
