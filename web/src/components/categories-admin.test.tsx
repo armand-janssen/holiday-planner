@@ -119,8 +119,9 @@ test.each([
   // First the message, then the focus: the first field has it from the start.
   await waitFor(() => expect(field(label).getAttribute("aria-invalid")).toBe("true"));
   await waitFor(() => expect(document.activeElement).toBe(field(label)));
-  const described = (field(label).getAttribute("aria-describedby") ?? "").split(" ").map((id) => document.getElementById(id)?.textContent);
-  expect(described).toContain(message);
+  // The field gets its description one render after the message is there.
+  const described = () => (field(label).getAttribute("aria-describedby") ?? "").split(" ").map((id) => document.getElementById(id)?.textContent);
+  await waitFor(() => expect(described()).toContain(message));
   expect(field(label).value).toBe("typed");
 });
 
