@@ -18,7 +18,7 @@ const poi = "Museum Zuid";
 
 /** The page of a new user's trip with a stay with a very long name, a POI with long notes and a crossing. */
 async function openTrip(page: Page, request: Parameters<typeof createUser>[0], testInfo: Parameters<typeof createUser>[1], theme = "default") {
-  const user = await createUser(request, testInfo, `popups${testInfo.repeatEachIndex}`);
+  const user = await createUser(request, testInfo, "popups");
   await logIn(page, user.username, user.password);
   await expect(page).toHaveURL("/");
   expect((await page.request.put("/api/auth/me", { data: { theme } })).status()).toBe(200);

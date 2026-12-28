@@ -9,11 +9,15 @@ export default async function globalSetup() {
   const api = await request.newContext({ baseURL: `http://localhost:${process.env.TEST_API_PORT ?? 3721}` });
   const ask = async <T>(method: "GET" | "POST" | "DELETE", path: string, data: object = {}) => {
     const response = await api.fetch(path, { method, ...(method !== "GET" && { data }) });
-    if (!response.ok()) throw new Error(`${path} answered ${response.status()}: is the test stack running?`);
+    if (!response.ok()) throw new Error(`${method} ${path} answered ${response.status()}`);
     return (response.status() === 204 ? null : await response.json()) as T;
   };
   try {
-    for (const control of ["/test/clock/reset", "/test/login-attempts/clear"]) await ask("POST", control);
+    try {
+      for (const control of ["/test/clock/reset", "/test/login-attempts/clear"]) await ask("POST", control);
+    } catch (cause) {
+      throw new Error("The API's test controls do not answer: is the test stack running?", { cause });
+    }
     await ask("POST", "/auth/login", admin);
     const added = (await ask<{ code: string; pois: number }[]>("GET", "/poi-categories/details")).filter(({ code }) => !(code in poiCategories));
     if (added.some(({ pois }) => pois > 0)) {

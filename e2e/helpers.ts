@@ -146,9 +146,12 @@ export const addedCategory = "E2E";
 /** The options of a choice of category, without those that a test next to this one has added. */
 export const categoryOptions = (field: Locator) => field.locator("option").filter({ hasNotText: new RegExp(`^${addedCategory} `) });
 
-/** A username that no other test, browser or earlier run has: users cannot be deleted. */
+/**
+ * A username that no other test, browser or earlier run has: users cannot be deleted. By chance, not by the
+ * time: two workers can ask in the same millisecond. At most 30 characters, so a prefix has at most 13.
+ */
 export const newUsername = (testInfo: TestInfo, prefix: string) =>
-  `${prefix}-${testInfo.project.name}-${Date.now().toString(36)}`;
+  `${prefix}-${testInfo.project.name}-${crypto.randomUUID().slice(0, 8)}`;
 
 /** A user of the test's own, made by the admin through the API. */
 export async function createUser(request: APIRequestContext, testInfo: TestInfo, prefix: string) {
