@@ -1,7 +1,7 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 import en from "../../locales/en.json" with { type: "json" };
 import nl from "../../locales/nl.json" with { type: "json" };
-import { createTrip, createUser, expectFormRow, expectNoSidewaysScroll, logIn as logInAs, openTab, poiCategories, test, expectGoogleMapsLinkInEachRow } from "../helpers.ts";
+import { categoryOptions, createTrip, createUser, expectFormRow, expectNoSidewaysScroll, logIn as logInAs, openTab, poiCategories, test, expectGoogleMapsLinkInEachRow } from "../helpers.ts";
 
 test.use({ locale: "en-GB" });
 
@@ -84,7 +84,7 @@ test("a trip starts without POIs; POIs are added by searching, by a click on the
   await expect(page).toHaveURL(`${tripUrl}/pois/new`);
   await expect(heading(page)).toHaveText(t.newPoi);
   await expectMapReady(page);
-  await expect(field(page, t.category).locator("option")).toHaveText(Object.values(poiCategories).map(({ en }) => en));
+  await expect(categoryOptions(field(page, t.category))).toHaveText(Object.values(poiCategories).map(({ en }) => en));
   await expectFormRow(page, [field(page, t.category), field(page, t.stay)]);
   await expectNoSidewaysScroll(page);
 
@@ -284,7 +284,7 @@ test.describe("in Dutch", () => {
     const icon = (row: Locator, name: string) => row.locator(`svg.lucide-${name}`);
 
     await page.goto(`${tripUrl}/pois/new?stay=${berkId}`);
-    await expect(category().locator("option")).toHaveText(Object.values(poiCategories).map(({ nl }) => nl));
+    await expect(categoryOptions(category())).toHaveText(Object.values(poiCategories).map(({ nl }) => nl));
     await expect(category()).toHaveValue("museum");
     await field(page, nl.places.coordinates).fill("52.35, 4.9");
     await field(page, nl.places.name).fill("Druivenhof");
@@ -349,6 +349,11 @@ test("every POI category has its own marker; clicking a marker shows name, categ
     ),
   );
   expect(new Set(icons).size).toBe(15);
+  // And the browser paints it: a sign it cannot find has no size.
+  for (const category of categories.slice(1)) {
+    const { width, height } = await marker(page, `POI ${category}`).evaluate((element) => element.querySelector("use")!.getBoundingClientRect());
+    expect(Math.min(width, height), category).toBeGreaterThan(5);
+  }
 
   await marker(page, name).click();
   await expect(popup(page)).toContainText(name);

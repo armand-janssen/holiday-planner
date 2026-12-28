@@ -4,9 +4,10 @@ import { Field, Flex, Input, Text } from "@chakra-ui/react";
 import type { ApiError, User } from "@holiday-planner/shared";
 import { useState, type FormEvent } from "react";
 import { rowIcons, sectionIcons } from "../icons.ts";
+import { send } from "../send.ts";
 import { Button } from "./button.tsx";
 import { Chip, CompactList, FormStack, ListRow, PageStack, RowFacts, SectionCard } from "./layout.tsx";
-import { messageFor, NewUserForm, send, type Texts } from "./new-user-form.tsx";
+import { messageFor, NewUserForm, type Texts } from "./new-user-form.tsx";
 
 /**
  * The admin's user list: create a user, reset a password, deactivate and reactivate, grant and
@@ -49,7 +50,7 @@ function UserRow({ user, onChange, ...texts }: { user: User; onChange: (user: Us
     setBusy(true);
     setError(null);
     setPasswordReset(false);
-    const answer = await send("PUT", `/api/users/${user.id}`, changes);
+    const answer = await send<User>("PUT", `/api/users/${user.id}`, changes);
     setBusy(false);
     if ("code" in answer) return setError(answer);
     onChange(answer);

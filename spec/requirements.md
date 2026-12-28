@@ -106,11 +106,12 @@ points of interest (museum, other city, village, winery etc.), and by assigning 
   - b) clicking a location on the map
   - c) pasting coordinates (e.g. "52.3600, 4.8852")
 - FR-11: A POI has a name, category, coordinates, optional url and optional notes. The categories are
-  in the database, the same for everyone and every trip. In their order: museum, sight, town or village,
+  in the database, the same for everyone and every trip, and an admin manages them (FR-66). At the start, in their order: museum, sight, town or village,
   nature, viewpoint, beach, activity, restaurant, café, winery, supermarket, shop, parking and, last,
   other. Each has a name in Dutch and in English (NFR-11), an icon out of a fixed set in the app (it is
   larger than what the categories use), and English words for the search of FR-19. The form offers them
-  in their order, and a new POI starts with the first.
+  in their order, and a new POI starts with the first. A disabled one is not offered, except in the form of a POI
+  that has it.
 - FR-12: A POI belongs to a trip and can be assigned to a stay. Several can be assigned to one stay,
   or to none, at once: on the POIs tab (FR-42) someone who may edit the trip chooses "Select", when it
   has POIs and a stay. Each POI then has a checkbox, which a tap on its row also changes, and each group
@@ -153,7 +154,7 @@ points of interest (museum, other city, village, winery etc.), and by assigning 
   viewing or saving a place.
 - FR-19: A stay or POI without a picture of its own (FR-18) can get an example photo from Pixabay,
   on request only: someone who may edit the trip presses "find an example photo", which opens a
-  chooser with up to 9 photos for the category's search words (FR-11) or the stay type in English plus the town at the place
+  chooser with up to 9 photos for the category's search words (FR-11; a category without any: its English name) or the stay type in English plus the town at the place
   (asked of the geocoder at its coordinates, in English, at most 2 seconds; never taken from the
   place's name; without a town those words alone, and "travel" for "other" without a town), a
   field for other words (searched in the UI language) and a
@@ -246,7 +247,7 @@ points of interest (museum, other city, village, winery etc.), and by assigning 
   so has the Stays tab; a shorter list has neither. Everyone who sees the trip can use them. The search finds
   parts of the name, the address and, of a POI, the notes: capitals and accents make no difference
   ("goteborg" finds "Göteborg", "tromso" finds "Tromsø"), and of several words each must be found, wherever.
-  POIs are filtered by category (one or more, of those the trip's POIs have) and by stay (all, one, or "Not
+  POIs are filtered by category (one or more, of those the trip's POIs have, disabled ones too) and by stay (all, one, or "Not
   assigned to a stay"), stays by type (one or more, of those the trip's stays have). The list shows, while
   typing, what matches the search and all filters; a group without a match is hidden, and without any match a
   message says so, not the one of an empty trip. While something is typed or chosen it says how many match ("8 of 43 POIs"),
@@ -273,6 +274,21 @@ points of interest (museum, other city, village, winery etc.), and by assigning 
   the user administration refuses it. Deactivating a user revokes every open invitation link
   they made (FR-61); removing a user's admin flag revokes the open links they made on trips
   they do not own. Reactivating the user or making them an admin again opens none of them.
+- FR-66: An admin manages the categories of POIs (FR-11), for everyone, on the page "Categories" in the menu, which
+  only admins see. It lists them in their order, each with its icon, both names, how many POIs have it (never whose trips
+  those are in) and whether it is disabled. An admin can
+  - add one, which comes before "other": a name in Dutch and one in English (both required, at most 40 characters, no
+    control characters, and different from the other categories in that language: capitals and extra spaces make no
+    difference), an icon out of the app's fixed set, and optionally English words for the search of FR-19 (at most
+    40 characters; without them the English name is used);
+  - change all of these: every POI with that category shows it;
+  - move it up or down in the order;
+  - disable it, in use or not, and enable it again. The POIs that have a disabled category keep it, with its name and
+    icon everywhere, also when something else of the POI is changed; no other POI can get it;
+  - delete it when no POI has it, after a confirmation. One in use can only be disabled.
+
+  "Other" is always there and always last: it can get other names and another icon, but cannot be disabled, moved or
+  deleted, and has no search words. No change of an admin, nor two at the same time, leaves a POI without a category.
 - FR-61: The owner of a trip can create an invitation link with edit or view permission
   and share it themselves (e.g. via WhatsApp). The app sends no e-mail. A link is valid
   for 7 days and can be used by several people until it expires or is revoked; it is also
@@ -424,7 +440,7 @@ points of interest (museum, other city, village, winery etc.), and by assigning 
 - FR-81: The screens are compact: the sizes of headings, the gaps between parts, the size
   of buttons and the style of list rows are set once in shared components, not per screen.
   Lists (trips, stays, POIs, legs, members, invitation links, a stay's day plan, the admin's
-  users) show one item per row with its main facts on one line where the width allows,
+  users and categories) show one item per row with its main facts on one line where the width allows,
   wrapping at phone width without sideways scrolling; a POI's three travel times on a
   stay's page are one line on a wide screen. Forms place short fields next to each other on
   a wide screen (dates, travel mode; type and dates of a stay; category and stay of a POI;
@@ -443,7 +459,7 @@ points of interest (museum, other city, village, winery etc.), and by assigning 
   the legs, stays, POIs, members and invitation links are lists of rows, the legs with their total
   as the summary line. On a stay's page its facts, its place card and reachability are cards
   without rows, and its POIs with their travel times and its day plan are lists of rows; on a
-  POI's page its facts and its place card are cards, and on a crossing's page its facts and each harbour. The trip list and the admin's users list are
+  POI's page its facts and its place card are cards, and on a crossing's page its facts and each harbour. The trip list and the admin's lists of users and categories are each
   a card with a list of rows. The place card is last on a stay's and a POI's page: its details
   arrive after the page, and nothing below it can move then. Every block takes its look from the
   theme (FR-74).
@@ -737,7 +753,8 @@ Fallback (future): self-host OpenRouteService or Valhalla in Docker for unlimite
   osmType (N | W | R, optional), osmId (optional; both or neither), address (optional),
   mapsQuery (optional; only with osmType and osmId)
 - PoiCategory: code (fixed), nameNl, nameEn, icon (a code of the app's icon set), photoWords (English;
-  empty for "other"), position (its place in the order). One that a POI has cannot be removed
+  empty: its English name is used, but none for "other"), position (its place in the order), disabled. One that a POI has
+  cannot be removed
 - PlaceDetails (cache): osmType, osmId, descriptions (per UI language), website, openingHours,
   picture (optional: file, type, author, licence, licenceUrl, page), fetchedAt
 - ExamplePhoto: stayId, poiId or tripId (one place, or a trip for its header photo of FR-82; all
@@ -774,9 +791,19 @@ Fallback (future): self-host OpenRouteService or Valhalla in Docker for unlimite
   (a stay's and a POI's `place` has `osm`: `{ type, id }` or null, `address` and `mapsQuery` (the
   text of FR-35): text or null; search results have them too. Both texts are at most 200
   characters without control characters, and a `mapsQuery` without an `osm` is refused; left out,
-  null and empty all mean none; a POI's `category` is the code of one, and one that does not exist is
-  refused with 400 `validation_failed`)
-- GET /poi-categories           (`[{ code, names: { nl, en }, icon }]` in their order; whoever is logged in)
+  null and empty all mean none; a POI's `category` is the code of one, and one that does not exist,
+  or is disabled and not the one the POI has already, is refused with 400 `validation_failed`)
+- GET /poi-categories           (`[{ code, names: { nl, en }, icon, disabled }]` in their order; whoever is logged in)
+- Managing the categories (FR-66; admin only, others get 403 `forbidden`). Every answer is the whole list as it is then, each
+  category also with `photoWords` and `pois` (how many POIs have it):
+  - GET /poi-categories/details
+  - POST /poi-categories         { names: { nl, en }, icon, photoWords? }   (201; the API makes the code)
+  - PUT /poi-categories/:code    { names?, icon?, photoWords?, disabled? }   (what is left out stays)
+  - POST /poi-categories/:code/move   { direction: up | down }   (one place; at an end it stays)
+  - DELETE /poi-categories/:code
+  - Refusals: 400 `validation_failed` (`names.nl`, `names.en`, `icon`, `photoWords`, `disabled`, `direction`), 404
+    `not_found`, 409 `name_taken` (`field` is the name), 409 `category_fixed` (what "other" does not allow) and 409
+    `category_in_use` (a delete while a POI has it)
 - PUT /trips/:id/pois/stay       { poiIds, stayId }   (assigns 1 to 1,000 different POIs of the trip to
   one of its stays, or with `stayId` null to none, all or nothing; 204; whoever may edit)
   - Refusals: 400 `validation_failed` for `poiIds` (`required` when left out or empty, `too_many`,
@@ -818,7 +845,7 @@ Fallback (future): self-host OpenRouteService or Valhalla in Docker for unlimite
 
 ## 10. Permissions
 - Users are the household and occasionally a friend.
-- Admin is a global flag: an admin can do everything (manage users + trips from others).
+- Admin is a global flag: an admin can do everything (manage users, POI categories + trips from others).
 - Permissions are per trip: the creator is the owner; other users can be added as
   writer (edit) or reader (view only) via an invitation link (FR-61).
 - A user sees no trips they are not owner or member of (except admins).

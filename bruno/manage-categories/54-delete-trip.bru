@@ -1,0 +1,19 @@
+meta {
+  name: The trip is deleted, with its POIs
+  type: http
+  seq: 54
+}
+
+delete {
+  url: {{apiUrl}}/trips/{{manageTripId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {}
+}
+
+assert {
+  res.status: eq 204
+}

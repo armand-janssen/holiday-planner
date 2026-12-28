@@ -31,8 +31,17 @@ export const POI_ICONS = [
 
 export type PoiIcon = (typeof POI_ICONS)[number];
 
-/** A kind of point of interest as the API gives it: a POI names it by its `code`. */
-export type PoiCategory = { code: string; names: { nl: string; en: string }; icon: PoiIcon };
+/** A kind of point of interest as the API gives it: a POI names it by its `code`. A `disabled` one is not offered, but the POIs that have it keep it. */
+export type PoiCategory = { code: string; names: { nl: string; en: string }; icon: PoiIcon; disabled: boolean };
+
+/** A category as an admin manages it: also the English words its example photos are searched for with (empty: its English name), and how many POIs have it. */
+export type ManagedPoiCategory = PoiCategory & { photoWords: string; pois: number };
+
+/** The code of the category that is always there and always last. An admin changes its names and icon only. */
+export const OTHER_CATEGORY = "other";
+
+/** The longest name, and the longest search words, a category may have. */
+export const MAX_CATEGORY_TEXT_LENGTH = 40;
 
 /** The codes of the ways a POI's location was chosen in the place picker. */
 export const POI_SOURCES = ["search", "map-click", "coordinates"] as const;

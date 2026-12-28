@@ -1,0 +1,22 @@
+meta {
+  name: A new POI does not get a disabled category
+  type: http
+  seq: 48
+}
+
+post {
+  url: {{apiUrl}}/trips/{{manageTripId}}/pois
+  body: json
+  auth: none
+}
+
+body:json {
+  {"place": {"name": "Bad", "lat": 52.36, "lon": 4.8852}, "category": "{{newCategory}}", "source": "map-click"}
+}
+
+assert {
+  res.status: eq 400
+  res.body.code: eq validation_failed
+  res.body.field: eq category
+  res.body.reason: eq invalid
+}

@@ -1,0 +1,25 @@
+meta {
+  name: The category is deleted
+  type: http
+  seq: 55
+}
+
+delete {
+  url: {{apiUrl}}/poi-categories/{{newCategory}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("the fourteen of the start are left, in their order", function () {
+    expect(res.getBody().map(({ code }) => code)).to.eql(["museum", "sight", "town", "nature", "viewpoint", "beach", "activity", "restaurant", "cafe", "winery", "supermarket", "shop", "parking", "other"]);
+  });
+}

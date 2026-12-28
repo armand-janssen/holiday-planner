@@ -4,25 +4,11 @@ import { Field, Input, Text } from "@chakra-ui/react";
 import type { ApiError, User } from "@holiday-planner/shared";
 import { useState, type FormEvent } from "react";
 import type { Messages } from "../messages.ts";
+import { send } from "../send.ts";
 import { Button } from "./button.tsx";
 import { FormStack } from "./layout.tsx";
 
 export type Texts = { messages: Messages["users"]; errors: Messages["errors"] };
-
-/** Sends a new user or a change to the API. Answers what the API answers (the user as it has it now), or the API's error. */
-export async function send<T = User>(method: "POST" | "PUT", path: string, body: unknown): Promise<T | ApiError> {
-  try {
-    const response = await fetch(path, {
-      method,
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify(body),
-    });
-    return (await response.json()) as T | ApiError;
-  } catch {
-    // The web app or the API did not answer as expected: the general message.
-    return { code: "unknown" };
-  }
-}
 
 /** The message for a refused field when that field has one, otherwise the one for the error's code. */
 export function messageFor(error: ApiError, { messages, errors }: Texts) {

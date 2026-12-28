@@ -1,0 +1,25 @@
+meta {
+  name: At the end it stays: "other" is last
+  type: http
+  seq: 36
+}
+
+post {
+  url: {{apiUrl}}/poi-categories/{{newCategory}}/move
+  body: json
+  auth: none
+}
+
+body:json {
+  {"direction": "down"}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("the order is as it was", function () {
+    expect(res.getBody().slice(-3).map(({ names }) => names.en)).to.eql(["Parking", "Bruno lido", "Other"]);
+  });
+}

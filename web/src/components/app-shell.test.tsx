@@ -29,8 +29,8 @@ const links = (user: { isAdmin: boolean } | null) => {
   return hrefs;
 };
 
-test("only an admin gets the navigation entries for the users page and the status page", () => {
-  expect(links({ isAdmin: true })).toEqual(["/", "/", "/profile", "/users", "/status"]);
+test("only an admin gets the navigation entries for the users, categories and status pages", () => {
+  expect(links({ isAdmin: true })).toEqual(["/", "/", "/profile", "/users", "/categories", "/status"]);
   expect(links({ isAdmin: false })).toEqual(["/", "/", "/profile"]);
   expect(links(null)).toEqual(["/"]);
 });

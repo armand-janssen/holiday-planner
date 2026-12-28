@@ -1,0 +1,20 @@
+meta {
+  name: anonymous: moving a category is refused
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{apiUrl}}/poi-categories/museum/move
+  body: json
+  auth: none
+}
+
+body:json {
+  {"direction": "down"}
+}
+
+assert {
+  res.status: eq 401
+  res.body.code: eq not_authenticated
+}

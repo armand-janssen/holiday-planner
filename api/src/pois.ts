@@ -23,7 +23,7 @@ export function poiInput(body: Record<string, unknown>): PoiInput | ApiError {
   const invalid = (field: string, reason: string) => ({ code: "validation_failed", field, reason });
   if (body.category === undefined) return invalid("category", "required");
   const { category } = body;
-  // Whether there is such a category the database decides (`savePoi`); it takes no NUL byte.
+  // Whether the POI can have such a category the database decides (`savePoi`); it takes no NUL byte.
   if (typeof category !== "string" || controlCharacters.test(category)) return invalid("category", "invalid");
   const place = mappedPlaceInput(body.place);
   if ("code" in place) return place;
@@ -76,28 +76,40 @@ export async function listPois(db: Db, tripId: string): Promise<Poi[]> {
  * Adds a POI to a trip that `accessTrip` allowed, or with `poiId` changes that POI of the trip.
  * Answers the POI; `not_found` when the trip is gone or has no such POI; or, with nothing changed,
  * `invalid_stay` when the stay it is assigned to is not a stay of this trip and `invalid_category` when
- * its category does not exist.
+ * its category does not exist, or is disabled and not the one the POI has already.
  */
 export async function savePoi(db: Db, tripId: string, input: PoiInput, poiId?: string): Promise<Poi | "not_found" | "invalid_stay" | "invalid_category"> {
   const { osm, address, mapsQuery } = input.place;
   const values = [input.stayId, input.place.name, input.place.lat, input.place.lon, input.category, input.url, input.notes, input.source, osm?.type ?? null, osm?.id ?? null, address, mapsQuery, tripId];
   try {
-    const saved = await db.query<PoiRow>(
-      poiId === undefined
-        ? `insert into pois (stay_id, name, lat, lon, category, url, notes, source, osm_type, osm_id, address, maps_query, trip_id)
-           values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13) returning ${poiColumns}`
-        : `update pois set stay_id = $1, name = $2, lat = $3, lon = $4, category = $5, url = $6, notes = $7, source = $8, osm_type = $9, osm_id = $10, address = $11, maps_query = $12
-           where trip_id = $13 and id = $14 returning ${poiColumns}`,
-      poiId === undefined ? values : [...values, poiId],
-    );
-    const row = saved.rows.at(0);
-    return row ? toPoi(row) : "not_found";
+    return await inTransaction(db, async (transaction) => {
+      let had: string | undefined;
+      if (poiId !== undefined) {
+        // Locked, so the category it has stays that one until it is saved.
+        const before = await transaction.query<{ category: string }>("select category from pois where trip_id = $1 and id = $2 for no key update", [tripId, poiId]);
+        had = before.rows.at(0)?.category;
+        if (had === undefined) return "not_found";
+      }
+      if (input.category !== had) {
+        // Locked too: an admin who disables or deletes it now waits for this POI, or this waits for the admin.
+        const offered = await transaction.query("select from poi_categories where code = $1 and not disabled for share", [input.category]);
+        if (offered.rowCount === 0) return "invalid_category";
+      }
+      const saved = await transaction.query<PoiRow>(
+        poiId === undefined
+          ? `insert into pois (stay_id, name, lat, lon, category, url, notes, source, osm_type, osm_id, address, maps_query, trip_id)
+             values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13) returning ${poiColumns}`
+          : `update pois set stay_id = $1, name = $2, lat = $3, lon = $4, category = $5, url = $6, notes = $7, source = $8, osm_type = $9, osm_id = $10, address = $11, maps_query = $12
+             where trip_id = $13 and id = $14 returning ${poiColumns}`,
+        poiId === undefined ? values : [...values, poiId],
+      );
+      return toPoi(saved.rows[0]!);
+    });
   } catch (error) {
     // The database decides, so no stay removed or trip deleted at the same moment slips through:
-    // the stay must be one of this trip, and the category and the trip must be there.
+    // the stay must be one of this trip, and the trip must be there.
     const constraint = (error as { constraint?: unknown } | null)?.constraint;
     if (constraint === "pois_stay_of_same_trip") return "invalid_stay";
-    if (constraint === "pois_category_fkey") return "invalid_category";
     if (constraint === "pois_trip_id_fkey") return "not_found";
     throw error;
   }

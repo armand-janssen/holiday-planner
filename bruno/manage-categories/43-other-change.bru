@@ -1,0 +1,19 @@
+meta {
+  name: "Other" can be sent with names and an icon
+  type: http
+  seq: 43
+}
+
+put {
+  url: {{apiUrl}}/poi-categories/other
+  body: json
+  auth: none
+}
+
+body:json {
+  {"names": {"nl": "Anders", "en": "Other"}, "icon": "other"}
+}
+
+assert {
+  res.status: eq 200
+}

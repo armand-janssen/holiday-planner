@@ -1,0 +1,21 @@
+meta {
+  name: With the English name of another category
+  type: http
+  seq: 28
+}
+
+post {
+  url: {{apiUrl}}/poi-categories
+  body: json
+  auth: none
+}
+
+body:json {
+  {"names": {"nl": "Bruno zwembad", "en": "Beach"}, "icon": "swimming"}
+}
+
+assert {
+  res.status: eq 409
+  res.body.code: eq name_taken
+  res.body.field: eq names.en
+}

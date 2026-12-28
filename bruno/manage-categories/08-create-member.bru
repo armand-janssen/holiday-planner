@@ -1,0 +1,19 @@
+meta {
+  name: A user who is not an admin
+  type: http
+  seq: 8
+}
+
+post {
+  url: {{apiUrl}}/users
+  body: json
+  auth: none
+}
+
+body:json {
+  {"username": "sorter-{{runId}}", "name": "Sorter", "password": "sorter-password-1"}
+}
+
+assert {
+  res.status: eq 201
+}

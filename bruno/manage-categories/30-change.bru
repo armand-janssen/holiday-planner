@@ -1,0 +1,26 @@
+meta {
+  name: Its names, icon and search words are changed
+  type: http
+  seq: 30
+}
+
+put {
+  url: {{apiUrl}}/poi-categories/{{newCategory}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {"names": {"nl": "Bruno bad", "en": "Bruno lido"}, "icon": "harbour", "photoWords": "lido"}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("the change shows", function () {
+    const { code, ...changed } = res.getBody().at(-2);
+    expect(changed).to.eql({ names: { nl: "Bruno bad", en: "Bruno lido" }, icon: "harbour", disabled: false, photoWords: "lido", pois: 0 });
+  });
+}

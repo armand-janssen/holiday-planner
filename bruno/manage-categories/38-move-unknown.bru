@@ -1,0 +1,20 @@
+meta {
+  name: A move of a category that does not exist
+  type: http
+  seq: 38
+}
+
+post {
+  url: {{apiUrl}}/poi-categories/casino/move
+  body: json
+  auth: none
+}
+
+body:json {
+  {"direction": "up"}
+}
+
+assert {
+  res.status: eq 404
+  res.body.code: eq not_found
+}

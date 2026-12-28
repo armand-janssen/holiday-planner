@@ -1,0 +1,19 @@
+meta {
+  name: The POI that has it keeps it
+  type: http
+  seq: 50
+}
+
+put {
+  url: {{apiUrl}}/trips/{{manageTripId}}/pois/{{managePoiId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {"place": {"name": "Bad", "lat": 52.36, "lon": 4.8852}, "category": "{{newCategory}}", "source": "map-click"}
+}
+
+assert {
+  res.status: eq 200
+}

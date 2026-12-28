@@ -1,0 +1,20 @@
+meta {
+  name: It cannot be deleted twice
+  type: http
+  seq: 56
+}
+
+delete {
+  url: {{apiUrl}}/poi-categories/{{newCategory}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {}
+}
+
+assert {
+  res.status: eq 404
+  res.body.code: eq not_found
+}

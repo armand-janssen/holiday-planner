@@ -1,0 +1,25 @@
+meta {
+  name: The admin gets the categories with their search words and how many POIs have each
+  type: http
+  seq: 16
+}
+
+get {
+  url: {{apiUrl}}/poi-categories/details
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("each category has what is managed and nothing about whose POIs they are", function () {
+    const all = res.getBody();
+    expect(all).to.have.length(14);
+    for (const category of all) expect(Object.keys(category).sort()).to.eql(["code", "disabled", "icon", "names", "photoWords", "pois"]);
+    expect(all[2]).to.eql({ code: "town", names: { nl: "Stad of dorp", en: "Town or village" }, icon: "town", disabled: false, photoWords: "old town", pois: all[2].pois });
+    expect(all[2].pois).to.be.a("number");
+  });
+}

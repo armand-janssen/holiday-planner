@@ -15,22 +15,22 @@ assert {
 }
 
 tests {
-  test("the fourteen categories in their order, each with its names and an icon, and nothing else", function () {
-    expect(res.getBody().map(({ code, names, icon, ...rest }) => [code, names.nl, names.en, typeof icon, Object.keys(rest).length])).to.eql([
-      ["museum", "Museum", "Museum", "string", 0],
-      ["sight", "Bezienswaardigheid", "Sight", "string", 0],
-      ["town", "Stad of dorp", "Town or village", "string", 0],
-      ["nature", "Natuur", "Nature", "string", 0],
-      ["viewpoint", "Uitzichtpunt", "Viewpoint", "string", 0],
-      ["beach", "Strand", "Beach", "string", 0],
-      ["activity", "Activiteit", "Activity", "string", 0],
-      ["restaurant", "Restaurant", "Restaurant", "string", 0],
-      ["cafe", "Café", "Café", "string", 0],
-      ["winery", "Wijnhuis", "Winery", "string", 0],
-      ["supermarket", "Supermarkt", "Supermarket", "string", 0],
-      ["shop", "Winkel", "Shop", "string", 0],
-      ["parking", "Parkeerplaats", "Parking", "string", 0],
-      ["other", "Anders", "Other", "string", 0],
+  test("the fourteen categories in their order, each with its names, an icon and that it is not disabled, and nothing else", function () {
+    expect(res.getBody().map(({ code, names, icon, disabled, ...rest }) => [code, names.nl, names.en, typeof icon, disabled, Object.keys(rest).length])).to.eql([
+      ["museum", "Museum", "Museum", "string", false, 0],
+      ["sight", "Bezienswaardigheid", "Sight", "string", false, 0],
+      ["town", "Stad of dorp", "Town or village", "string", false, 0],
+      ["nature", "Natuur", "Nature", "string", false, 0],
+      ["viewpoint", "Uitzichtpunt", "Viewpoint", "string", false, 0],
+      ["beach", "Strand", "Beach", "string", false, 0],
+      ["activity", "Activiteit", "Activity", "string", false, 0],
+      ["restaurant", "Restaurant", "Restaurant", "string", false, 0],
+      ["cafe", "Café", "Café", "string", false, 0],
+      ["winery", "Wijnhuis", "Winery", "string", false, 0],
+      ["supermarket", "Supermarkt", "Supermarket", "string", false, 0],
+      ["shop", "Winkel", "Shop", "string", false, 0],
+      ["parking", "Parkeerplaats", "Parking", "string", false, 0],
+      ["other", "Anders", "Other", "string", false, 0],
     ]);
   });
 }

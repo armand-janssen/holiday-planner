@@ -1,0 +1,21 @@
+meta {
+  name: A change to the name of another category
+  type: http
+  seq: 31
+}
+
+put {
+  url: {{apiUrl}}/poi-categories/{{newCategory}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {"names": {"nl": "Bruno bad", "en": "museum"}, "icon": "swimming"}
+}
+
+assert {
+  res.status: eq 409
+  res.body.code: eq name_taken
+  res.body.field: eq names.en
+}

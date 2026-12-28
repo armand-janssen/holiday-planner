@@ -1,0 +1,22 @@
+meta {
+  name: Disabling with something else than true or false
+  type: http
+  seq: 32
+}
+
+put {
+  url: {{apiUrl}}/poi-categories/{{newCategory}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {"disabled": "yes"}
+}
+
+assert {
+  res.status: eq 400
+  res.body.code: eq validation_failed
+  res.body.field: eq disabled
+  res.body.reason: eq invalid
+}

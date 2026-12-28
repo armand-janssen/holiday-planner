@@ -1,0 +1,23 @@
+meta {
+  name: Login as member
+  type: http
+  seq: 9
+}
+
+post {
+  url: {{apiUrl}}/auth/login
+  body: json
+  auth: none
+}
+
+headers {
+  X-Forwarded-For: 203.0.113.43
+}
+
+body:json {
+  {"username": "sorter-{{runId}}", "password": "sorter-password-1"}
+}
+
+assert {
+  res.status: eq 200
+}

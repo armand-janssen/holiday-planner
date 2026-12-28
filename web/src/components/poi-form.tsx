@@ -50,7 +50,8 @@ export function PoiForm({
   onCancel?: () => void;
 }) {
   const t = messages.pois;
-  const categories = usePoiCategories();
+  // A disabled category only for the POI that has it.
+  const categories = usePoiCategories().filter(({ code, disabled }) => !disabled || code === poi?.category);
   const [values, setValues] = useState({
     category: poi?.category ?? categories[0]?.code ?? "",
     // Empty: not assigned. A stay the trip does not have (an old address) is not offered either.
