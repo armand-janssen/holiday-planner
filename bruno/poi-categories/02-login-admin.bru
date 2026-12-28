@@ -21,3 +21,18 @@ body:json {
 assert {
   res.status: eq 200
 }
+
+script:post-response {
+  // A run that was stopped halfway, of Bruno or of Playwright, leaves its category: it goes, with
+  // the POIs that have it, so what follows finds the fourteen of the start (as e2e/global-setup.ts).
+  const seeded = ["museum", "sight", "town", "nature", "viewpoint", "beach", "activity", "restaurant", "cafe", "winery", "supermarket", "shop", "parking", "other"];
+  const headers = { "content-type": "application/json", Cookie: [].concat(res.getHeader("set-cookie")).join().split(";")[0] };
+  const ask = async (method, path) => (await bru.sendRequest({ method, url: bru.interpolate("{{apiUrl}}") + path, headers, data: method === "GET" ? undefined : {} })).data;
+  const left = (await ask("GET", "/poi-categories/details")).filter(({ code }) => !seeded.includes(code));
+  if (left.some(({ pois }) => pois > 0)) {
+    for (const trip of await ask("GET", "/trips?all=true"))
+      for (const poi of await ask("GET", "/trips/" + trip.id + "/pois"))
+        if (!seeded.includes(poi.category)) await ask("DELETE", "/trips/" + trip.id + "/pois/" + poi.id);
+  }
+  for (const { code } of left) await ask("DELETE", "/poi-categories/" + code);
+}

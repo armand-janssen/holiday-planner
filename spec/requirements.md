@@ -154,7 +154,7 @@ points of interest (museum, other city, village, winery etc.), and by assigning 
   viewing or saving a place.
 - FR-19: A stay or POI without a picture of its own (FR-18) can get an example photo from Pixabay,
   on request only: someone who may edit the trip presses "find an example photo", which opens a
-  chooser with up to 9 photos for the category's search words (FR-11) or the stay type in English plus the town at the place
+  chooser with up to 9 photos for the category's search words (FR-11; a category without any: its English name) or the stay type in English plus the town at the place
   (asked of the geocoder at its coordinates, in English, at most 2 seconds; never taken from the
   place's name; without a town those words alone, and "travel" for "other" without a town), a
   field for other words (searched in the UI language) and a

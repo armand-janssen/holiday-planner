@@ -315,6 +315,29 @@ test("a POI saved while its category is disabled or deleted waits for that, and 
   }
 }, 20_000);
 
+test("a category that a POI got after the POIs were counted is not deleted: the delete waits for that POI", async () => {
+  const admin = await userWithSession("boss", true);
+  const { tripId } = await tripOf(admin);
+  const code = await add(admin);
+  const other = await db.connect();
+  try {
+    await other.query("begin");
+    await other.query("insert into pois (trip_id, name, lat, lon, category, source) values ($1, 'Plek', 52.36, 4.9, $2, 'search')", [tripId, code]);
+    // The count does not have the POI, which is not committed yet.
+    expect((await list(admin)).at(-2)).toMatchObject({ code, pois: 0 });
+    const deleting = admin("DELETE", `/poi-categories/${code}`);
+    await vi.waitFor(async () => {
+      const { rowCount } = await db.query("select from pg_stat_activity where datname = current_database() and wait_event_type = 'Lock'");
+      expect(rowCount).toBe(1);
+    }, 5000);
+    await other.query("commit");
+    expect(await deleting).toEqual(refused("category_in_use"));
+  } finally {
+    other.release();
+  }
+  expect((await list(admin)).at(-2)).toMatchObject({ code, pois: 1 });
+});
+
 test("a category deleted while a POI gets it: whichever comes first, no POI is left without its category", async () => {
   const admin = await userWithSession("boss", true);
   const { save, remove } = await tripOf(await userWithSession("someone"));

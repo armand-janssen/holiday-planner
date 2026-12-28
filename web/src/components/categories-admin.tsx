@@ -5,10 +5,10 @@ import { MAX_CATEGORY_TEXT_LENGTH, OTHER_CATEGORY, POI_ICONS, type ApiError, typ
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { actionIcons, poiIcons } from "../icons.ts";
 import type { Locale, Messages } from "../messages.ts";
+import { send } from "../send.ts";
 import { ActionButton } from "./action-button.tsx";
 import { Button } from "./button.tsx";
 import { Chip, CompactList, ConfirmBox, FormRow, FormStack, ListRow, RowFacts, SectionCard } from "./layout.tsx";
-import { send } from "./new-user-form.tsx";
 
 type Texts = { messages: Messages["categories"]; errors: Messages["errors"] };
 
