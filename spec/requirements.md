@@ -114,8 +114,9 @@ points of interest (museum, other city, village, winery etc.), and by assigning 
 - FR-12: A POI belongs to a trip and can be assigned to a stay. Several can be assigned to one stay,
   or to none, at once: on the POIs tab (FR-42) someone who may edit the trip chooses "Select", when it
   has POIs and a stay. Each POI then has a checkbox, which a tap on its row also changes, and each group
-  one for all its POIs, which shows when only a part is selected. A bar that stays in view has the
-  number selected, the choice of a stay (in date order) or "Not assigned to a stay", "Assign" and
+  one for all its POIs, which shows when only a part is selected. With a filter (FR-43) a group's checkbox is about the
+  POIs that show; what the filter hides stays selected and is assigned too. A bar that stays in view has the
+  number selected, and how many of them are hidden, the choice of a stay (in date order) or "Not assigned to a stay", "Assign" and
   "Cancel". It is all or nothing: when one of the POIs or the stay is gone, nothing changes, a message
   says so and the selection is kept. A POI that gets another stay loses its day (FR-50), as when its stay
   is changed in its own form; one that has that stay already keeps its day and place. Afterwards a
@@ -241,6 +242,18 @@ points of interest (museum, other city, village, winery etc.), and by assigning 
   (FR-50); one without a stay also its distances of FR-23. Within a stay the POIs are by day in the
   day's order (FR-51), then those without a day. Each group has a heading and a list with a name.
   Opening the tab asks no outside service anything.
+- FR-43: From 6 POIs in the trip the POIs tab has a search field and filters above its list, and from 6 stays
+  so has the Stays tab; a shorter list has neither. Everyone who sees the trip can use them. The search finds
+  parts of the name, the address and, of a POI, the notes: capitals and accents make no difference
+  ("goteborg" finds "Göteborg", "tromso" finds "Tromsø"), and of several words each must be found, wherever.
+  POIs are filtered by category (one or more, of those the trip's POIs have) and by stay (all, one, or "Not
+  assigned to a stay"), stays by type (one or more, of those the trip's stays have). The list shows, while
+  typing, what matches the search and all filters; a group without a match is hidden, and without any match a
+  message says so, not the one of an empty trip. While something is typed or chosen it says how many match ("8 of 43 POIs"),
+  to a screen reader once the typing stops, and one button clears the search and all filters. A chosen category,
+  type or stay that is gone from the trip no longer filters. The search and filters are kept
+  while another tab is open and are gone when the trip is opened again. They ask the API and outside services nothing, and
+  leave the map, the timeline and the crossings as they are.
 
 ### 4.6 Day planning
 - FR-50: A POI assigned to a stay can be assigned to a specific day within that stay's
@@ -387,6 +400,7 @@ points of interest (museum, other city, village, winery etc.), and by assigning 
   Each stay on the Stays tab and each POI on the POIs tab has a "show on map" button for everyone who sees the trip: it
   shows the place on the map as FR-33 says, and on a phone scrolls the page to the map. The open tab stays open, on a wide
   screen the list stays where it is, and while selecting POIs (FR-12) it does not select the row.
+  Both lists can be searched and filtered (FR-43).
   A crossing's page shows its harbours as the title, the dates, the times when known and the nights on
   board, then each harbour in a card of its own (next to each other on a wide screen) with its name,
   "Open in Google Maps" (FR-35) and its address to copy (FR-36), and a map with both harbours and the line between them (FR-30, FR-31). Someone who

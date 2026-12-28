@@ -34,7 +34,7 @@ const maas: Stay = { id: "2", type: "hotel", place: place("Maas", 5.1), arrivalD
 type Options = { readOnly?: boolean; stays?: Stay[]; locale?: Locale };
 const tab = (pois: Poi[], { readOnly = false, stays = [berk, maas], locale = "en" }: Options = {}) => (
   <Provider locale={locale}>
-    <TripPois tripId="7" pois={pois} stays={stays} readOnly={readOnly} locale={locale} messages={{ en, nl }[locale]} />
+    <TripPois tripId="7" pois={pois} stays={stays} readOnly={readOnly} locale={locale} showOnMap={{ en, nl }[locale].timeline.showOnMap} messages={{ en, nl }[locale]} />
   </Provider>
 );
 const show = (pois: Poi[], options?: Options) => render(tab(pois, options));
@@ -308,4 +308,169 @@ test("a POI and a stay that are gone from the page's new data are no longer sele
   choose("3");
   await act(async () => press("Assign"));
   expect(JSON.parse(String(fetchMock.mock.calls[0]![1]?.body))).toEqual({ poiIds: ["5"], stayId: "3" });
+});
+
+// Searching and filtering, from 6 POIs.
+/** How many match as it is seen, not the same text for a screen reader a moment later. */
+const seen = { ignore: "[role=status]" };
+const seven: Poi[] = [
+  { ...poi("1", "Göteborg Museum", "3"), notes: "Closed on Monday" },
+  { ...poi("2", "Strand", "3"), category: "viewpoint" },
+  { ...poi("3", "Fuel stop", "2"), category: "parking" },
+  { ...poi("4", "Brug", "2"), category: "viewpoint" },
+  { ...poi("5", "Oslo Museum", null), place: { ...place("Oslo Museum", 5), address: "Main street 1" } },
+  { ...poi("6", "Loose view", null), category: "viewpoint" },
+  // Made after the page asked for the categories: it shows as "Other".
+  { ...poi("7", "New kind", null), category: "zoo" },
+];
+const searchField = () => screen.getByRole<HTMLInputElement>("textbox", { name: "Search POIs" });
+const search = (text: string) => fireEvent.change(searchField(), { target: { value: text } });
+const stayFilter = () => screen.getByRole<HTMLSelectElement>("combobox", { name: "Stay" });
+const byStay = (value: string) => fireEvent.change(stayFilter(), { target: { value } });
+const categoryButton = () => screen.getByRole("button", { name: /^Category/ });
+/** Ticks or clears categories in their menu, and closes it. */
+async function byCategory(...names: string[]) {
+  await act(async () => void fireEvent.click(categoryButton()));
+  for (const name of names) await act(async () => void fireEvent.click(screen.getByRole("menuitemcheckbox", { name })));
+  await act(async () => void fireEvent.click(categoryButton()));
+}
+const shownPois = () => screen.queryAllByRole("link", { name: /^Open in Google Maps/ }).map((link) => link.getAttribute("aria-label")!.replace("Open in Google Maps: ", ""));
+const groups = () => screen.queryAllByRole("heading", { level: 2 }).map(({ textContent }) => textContent);
+const clearButton = () => screen.queryByRole("button", { name: "Clear filters" });
+
+test("with fewer than 6 POIs there is nothing to search or filter with; from 6 there is, for a reader too", () => {
+  show(seven.slice(0, 5), { readOnly: true });
+  expect([screen.queryByRole("textbox"), screen.queryByRole("combobox"), screen.queryByRole("button", { name: /^Category/ })]).toEqual([null, null, null]);
+  cleanup();
+  show(seven.slice(0, 6), { readOnly: true });
+  expect([searchField().value, stayFilter().value, categoryButton().textContent, clearButton()]).toEqual(["", "", "Category", null]);
+  expect(shownPois()).toHaveLength(6);
+  search("oslo");
+  expect(shownPois()).toEqual(["Oslo Museum"]);
+});
+
+test("the list shows what matches the search, the categories and the stay together, without the groups that have none", async () => {
+  show(seven);
+  search("museum");
+  expect([groups(), shownPois()]).toEqual([["De Berk", "Not assigned to a stay"], ["Göteborg Museum", "Oslo Museum"]]);
+  expect(screen.getByText("2 of 7 POIs", seen)).toBeTruthy();
+  search("goteborg monday");
+  expect(shownPois()).toEqual(["Göteborg Museum"]);
+  search("");
+  await byCategory("Viewpoint", "Parking");
+  expect(categoryButton().textContent).toBe("Category (2)");
+  expect(shownPois()).toEqual(["Strand", "Fuel stop", "Brug", "Loose view"]);
+  byStay("2");
+  expect([groups(), shownPois()]).toEqual([["Maas"], ["Fuel stop", "Brug"]]);
+  byStay("none");
+  expect([groups(), shownPois()]).toEqual([["Not assigned to a stay"], ["Loose view"]]);
+  search("oslo");
+  expect([groups(), shownPois()]).toEqual([[], []]);
+  expect(block(screen.getByText("No POIs match your search and filters."))).toBe("empty");
+  expect(screen.queryByText(en.pois.empty)).toBeNull();
+  expect(screen.getByText("0 of 7 POIs", seen)).toBeTruthy();
+});
+
+test("one button clears the search and every filter, and the keyboard goes on from the filters", async () => {
+  show(seven);
+  search("museum");
+  byStay("3");
+  await byCategory("Museum");
+  expect(shownPois()).toEqual(["Göteborg Museum"]);
+  fireEvent.click(clearButton()!);
+  expect([searchField().value, stayFilter().value, categoryButton().textContent, clearButton()]).toEqual(["", "", "Category", null]);
+  expect(shownPois()).toHaveLength(7);
+  expect(screen.queryByText("7 of 7 POIs", seen)).toBeNull();
+  expect(document.activeElement).toBe(categoryButton());
+});
+
+test("the categories offered are those of the trip's POIs in their own order, the stays all of the trip's; without stays there is no choice of one", async () => {
+  show(seven);
+  expect([...stayFilter().options].map(({ textContent }) => textContent)).toEqual(["All stays", atBerk, atMaas, "Not assigned to a stay"]);
+  await act(async () => void fireEvent.click(categoryButton()));
+  expect(screen.getAllByRole("menuitemcheckbox").map(({ textContent }) => textContent)).toEqual(["Museum", "Parking", "Viewpoint", "Other"]);
+  await act(async () => void fireEvent.click(screen.getByRole("menuitemcheckbox", { name: "Other" })));
+  // The menu stays open for the next one.
+  expect(screen.getByRole("menuitemcheckbox", { name: "Other" }).getAttribute("aria-checked")).toBe("true");
+  expect(shownPois()).toEqual(["New kind"]);
+  cleanup();
+  show(seven.map((each) => ({ ...each, stayId: null })), { stays: [] });
+  expect(searchField()).toBeTruthy();
+  expect(screen.queryByRole("combobox")).toBeNull();
+});
+
+test("how many match is read out once the typing stops, not at every key", () => {
+  vi.useFakeTimers();
+  try {
+    show(seven);
+    const [status] = screen.getAllByRole("status");
+    for (const text of ["m", "mu", "museum"]) {
+      search(text);
+      act(() => void vi.advanceTimersByTime(300));
+      expect(status!.textContent).toBe("");
+    }
+    act(() => void vi.advanceTimersByTime(1000));
+    expect(status!.textContent).toBe("2 of 7 POIs");
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+test("a chosen category or stay that is gone from the page's new data no longer filters; under 6 POIs nothing does", async () => {
+  const { rerender } = show(seven);
+  await byCategory("Parking");
+  byStay("2");
+  expect(shownPois()).toEqual(["Fuel stop"]);
+  const changed = seven.map((each) => ({ ...each, category: each.category === "parking" ? "museum" : each.category, stayId: each.stayId === "2" ? null : each.stayId }));
+  rerender(tab(changed, { stays: [berk] }));
+  expect([categoryButton().textContent, stayFilter().value, clearButton()]).toEqual(["Category", "", null]);
+  expect(shownPois()).toHaveLength(7);
+  search("oslo");
+  expect(shownPois()).toEqual(["Oslo Museum"]);
+  rerender(tab(changed.slice(0, 5), { stays: [berk] }));
+  expect(shownPois()).toHaveLength(5);
+});
+
+test("while selecting, a group's checkbox is about the rows that show; what a filter hides stays selected, is counted in the bar and is assigned too", async () => {
+  const fetchMock = answering(noContent);
+  show(seven);
+  press("Select");
+  await tick(box("Strand"));
+  await tick(box("Oslo Museum"));
+  expect(screen.getByText("2 selected")).toBeTruthy();
+  search("museum");
+  expect(screen.getByText("2 selected, 1 hidden")).toBeTruthy();
+  // Strand is selected but hidden: of what shows at De Berk nothing is.
+  expect([group(atBerk), group("Not assigned to a stay")].map(state)).toEqual(["none", "all"]);
+  await tick(group(atBerk));
+  expect(screen.getByText("3 selected, 1 hidden")).toBeTruthy();
+  await tick(group("Not assigned to a stay"));
+  expect(screen.getByText("2 selected, 1 hidden")).toBeTruthy();
+  fireEvent.click(clearButton()!);
+  expect(["Göteborg Museum", "Strand", "Oslo Museum", "Loose view"].map((name) => state(box(name)))).toEqual(["all", "all", "none", "none"]);
+  search("strand");
+  choose("2");
+  await act(async () => press("Assign"));
+  expect(JSON.parse(String(fetchMock.mock.calls[0]![1]?.body))).toEqual({ poiIds: ["1", "2"], stayId: "2" });
+  // The filter stays, and so does the button to select more.
+  expect(searchField().value).toBe("strand");
+  await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: "Select" })));
+});
+
+test("selecting starts at the first checkbox that shows, and without a match at the filters", () => {
+  show(seven);
+  search("brug");
+  press("Select");
+  expect(document.activeElement).toBe(group(atMaas));
+  press("Cancel");
+  search("nowhere");
+  press("Select");
+  expect(document.activeElement).toBe(categoryButton());
+});
+
+test("the search and filters are in the language of the UI", () => {
+  show(seven, { locale: "nl" });
+  fireEvent.change(screen.getByRole("textbox", { name: "POI's zoeken" }), { target: { value: "museum" } });
+  expect(screen.getByText("2 van 7 POI's", seen)).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Filters wissen" })).toBeTruthy();
 });

@@ -1,6 +1,7 @@
 "use client";
 
 import { Button as ChakraButton, type ButtonProps } from "@chakra-ui/react";
+import type { RefAttributes } from "react";
 import { notReadyAnimation, usePageReady } from "./page-ready.tsx";
 
 /**
@@ -13,7 +14,7 @@ import { notReadyAnimation, usePageReady } from "./page-ready.tsx";
  */
 // One size for every button of the app, so the buttons of a screen match: the compact size of
 // the design pass (#68). Still 36 px high, a large enough target for a finger.
-export function Button({ disabled, asChild, size = "sm", ...props }: ButtonProps) {
+export function Button({ disabled, asChild, size = "sm", ...props }: ButtonProps & RefAttributes<HTMLButtonElement>) {
   const ready = usePageReady();
   const waiting = !ready && !asChild;
   return (

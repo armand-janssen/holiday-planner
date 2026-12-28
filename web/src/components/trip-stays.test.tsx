@@ -1,4 +1,4 @@
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import type { Stay } from "@holiday-planner/shared";
 import { afterEach, expect, test } from "vitest";
 import en from "../../../locales/en.json";
@@ -11,7 +11,7 @@ const stay = (id: string, name: string, type: Stay["type"]): Stay => ({ id, type
 const show = (stays: Stay[], readOnly = false, theme: "default" | "beach" = "default") =>
   render(
     <Provider theme={theme}>
-      <TripStays tripId="7" stays={stays} readOnly={readOnly} locale="en" messages={en} />
+      <TripStays tripId="7" stays={stays} readOnly={readOnly} locale="en" showOnMap={en.timeline.showOnMap} messages={en} />
     </Provider>,
   );
 /** The shared block an element is part of (layout.tsx). */
@@ -48,4 +48,36 @@ test("no stays is the shared empty state, with the first stay to add; a reader i
   show([], true);
   expect(screen.getByText(en.stays.empty)).toBeTruthy();
   expect(screen.queryByRole("link")).toBeNull();
+});
+
+/** How many match as it is seen, not the same text for a screen reader a moment later. */
+const seen = { ignore: "[role=status]" };
+const six = [stay("1", "De Berk", "camping"), stay("2", "Hotel Maas", "hotel"), stay("3", "Tromsø", "camping"), stay("4", "Bij Anna", "bnb"), stay("5", "Fjord", "hotel"), { ...stay("6", "Huisje", "camping"), place: { ...stay("6", "Huisje", "camping").place, address: "Maasweg 1" } }];
+const names = () => screen.queryAllByRole("listitem").map((row) => within(row).getAllByRole("link")[0]!.textContent);
+
+test("from 6 stays the list can be searched and filtered by type, by a reader too; one button clears both", async () => {
+  show(six.slice(0, 5), true);
+  expect(screen.queryByRole("textbox")).toBeNull();
+  cleanup();
+  show(six, true);
+  const field = screen.getByRole<HTMLInputElement>("textbox", { name: "Search stays" });
+  const type = screen.getByRole("button", { name: /^Type/ });
+  expect(screen.queryByRole("combobox")).toBeNull();
+  fireEvent.change(field, { target: { value: "maas" } });
+  // By name and by address.
+  expect(names()).toEqual(["Hotel Maas", "Huisje"]);
+  expect(screen.getByText("2 of 6 stays", seen)).toBeTruthy();
+  await act(async () => void fireEvent.click(type));
+  // Only the types the trip's stays have.
+  expect(screen.getAllByRole("menuitemcheckbox").map(({ textContent }) => textContent)).toEqual(["Camping", "Hotel", "B&B"]);
+  await act(async () => void fireEvent.click(screen.getByRole("menuitemcheckbox", { name: "B&B" })));
+  await act(async () => void fireEvent.click(type));
+  expect(names()).toEqual([]);
+  expect(block(screen.getByText("No stays match your search and filters."))).toBe("empty");
+  expect(screen.queryByText(en.stays.empty)).toBeNull();
+  fireEvent.change(field, { target: { value: "" } });
+  expect(names()).toEqual(["Bij Anna"]);
+  fireEvent.click(screen.getByRole("button", { name: "Clear filters" }));
+  expect(names()).toHaveLength(6);
+  expect(type.textContent).toBe("Type");
 });

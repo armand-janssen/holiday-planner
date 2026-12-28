@@ -57,15 +57,15 @@ export default async function TripPage({ params }: { params: Promise<{ id: strin
   const readOnly = tripAccess(trip.role, "edit") !== "allowed";
   const stays = staysAnswer.data;
   const pois = poisAnswer.data;
+  // The tabs with stays and POIs are rendered in the browser too: only the texts they show go there.
   // Every role that sees the trip sees its members, so every role gets every tab; the one shown is the address's (TripWorkspace).
   const staysTab = (
     <>
-      <TripStays tripId={trip.id} stays={stays} readOnly={readOnly} locale={locale} messages={messages} />
+      <TripStays tripId={trip.id} stays={stays} readOnly={readOnly} locale={locale} showOnMap={messages.timeline.showOnMap} messages={{ stays: messages.stays, map: messages.map }} />
       <TripCrossings tripId={trip.id} crossings={crossingsAnswer.data} readOnly={readOnly} locale={locale} messages={messages} />
     </>
   );
-  // Rendered in the browser too: only the texts it shows go there.
-  const poisTab = <TripPois tripId={trip.id} pois={pois} stays={stays} readOnly={readOnly} locale={locale} messages={{ pois: messages.pois, map: messages.map, errors: messages.errors, timeline: messages.timeline }} />;
+  const poisTab = <TripPois tripId={trip.id} pois={pois} stays={stays} readOnly={readOnly} locale={locale} showOnMap={messages.timeline.showOnMap} messages={{ pois: messages.pois, map: messages.map, errors: messages.errors }} />;
   const sharingTab = (
     <TripSharing
       tripId={trip.id}

@@ -1,47 +1,72 @@
+"use client";
+
 import { Link } from "@chakra-ui/react";
-import type { Stay } from "@holiday-planner/shared";
+import { STAY_TYPES, type Stay } from "@holiday-planner/shared";
 import NextLink from "next/link";
+import { useRef, useState } from "react";
 import { formatDate } from "../format.ts";
 import { actionIcons, sectionIcons, stayTypeIcons } from "../icons.ts";
+import { filtersInUse, matches, noFilters } from "../list-filter.ts";
 import type { Locale, Messages } from "../messages.ts";
 import { Button } from "./button.tsx";
 import { GoogleMapsLink } from "./google-maps-link.tsx";
 import { Chip, CompactList, EmptyState, ListRow, RowFacts, SectionCard } from "./layout.tsx";
+import { ListFilter } from "./list-filter.tsx";
 import { ShowOnMapButton } from "./show-on-map-button.tsx";
 
 /**
  * The Stays tab of a trip: its stays in the order the API gives them (by arrival date), each with
  * its name as a link to its page, its type and dates, and at the right edge the button that shows it on the map and its link to Google Maps; and, unless
- * `readOnly`, the way to add one.
+ * `readOnly`, the way to add one. From 6 stays the list can be searched and filtered (`ListFilter`).
  */
 export function TripStays({
   tripId,
   stays,
   readOnly,
   locale,
+  showOnMap,
   messages,
 }: {
   tripId: string;
   stays: Stay[];
   readOnly: boolean;
   locale: Locale;
-  messages: Pick<Messages, "stays" | "map" | "timeline">;
+  /** The text of each stay's button that shows it on the map. */
+  showOnMap: string;
+  messages: Pick<Messages, "stays" | "map">;
 }) {
   const t = messages.stays;
+  const [chosen, setChosen] = useState(noFilters);
+  const filterButton = useRef<HTMLButtonElement>(null);
+  const types = STAY_TYPES.filter((type) => stays.some((stay) => stay.type === type));
+  const filters = filtersInUse(chosen, stays.length, types);
+  const shown = stays.filter((stay) => matches(filters, { place: stay.place, kind: stay.type }));
   return (
     // In its own tab, which names it.
     <SectionCard alignItems="start">
+      <ListFilter
+        filters={filters}
+        onChange={setChosen}
+        kindLabel={t.type}
+        kinds={types.map((type) => ({ code: type, name: t.types[type], icon: stayTypeIcons[type] }))}
+        count={shown.length}
+        total={stays.length}
+        buttonRef={filterButton}
+        messages={t}
+      />
       {stays.length === 0 ? (
         <EmptyState icon={sectionIcons.stays}>{t.empty}</EmptyState>
+      ) : shown.length === 0 ? (
+        <EmptyState icon={actionIcons.search}>{t.noMatch}</EmptyState>
       ) : (
         <CompactList ordered aria-label={t.title}>
-          {stays.map((stay) => (
+          {shown.map((stay) => (
             <ListRow
               key={stay.id}
               icon={stayTypeIcons[stay.type]}
               actions={
                 <>
-                  <ShowOnMapButton kind="stay" id={stay.id} name={stay.place.name} text={messages.timeline.showOnMap} />
+                  <ShowOnMapButton kind="stay" id={stay.id} name={stay.place.name} text={showOnMap} />
                   <GoogleMapsLink inList place={stay.place} messages={messages.map} />
                 </>
               }
