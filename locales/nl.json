@@ -455,7 +455,8 @@
     "found": "{count} foto's gevonden. Kies er een.",
     "nothingFound": "Geen foto's gevonden. Probeer andere woorden.",
     "fromPixabay": "Foto's van Pixabay",
-    "chooseFailed": "De foto is niet gekozen."
+    "chooseFailed": "De foto is niet gekozen.",
+    "broken": "De voorbeeldfoto kan nu niet worden getoond. Blijft hij weg, kies dan een andere of verwijder hem."
   },
   "headerPhoto": {
     "label": "Omslagfoto",
@@ -463,7 +464,8 @@
     "another": "Andere omslagfoto kiezen",
     "remove": "Omslagfoto verwijderen",
     "removeFailed": "De omslagfoto is niet verwijderd.",
-    "chooserTitle": "Kies een omslagfoto"
+    "chooserTitle": "Kies een omslagfoto",
+    "broken": "De omslagfoto kan nu niet worden getoond. Blijft hij weg, kies dan een andere of verwijder hem via Bewerken."
   },
   "credits": {
     "link": "Fotoverantwoording",
