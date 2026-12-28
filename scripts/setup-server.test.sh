@@ -51,6 +51,7 @@ if echo three | put "$work/file" 644 2>/dev/null; then fail "put ran in a pipe";
 # invitation token (what the redaction does to real requests is in the samples below).
 site=$(caddy_site planner.example.nl 3711)
 grep -qx $'\treverse_proxy 127.0.0.1:3711 {' <<<"$site" || fail "caddy_site forwards elsewhere"
+# Only the text; what Caddy does with it: step 11 of setup-server.container-test.sh, run by hand after a change to the site block.
 grep -qxF $'\t\theader_down X-Middleware-Rewrite "^[a-z]+://[^/?]*" "app://"' <<<"$site" || fail "caddy_site sends the API's own address to the visitor"
 if grep -qi -- '-X-Middleware-Rewrite' <<<"$site"; then fail "caddy_site removes X-Middleware-Rewrite, which takes it out of the log fail2ban reads too"; fi
 grep -qx $'\t\tStrict-Transport-Security "max-age=31536000"' <<<"$site" || fail "caddy_site sends no HSTS header"

@@ -17,6 +17,9 @@ from enough addresses every window; Caddy's access log shows such a run as login
 When that proxy sends no header, the web app fills in the address it sees itself; since the image
 runs Next's standalone server (#125) that is `172.x.x.x` instead of `::ffff:172.x.x.x`, so failed
 logins counted before the update stop counting once, for one window (`LOGIN_ATTEMPT_WINDOW_MINUTES`).
+The app's answers under `/api` name its internal API address in the response header
+`x-middleware-rewrite`: the Caddy of `scripts/setup-server.sh` masks it, and another proxy should mask
+or drop it too (mask it, not drop it, when fail2ban reads that proxy's log; see Failed logins under Deploy).
 
 ## Place details
 
