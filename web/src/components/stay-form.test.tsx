@@ -307,6 +307,13 @@ test("dates that keep every planned day, or a stay without planned POIs, save wi
   expect(fetchMock).toHaveBeenCalledTimes(1);
 });
 
+test("a refused website shows its message at that field in Dutch", async () => {
+  open(berk, async () => Response.json({ code: "validation_failed", field: "url", reason: "invalid" }, { status: 400 }), nl);
+  click("Opslaan");
+  await waitFor(() => expect(messageAt("Website")).toEqual({ invalid: true, text: nl.pois.invalid.url + nl.pois.urlHint }));
+  expect(loadPage).not.toHaveBeenCalled();
+});
+
 test("the question in Dutch", () => {
   open(berk, undefined, nl, undefined, [planned("1", "2026-07-12")]);
   fill("Vertrekdatum", "2026-07-11");
