@@ -58,6 +58,8 @@ test("the stay's actions get the trip's dates, which the edit form offers", asyn
   vi.mocked(requestUser).mockResolvedValue({ name: "An", isochroneMaxMinutes: {} } as never);
   const page = await StayPage({ params: Promise.resolve({ id: "7", stayId: "3" }) });
   expect(propsOf(page, StayActions)?.trip).toEqual({ startDate: "2026-07-04", endDate: "2026-07-18" });
+  // And those of its stays and crossings, for the start of one that gets dates.
+  expect(propsOf(page, StayActions)).toMatchObject({ stays: [{ arrivalDate: "2026-07-04", departureDate: "2026-07-08" }], crossings: [] });
 });
 
 test("the options are compared by the steps around the stay, which here are home, and by the trip's travel mode", async () => {

@@ -353,6 +353,8 @@
     "removeConfirmed": "Verblijf verwijderen",
     "datesConfirmPoi": "Met deze datums heeft het verblijf de dag niet meer waarop 1 POI gepland is. Die blijft bewaard en krijgt geen dag.",
     "datesConfirmPois": "Met deze datums heeft het verblijf de dagen niet meer waarop {count} POI's gepland zijn. Die blijven bewaard en krijgen geen dag.",
+    "noDatesConfirmPoi": "Zonder datum heeft het verblijf de dag niet meer waarop 1 POI gepland is. Die blijft bewaard en krijgt geen dag.",
+    "noDatesConfirmPois": "Zonder datum heeft het verblijf de dagen niet meer waarop {count} POI's gepland zijn. Die blijven bewaard en krijgen geen dag.",
     "datesConfirmed": "Verblijf opslaan",
     "cancel": "Annuleren",
     "search": "Verblijven zoeken",

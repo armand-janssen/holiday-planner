@@ -81,6 +81,8 @@ export default async function StayPage({ params }: { params: Promise<{ id: strin
         <StayActions
           tripId={trip.id}
           trip={{ startDate: trip.startDate, endDate: trip.endDate }}
+          stays={staysAnswer.data.filter(hasDates).map(({ arrivalDate, departureDate }) => ({ arrivalDate, departureDate }))}
+          crossings={crossingsAnswer.data.map(({ departureDate, arrivalDate }) => ({ departureDate, arrivalDate }))}
           stay={stay}
           around={placesAround(trip.home, journey(staysAnswer.data.filter(hasDates), crossingsAnswer.data), stay.id)}
           travelMode={trip.travelMode}

@@ -37,12 +37,12 @@ import { tabAddress } from "../trip-tabs.ts";
  * A new stay in the trip `tripId`, or with `stay` a change of that one: its place (the place
  * picker), type and dates, and optionally its price, availability, website and notes. A value the API refuses, and a price that
  * cannot be read, shows its message at that field; a date rule
- * the stay breaks shows its message at the save button. Dates that leave POIs of the stay without
+ * the stay breaks shows its message at the save button. Dates, or none, that leave POIs of the stay without
  * the day they are planned on are saved only after a confirmation that says how many. The date
  * fields offer the trip's dates; a chosen arrival moves an empty or earlier departure to the day
  * after, and a new stay starts when the trip's last stay departs, or when the boat arrives that departs
- * then (`newStayArrival`), or on `dates` when given (a gap of the timeline). With "No dates yet" a new stay
- * is without dates, and its date fields are hidden; an existing one without dates stays so. After saving, a new stay opens `back` (the trip's Stays tab unless given; always that tab without dates, as only that shows it) and a
+ * then (`newStayArrival`), or on `dates` when given (a gap of the timeline). With "No dates yet" the stay
+ * is without dates, and its date fields are hidden; an existing one without dates opens so, and with the choice taken off it starts as a new stay does. After saving, a new stay opens `back` (the trip's Stays tab unless given; always that tab without dates, as only that shows it) and a
  * changed stay its own page, both loaded afresh. With `option` the form is about that option of `stay`, or a new one: without
  * dates, saved as that option, after which the stay's page opens. A save is for the option the form was opened with, also when
  * another is chosen meanwhile.
@@ -65,9 +65,9 @@ export function StayForm({
   tripId: string;
   /** The trip's dates, which the date fields offer. Without them the fields have no limits. */
   trip?: TripDates;
-  /** The trip's stays: a new stay arrives when the last one departs. */
+  /** The trip's stays: a stay that gets its first dates arrives when the last one departs. */
   stays?: StayDates[];
-  /** The trip's crossings: a new stay arrives with the boat that departs then. */
+  /** The trip's crossings: such a stay arrives with the boat that departs then. */
   crossings?: CrossingDates[];
   /** The POIs assigned to the stay. */
   pois?: Poi[];
@@ -120,7 +120,8 @@ export function StayForm({
   };
   const limits = stayDateLimits(trip, values.arrivalDate);
   // Without both dates the API refuses the stay anyway: nothing to ask.
-  const losingDay = !noDates && values.arrivalDate && values.departureDate ? poisOutsideStay(pois, values).length : 0;
+  const losingDay = noDates ? pois.filter(({ day }) => day !== null).length : values.arrivalDate && values.departureDate ? poisOutsideStay(pois, values).length : 0;
+  const [oneLoses, moreLose] = noDates ? [t.noDatesConfirmPoi, t.noDatesConfirmPois] : [t.datesConfirmPoi, t.datesConfirmPois];
 
   async function save(place: Place & Partial<MappedPlace>) {
     const { price, arrivalDate, departureDate, ...rest } = values;
@@ -185,7 +186,17 @@ export function StayForm({
       onCancel={onCancel}
     >
       {/* Before the row, so it stays under the finger when the dates under it go. */}
-      {!stay && <Checkbox inForm label={t.noDatesYet} checked={noDates} onChange={() => setNoDates(!noDates)} />}
+      {!option && (
+        <Checkbox
+          inForm
+          label={t.noDatesYet}
+          checked={noDates}
+          onChange={() => {
+            setNoDates(!noDates);
+            setAsking(false);
+          }}
+        />
+      )}
       <FormRow>
         <Field.Root invalid={!!fieldMessage("type")}>
           <Field.Label>{t.type}</Field.Label>
@@ -230,7 +241,7 @@ export function StayForm({
       </FormRow>
       <NotesAndUrlFields values={values} set={set} messageFor={fieldMessage} messages={messages.pois} />
       {asking && (
-        <ConfirmBox question={(losingDay === 1 ? t.datesConfirmPoi : t.datesConfirmPois).replace("{count}", String(losingDay))}>
+        <ConfirmBox question={(losingDay === 1 ? oneLoses : moreLose).replace("{count}", String(losingDay))}>
           {/* Submits the form, so the place is saved as it is now. */}
           <Button type="submit" loading={busy}>
             {t.datesConfirmed}
