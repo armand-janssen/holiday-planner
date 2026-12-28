@@ -91,7 +91,7 @@ test("a change starts from the stay as it is, in the UI's language, and saves it
   const [url, init] = fetchMock.mock.calls[0];
   expect(url).toBe("/api/trips/7/stays/3");
   expect(init?.method).toBe("PUT");
-  expect(JSON.parse(String(init?.body))).toEqual({ type: "hotel", place: berk.place, arrivalDate: "2026-07-08", departureDate: "2026-07-13", priceCents: null, availability: "", url: "", notes: "" });
+  expect(JSON.parse(String(init?.body))).toEqual({ optionId: "13", type: "hotel", place: berk.place, arrivalDate: "2026-07-08", departureDate: "2026-07-13", priceCents: null, availability: "", url: "", notes: "" });
 });
 
 const sent = (fetchMock: ReturnType<typeof open>) => JSON.parse(String(fetchMock.mock.calls[0][1]?.body));

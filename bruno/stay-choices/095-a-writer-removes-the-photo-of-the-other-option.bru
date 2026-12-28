@@ -1,0 +1,19 @@
+meta {
+  name: A writer removes the photo of the other option
+  type: http
+  seq: 95
+}
+
+delete {
+  url: {{apiUrl}}/trips/{{choicesTripId}}/stays/{{choicesStayId}}/example-photo
+  body: json
+  auth: none
+}
+
+body:json {
+  {"optionId": "{{choicesOtherId}}"}
+}
+
+assert {
+  res.status: eq 204
+}

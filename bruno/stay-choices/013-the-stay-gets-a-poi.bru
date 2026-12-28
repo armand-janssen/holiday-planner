@@ -1,0 +1,23 @@
+meta {
+  name: The stay gets a POI
+  type: http
+  seq: 13
+}
+
+post {
+  url: {{apiUrl}}/trips/{{choicesTripId}}/pois
+  body: json
+  auth: none
+}
+
+body:json {
+  {"place": {"name": "Museum", "lat": 52.41, "lon": 5.1}, "category": "museum", "source": "map-click", "stayId": "{{choicesStayId}}"}
+}
+
+assert {
+  res.status: eq 201
+}
+
+script:post-response {
+  bru.setVar("choicesPoiId", res.getBody().id);
+}

@@ -1,0 +1,25 @@
+meta {
+  name: An option that is gone cannot be chosen
+  type: http
+  seq: 98
+}
+
+post {
+  url: {{apiUrl}}/trips/{{choicesTripId}}/stays/{{choicesStayId}}/options/{{choicesOtherId}}/choose
+  body: json
+  auth: none
+}
+
+body:json {
+  {}
+}
+
+assert {
+  res.status: eq 404
+}
+
+tests {
+  test("only the refusal", function () {
+    expect(res.getBody()).to.eql({ code: "not_found" });
+  });
+}

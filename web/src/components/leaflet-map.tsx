@@ -2,7 +2,7 @@
 
 import "leaflet/dist/leaflet.css";
 import { Box, Text } from "@chakra-ui/react";
-import { fromLatLon, isWebUrl, POI_ICONS, toLatLon, type PoiIcon } from "@holiday-planner/shared";
+import { fromLatLon, isWebUrl, POI_ICONS, STAY_TYPES, toLatLon, type PoiIcon, type StayType } from "@holiday-planner/shared";
 import L from "leaflet";
 import NextLink from "next/link";
 import { useEffect, useRef, useState } from "react";
@@ -35,6 +35,26 @@ const poiMarkers = Object.fromEntries(
   ]),
 ) as Record<`poi-${PoiIcon}`, L.DivIcon>;
 const ship = icon('<path d="M10.5 1.5h3V5H18v6.5l4 1.5-3 9H5l-3-9 4-1.5V5h4.5zM8.5 7.5v2.3l3.5-1.3 3.5 1.3V7.5z"/>', "cyan-800");
+const stayShapes: Record<StayType, string> = {
+  // A tent.
+  camping: '<path d="M12 3 1.5 21h21zm0 8 3.5 10h-7z"/>',
+  // A building with windows and a door.
+  hotel: '<path d="M4 2h16v20h-6v-4h-4v4H4zm3 3v3h3V5zm7 0v3h3V5zm-7 6v3h3v-3zm7 0v3h3v-3z"/>',
+  // A bed.
+  bnb: '<path d="M2 5v15h2.5v-3h15v3H22v-7a3 3 0 0 0-3-3h-8v4.5H4.5V5zm5.75 8a2.25 2.25 0 1 0 0-4.5 2.25 2.25 0 0 0 0 4.5z"/>',
+  // A star.
+  other: '<path d="m12 2 2.9 6.6 7.1.7-5.4 4.8 1.6 7-6.2-3.7-6.2 3.7 1.6-7L2 9.3l7.1-.7z"/>',
+};
+const stayMarkers = Object.fromEntries(STAY_TYPES.map((type) => [type, icon(stayShapes[type])])) as Record<StayType, L.DivIcon>;
+// An option that is not chosen: the shape of its type, smaller, in a round white sign.
+const optionMarkers = Object.fromEntries(
+  STAY_TYPES.map((type) => [
+    `option-${type}`,
+    icon(
+      `<circle cx="12" cy="12" r="10.75" fill="var(--chakra-colors-white)" stroke="var(--chakra-colors-blue-600)" stroke-width="2"/><g transform="translate(5.4 4.8) scale(0.55)" stroke="none">${stayShapes[type]}</g>`,
+    ),
+  ]),
+) as Record<`option-${StayType}`, L.DivIcon>;
 const icons: Record<PlaceMapProps["markers"][number]["kind"], L.DivIcon> = {
   // A house.
   home: icon('<path d="M12 2 2 11h3v11h5v-6h4v6h5V11h3z"/>'),
@@ -43,14 +63,8 @@ const icons: Record<PlaceMapProps["markers"][number]["kind"], L.DivIcon> = {
   // The harbours of a crossing. A ship.
   departure: ship,
   arrival: ship,
-  // The stay types. A tent.
-  camping: icon('<path d="M12 3 1.5 21h21zm0 8 3.5 10h-7z"/>'),
-  // A building with windows and a door.
-  hotel: icon('<path d="M4 2h16v20h-6v-4h-4v4H4zm3 3v3h3V5zm7 0v3h3V5zm-7 6v3h3v-3zm7 0v3h3v-3z"/>'),
-  // A bed.
-  bnb: icon('<path d="M2 5v15h2.5v-3h15v3H22v-7a3 3 0 0 0-3-3h-8v4.5H4.5V5zm5.75 8a2.25 2.25 0 1 0 0-4.5 2.25 2.25 0 0 0 0 4.5z"/>'),
-  // A star.
-  other: icon('<path d="m12 2 2.9 6.6 7.1.7-5.4 4.8 1.6 7-6.2-3.7-6.2 3.7 1.6-7L2 9.3l7.1-.7z"/>'),
+  ...stayMarkers,
+  ...optionMarkers,
   ...poiMarkers,
 };
 
@@ -128,8 +142,8 @@ function Clicks({ onClick }: { onClick: NonNullable<PlaceMapProps["onClick"]> })
 
 // Leaflet sets a marker's title once, so a marker with another name is another marker.
 // The position keeps two places with the same name apart, and the page's address two
-// stays at one place (the same campsite on the way out and on the way back).
-const markerKey = ({ kind, place, href }: PlaceMapProps["markers"][number]) => `${kind} ${place.lat} ${place.lon} ${place.name} ${href ?? ""}`;
+// stays at one place (the same campsite on the way out and on the way back), as the id does two options of a stay.
+const markerKey = ({ kind, id, place, href }: PlaceMapProps["markers"][number]) => `${kind} ${place.lat} ${place.lon} ${place.name} ${href ?? id ?? ""}`;
 
 /** The map itself. Only `PlaceMap` loads it, in the browser. */
 export default function LeafletMap({ tileUrl, messages, markers, lines = [], route, crossings = [], area, wholeTrip, zoomInOnNew, holdView, onClick }: PlaceMapProps) {
@@ -292,7 +306,7 @@ export default function LeafletMap({ tileUrl, messages, markers, lines = [], rou
         <Pane name="route" style={{ zIndex: 450 }}>
           {route && <Polyline positions={route.map(toLatLon)} pathOptions={routeLineStyle} interactive={false} />}
         </Pane>
-        {markers.map((marker) => ({ ...marker, key: markerKey(marker) })).map(({ key, kind, place, href, details, travelTimes, onMove }) => (
+        {markers.map((marker) => ({ ...marker, key: markerKey(marker) })).map(({ key, kind, place, href, details, travelTimes, action, onMove }) => (
           <Marker
             key={key}
             ref={(placedMarker) => {
@@ -351,6 +365,11 @@ export default function LeafletMap({ tileUrl, messages, markers, lines = [], rou
                 <Button size="xs" variant="outline" display="flex" mt="2" onClick={() => map?.fitBounds([toLatLon(place)], fitOptions)}>
                   {messages.zoomToPlace}
                 </Button>
+              )}
+              {action && (
+                <Box mt="2">
+                  {action}
+                </Box>
               )}
             </Popup>
           </Marker>

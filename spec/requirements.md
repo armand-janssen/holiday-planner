@@ -112,12 +112,19 @@ points of interest (museum, other city, village, winery etc.), and by assigning 
   trip, its dates, its POIs and their day plan. The option is the place: its type, its place (name,
   coordinates, OpenStreetMap reference, address, Google Maps text) and its example photo (FR-19).
   A stay has 1 to 10 options, all for its dates, and exactly one is the chosen one: the database refuses a stay
-  without a chosen option or with two. The first is the chosen one. Everything that uses a stay's place, name or
-  type uses the chosen option's, and changing the stay's type or place changes that option. The dates of the
+  without a chosen option or with two. The first is the chosen one, until another is chosen. Everything that uses a stay's place, name or
+  type uses the chosen option's. The dates of the
   stay go for all its options, so FR-07 and FR-08 know stays only. An option goes with its stay.
+  Whoever may edit the trip chooses another option with one click, in its row or in its popup on the map of the
+  stay's page (FR-30). Then the legs and total, the maps, the names, the travel times and distances to the POIs, the
+  reachability, the place card and the picture are those of that option; the POIs keep their stay, day and order, the
+  dates and the page's address stay, and an option chosen again is as it was, its example photo included. It is all or
+  nothing: of two people who choose at the same moment the last one wins, and choosing the chosen one changes nothing.
+  A form, and an example photo being chosen or removed, is for the option it was opened for, also when someone chose another
+  meanwhile (the dates in the stay's form go to the stay); when that option is gone it is "not found" and nothing changes.
   Whoever may edit the trip adds an option on the stay's page, changes each and removes each but the chosen one,
   after a confirmation that names it. The options keep the order in which they were added. Adding and changing
-  one use the stay's form without dates; the chosen one is changed in the stay's form itself. The API does each
+  one use the stay's form without dates; the chosen one is changed in the stay's form itself. The API does each, choosing too,
   while it holds the trip, so two people at the same moment cannot pass the limit. For an option that is not
   chosen nothing is asked of outside services: no details, picture, route or travel time.
   An option also has, all optional and filled in with its form:
@@ -206,7 +213,7 @@ points of interest (museum, other city, village, winery etc.), and by assigning 
   reader sees it. A real picture comes first: while the place has one, the example photo is
   neither shown nor offered (it is kept, and shows again if the real picture goes). Removing the
   place or its trip removes its example photo. The photo of a stay belongs to the option it was chosen for
-  (FR-09) and goes when that option goes. The browser never contacts Pixabay: the thumbnails
+  (FR-09), also when another is chosen while it is downloaded, shows while that option is the chosen one, and goes when that option goes. The browser never contacts Pixabay: the thumbnails
   come in the app's answer and the chosen photo is served by the app; the browser sends back only
   the photo's id. Without `PIXABAY_API_KEY` the feature is off and the button is not shown (a photo
   chosen before is still shown and can be removed). No result, a time-out, too many requests or
@@ -249,6 +256,9 @@ points of interest (museum, other city, village, winery etc.), and by assigning 
 - FR-30: Show home, stays and POIs as markers with distinct icons per type/category, and both harbours
   of a crossing (FR-08) as markers with a ship, also on the crossing's own page. A POI's marker is a sign with
   the icon its category has in the lists (FR-11) on it, so categories are told apart by shape, not by colour.
+  The map of a stay's page also shows the stay's other options (FR-09), all in view: each the shape of its type, smaller, in a
+  round white sign, so it is told from the chosen one by more than its colour, with its name in the popup and, for who may
+  edit the trip, "Choose". The trip's map shows the chosen option only.
 - FR-31: Show routes as lines on the map; the selected route is highlighted. A crossing is a straight dashed
   line between its harbours, told from a route by more than its colour; it cannot be selected.
 - FR-32: Clicking a marker shows details (name, category, notes, travel times); of a harbour its name as the link to the
@@ -507,9 +517,10 @@ points of interest (museum, other city, village, winery etc.), and by assigning 
   without rows, and its POIs with their travel times and its day plan are lists of rows; a stay with two or
   more options (FR-09) has the card "Options" under its facts, before the map: a row for each, in the order they
   were added, with the icon of its type, its name, "chosen" in words for that one, type, availability and price as chips,
-  its address with "Copy address", notes, website, the link to Google Maps and, for who may edit, change and
-  remove (not on the chosen one). A form or a confirmation opens on the page itself, and after saving,
-  removing or cancelling the stay's page shows. "Add an option" is under the rows, with one option next to
+  its address with "Copy address", notes, website, the link to Google Maps and, for who may edit, choose and
+  remove (not on the chosen one) and change. A form or a confirmation opens on the page itself, and after choosing, saving,
+  removing or cancelling the stay's page shows; why a choice failed is said under its button. The other options are
+  on the map of that page too (FR-30). "Add an option" is under the rows, with one option next to
   the stay's own buttons; with ten a sentence says that there is no room for more; on a
   POI's page its facts and its place card are cards, and on a crossing's page its facts and each harbour. The trip list and the admin's lists of users and categories are each
   a card with a list of rows. The place card is last on a stay's and a POI's page: its details
@@ -854,6 +865,8 @@ Fallback (future): self-host OpenRouteService or Valhalla in Docker for unlimite
     of them in the order they were added: `[{ id, chosen, type, place, priceCents, notes, url, availability }]`, null for what is not filled in
   - Adding and changing take `priceCents`, `notes`, `url` and `availability` for that option; left out, null
     and empty all mean none, so a change without them empties them
+  - Changing takes `optionId`: the option all but the dates is for; left out, the chosen one. Anything that is not an option
+    of this stay: 404 `not_found`, after the 400s and before the date rules
   - Refusals: those of `type`, `place` and the dates, then 400 `validation_failed` with, in this order,
     `priceCents` (`invalid` for anything but a whole number from 0 to 9,999,999), `notes` and `url` (as a POI's)
     and `availability` (`invalid` for an unknown code), then the date rules
@@ -864,6 +877,8 @@ Fallback (future): self-host OpenRouteService or Valhalla in Docker for unlimite
   - Refusals: those of a stay without the dates; then 404 `not_found` for an unknown trip, stay or option, also an
     option of another stay; then 409 `too_many_options` for an eleventh, or 409 `option_chosen` for removing the
     chosen one, the only one included
+- POST /trips/:id/stays/:stayId/options/:optionId/choose   (makes it the chosen one, also when it is already; 200, answers the
+  stay; whoever may edit; 404 `not_found` as above)
 - GET/POST /trips/:id/crossings, PUT/DELETE /trips/:id/crossings/:crossingId   (list, in the order of the
   journey, for viewers; add, change and remove for whoever may edit; a change sends the whole crossing)
   - `{ id, from, to, departureDate, arrivalDate, departureTime, arrivalTime }`: `from` and `to` as a
@@ -912,7 +927,9 @@ Fallback (future): self-host OpenRouteService or Valhalla in Docker for unlimite
   - POST .../example-photo/search   `{ words?, language? }` (the default words when left out;
     `{ words, photos: [{ id, photographer, preview }] }`, `preview` a `data:` URL; whoever may edit)
   - PUT .../example-photo   `{ id }` (a photo just shown in this trip's search; answers its
-    `{ photographer, page }`; whoever may edit), DELETE .../example-photo (whoever may edit)
+    `{ photographer, page }`; whoever may edit), DELETE .../example-photo (whoever may edit).
+    Of a stay both take `optionId`, the option it is for; left out, or without a body for DELETE, the chosen one.
+    Anything that is not an option of this stay: 404 `not_found`, and nothing is downloaded
   - Refusals: 503 `example_photos_off` (no key), 429 `example_photos_busy`, 504
     `example_photos_timeout`, 502 `example_photos_failed`, 409 `example_photo_unknown` (an id not
     shown), 503 `example_photo_not_stored`

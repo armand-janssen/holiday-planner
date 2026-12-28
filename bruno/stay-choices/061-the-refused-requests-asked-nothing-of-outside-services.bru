@@ -1,0 +1,21 @@
+meta {
+  name: The refused requests asked nothing of outside services
+  type: http
+  seq: 61
+}
+
+get {
+  url: {{fakeUrl}}/control/requests
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("no request to any of them", function () {
+    expect(Object.values(res.getBody()).every((count) => count === 0)).to.equal(true);
+  });
+}

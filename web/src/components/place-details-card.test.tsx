@@ -32,7 +32,7 @@ function open({ details = full as PlaceDetails | (() => Promise<Response>), poi 
   vi.stubGlobal("fetch", fetchMock);
   render(
     <Provider>
-      <PlaceDetailsCard tripId="7" of={stay ? { stays: "3" } : { pois: "9" }} place={poi?.place ?? rijksmuseum} poi={stay ? undefined : poi} canEdit={canEdit} locale={locale} messages={messages} />
+      <PlaceDetailsCard tripId="7" of={stay ? { stays: "3", optionId: "21" } : { pois: "9" }} place={poi?.place ?? rijksmuseum} poi={stay ? undefined : poi} canEdit={canEdit} locale={locale} messages={messages} />
     </Provider>,
   );
   return fetchMock;
@@ -174,7 +174,7 @@ test("the picture is shown from the app, with an alt text naming the place, and 
 test("a stay's picture is asked at the stay's address, its alt text in Dutch", async () => {
   open({ details: { ...none, picture: credit }, stay: true, locale: "nl", messages: nl });
   await screen.findByRole("region", { name: "Over deze plek" });
-  expect(screen.getByRole("img", { name: "Foto van Rijksmuseum" }).getAttribute("src")).toBe("/api/trips/7/stays/3/picture");
+  expect(screen.getByRole("img", { name: "Foto van Rijksmuseum" }).getAttribute("src")).toBe("/api/trips/7/stays/3/picture?v=21.0");
 });
 
 test("a place with a picture but nothing else shows the card with the picture", async () => {

@@ -1,0 +1,25 @@
+meta {
+  name: Someone not logged in cannot change the stay for an option
+  type: http
+  seq: 66
+}
+
+put {
+  url: {{apiUrl}}/trips/{{choicesTripId}}/stays/{{choicesStayId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {"type": "camping", "place": {"name": "Camping A2", "lat": 52.4, "lon": 5.1, "osm": {"type": "N", "id": 1000000002}, "address": null, "mapsQuery": null}, "arrivalDate": "2026-07-05", "departureDate": "2026-07-08", "optionId": "{{choicesFirstId}}"}
+}
+
+assert {
+  res.status: eq 401
+}
+
+tests {
+  test("only the refusal", function () {
+    expect(res.getBody()).to.eql({ code: "not_authenticated" });
+  });
+}

@@ -1,0 +1,21 @@
+meta {
+  name: The POI has the same stay and day
+  type: http
+  seq: 25
+}
+
+get {
+  url: {{apiUrl}}/trips/{{choicesTripId}}/pois
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("as before the choice", function () {
+    expect(res.getBody()).to.eql(JSON.parse(bru.getVar("choicesPois")));
+  });
+}

@@ -10,12 +10,13 @@ import { actionIcons, sectionIcons } from "../icons.ts";
 import { ActionButton } from "./action-button.tsx";
 import { Button } from "./button.tsx";
 import { ExamplePhoto } from "./example-photo.tsx";
+import { pictureVersion } from "./photo-choice.tsx";
 import { CardPicture, PictureCard } from "./layout.tsx";
 
 type Props = {
   tripId: string;
-  /** The stay or POI whose place this is. */
-  of: { stays: string } | { pois: string };
+  /** The stay, with its chosen option when the page was made, or the POI whose place this is. */
+  of: { stays: string; optionId: string } | { pois: string };
   place: MappedPlace;
   locale: Locale;
   /** May edit the trip: may refresh the details and, for a POI, use the website. */
@@ -58,6 +59,7 @@ export function PlaceDetailsCard(props: Props) {
     <ExamplePhoto
       state={props.examplePhoto}
       path={`/api/trips/${tripId}/${"stays" in of ? `stays/${of.stays}` : `pois/${of.pois}`}/example-photo`}
+      optionId={"stays" in of ? of.optionId : undefined}
       name={place.name}
       locale={locale}
       canEdit={canEdit}
@@ -149,7 +151,7 @@ function FetchedDetails({ tripId, of, place, locale, canEdit, poi, messages, exa
     <PictureCard title={t.title} icon={sectionIcons.placeDetails}>
       {picture && (
         <CardPicture
-          src={`${path.replace(/\/details$/, "/picture")}${version ? `?v=${version}` : ""}`}
+          src={`${path.replace(/\/details$/, "/picture")}${pictureVersion(version, "stays" in of ? of.optionId : undefined)}`}
           alt={t.pictureAlt.replace("{name}", () => place.name)}
           onError={() => setPictureFailed(true)}
           credit={

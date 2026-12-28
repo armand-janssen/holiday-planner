@@ -4,6 +4,7 @@ import { afterEach, expect, test, vi } from "vitest";
 import en from "../../../../../../../locales/en.json";
 import nl from "../../../../../../../locales/nl.json";
 import { Provider } from "../../../../../components/provider.tsx";
+import { PlaceDetailsCard } from "../../../../../components/place-details-card.tsx";
 import { StayActions } from "../../../../../components/stay-actions.tsx";
 import { requestUser } from "../../../../../request-locale.ts";
 import type { StayOption } from "@holiday-planner/shared";
@@ -57,6 +58,14 @@ test("the stay's actions get the trip's dates, which the edit form offers", asyn
   vi.mocked(requestUser).mockResolvedValue({ name: "An", isochroneMaxMinutes: {} } as never);
   const page = await StayPage({ params: Promise.resolve({ id: "7", stayId: "3" }) });
   expect(propsOf(page, StayActions)?.trip).toEqual({ startDate: "2026-07-04", endDate: "2026-07-18" });
+});
+
+test("the place card is about the chosen option, whichever that is", async () => {
+  vi.mocked(requestUser).mockResolvedValue({ name: "An", isochroneMaxMinutes: {} } as never);
+  const card = async () => propsOf(await StayPage({ params: Promise.resolve({ id: "7", stayId: "3" }) }), PlaceDetailsCard);
+  expect(await card()).toMatchObject({ of: { stays: "3", optionId: "13" }, place: { name: "Camping Zon" } });
+  api.facts = { id: "21" };
+  expect(await card()).toMatchObject({ of: { stays: "3", optionId: "21" } });
 });
 
 /** The shared block an element is part of (layout.tsx). */

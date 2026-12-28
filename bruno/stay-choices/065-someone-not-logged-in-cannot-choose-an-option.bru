@@ -1,0 +1,25 @@
+meta {
+  name: Someone not logged in cannot choose an option
+  type: http
+  seq: 65
+}
+
+post {
+  url: {{apiUrl}}/trips/{{choicesTripId}}/stays/{{choicesStayId}}/options/{{choicesFirstId}}/choose
+  body: json
+  auth: none
+}
+
+body:json {
+  {}
+}
+
+assert {
+  res.status: eq 401
+}
+
+tests {
+  test("only the refusal", function () {
+    expect(res.getBody()).to.eql({ code: "not_authenticated" });
+  });
+}

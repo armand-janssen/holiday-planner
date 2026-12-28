@@ -97,9 +97,11 @@ test("a stay with one option has no list of options; two are added, one is chang
   await expect(rows(page)).toHaveText([/^Camping A/, /^Hotel C/]);
   await expect(main(page).getByText(t.otherBooked)).toHaveCount(0);
 
-  // The plan is that of the first: the page's title, its map and the trip's drives.
+  // The plan is that of the first: the page's title, the stay's marker on its map (the other's is a round sign) and the trip's drives.
   await expect(heading(page)).toHaveText("Camping A");
-  await expect(map(page).locator(".leaflet-marker-icon")).toHaveCount(1);
+  await expect(map(page).locator(".leaflet-marker-icon")).toHaveCount(2);
+  await expect(map(page).getByRole("button", { name: "Camping A", exact: true }).locator("circle")).toHaveCount(0);
+  await expect(map(page).getByRole("button", { name: "Hotel C", exact: true }).locator("circle")).toHaveCount(1);
   expect(await (await page.request.get(`/api${trip}/legs`)).json()).toEqual(legs);
 
   // Removing the stay says that the other goes with it.

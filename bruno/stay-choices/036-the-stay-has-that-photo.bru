@@ -1,0 +1,21 @@
+meta {
+  name: The stay has that photo
+  type: http
+  seq: 36
+}
+
+get {
+  url: {{apiUrl}}/trips/{{choicesTripId}}/stays/{{choicesStayId}}/example-photo
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("its photographer", function () {
+    expect(res.getBody().photo.photographer).to.equal("Bram");
+  });
+}

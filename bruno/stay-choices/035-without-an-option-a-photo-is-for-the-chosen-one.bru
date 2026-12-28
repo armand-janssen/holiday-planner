@@ -1,0 +1,19 @@
+meta {
+  name: Without an option a photo is for the chosen one
+  type: http
+  seq: 35
+}
+
+put {
+  url: {{apiUrl}}/trips/{{choicesTripId}}/stays/{{choicesStayId}}/example-photo
+  body: json
+  auth: none
+}
+
+body:json {
+  {"id": 1002}
+}
+
+assert {
+  res.status: eq 200
+}

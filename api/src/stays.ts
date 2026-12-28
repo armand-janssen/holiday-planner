@@ -14,7 +14,7 @@ import {
   type Trip,
   type TripAction,
 } from "@holiday-planner/shared";
-import { idInPath, idRule, notFound, type Answer } from "./answers.ts";
+import { idInPath, idPattern, idRule, notFound, type Answer } from "./answers.ts";
 import { inTransaction, type Db, type Transaction } from "./auth.ts";
 import { dayRefusal, lockTrip, orderDay, poiIdsInput } from "./days.ts";
 import { datesInput, isCalendarDate, lockTripSteps } from "./trips.ts";
@@ -63,6 +63,13 @@ export function optionInput(body: Record<string, unknown>): OptionInput | ApiErr
   const facts = optionFactsInput(body);
   return "code" in facts ? facts : { ...typeAndPlace, ...facts };
 }
+
+/**
+ * The option of a stay that a request body is about: undefined, its chosen one, when the body names none.
+ * What is no id becomes "0", which no option has, so it is not found like any other id that is not one of the stay's.
+ */
+export const optionIdInput = ({ optionId }: Record<string, unknown>) =>
+  optionId === undefined ? undefined : typeof optionId === "string" && idPattern.test(optionId) ? optionId : "0";
 
 /** The stay in a request body, or the error to answer with. */
 export function stayInput(body: Record<string, unknown>): StayInput | ApiError {
@@ -137,22 +144,30 @@ export async function listStays(db: Db, tripId: string): Promise<ListedStay[]> {
   });
 }
 
+/** A stay with its options, by its id. */
+async function readStay(transaction: Transaction, stayId: string): Promise<Stay> {
+  return toStay((await transaction.query<Row>(`select ${columns} from ${allOptions} where stays.id = $1 order by stay_options.id`, [stayId])).rows);
+}
+
 /**
  * Adds a stay to a trip that `accessTrip` allowed, or with `stayId` changes that stay of the
- * trip; all but its dates goes to its chosen option. Answers the stay; the date rule that refuses
- * it, with nothing changed; or `not_found` when the trip is gone or has no such stay.
+ * trip; all but its dates goes to its option `optionId`, or to its chosen one. Answers the stay; the date
+ * rule that refuses it, with nothing changed; or `not_found` when the trip is gone or has no such stay, or the stay no such option.
  */
 export function saveStay(
   db: Db,
   tripId: string,
   input: StayInput,
   stayId?: string,
+  optionId?: string,
 ): Promise<Stay | "stay_outside_trip" | "stay_overlaps" | "stay_overlaps_crossing" | "not_found"> {
   return inTransaction(db, async (transaction) => {
     const steps = await lockTripSteps(transaction, tripId);
     if (!steps) return "not_found";
     // A stay the trip does not have is not found, whatever its new dates would be.
     if (stayId !== undefined && !steps.stays.some((stay) => stay.id === stayId)) return "not_found";
+    // Nor is an option the stay does not have. The trip is held, so the option is there until the end, unless its stay goes.
+    if (optionId !== undefined && (await transaction.query("select from stay_options where stay_id = $1 and id = $2", [stayId, optionId])).rowCount === 0) return "not_found";
     // The other stays: a stay that is changed does not overlap itself.
     const problem = stayDatesProblem(input, steps.trip, steps.stays.filter((stay) => stay.id !== stayId), steps.crossings);
     if (problem) return problem;
@@ -161,9 +176,10 @@ export function saveStay(
       stayId === undefined
         ? `with stay as (insert into stays (arrival_date, departure_date, trip_id) values ($13, $14, $15) returning id, chosen_option_id)
            insert into stay_options (id, stay_id, ${inputColumns}) select chosen_option_id, id, ${inputParameters} from stay returning stay_id`
-        : `with stay as (update stays set arrival_date = $13, departure_date = $14 where trip_id = $15 and id = $16 returning chosen_option_id)
-           update stay_options set (${inputColumns}) = (${inputParameters}) from stay where id = chosen_option_id returning stay_id`,
-      [...inputValues(input), input.arrivalDate, input.departureDate, tripId, ...(stayId === undefined ? [] : [stayId])],
+        : `with stay as (update stays set arrival_date = $13, departure_date = $14 where trip_id = $15 and id = $16 returning id, chosen_option_id)
+           update stay_options set (${inputColumns}) = (${inputParameters}) from stay
+             where stay_id = stay.id and stay_options.id = coalesce($17, chosen_option_id) returning stay_id`,
+      [...inputValues(input), input.arrivalDate, input.departureDate, tripId, ...(stayId === undefined ? [] : [stayId, optionId ?? null])],
     );
     const id = saved.rows.at(0)?.stay_id;
     if (!id) return "not_found";
@@ -171,8 +187,7 @@ export function saveStay(
     const planned = await transaction.query<{ id: string; day: string }>("select id, day::text from pois where stay_id = $1 and day is not null", [id]);
     const outside = poisOutsideStay(planned.rows, input).map(({ id }) => id);
     if (outside.length > 0) await transaction.query("update pois set day = null, day_order = null where id = any($1::bigint[])", [outside]);
-    const stay = await transaction.query<Row>(`select ${columns} from ${allOptions} where stays.id = $1 order by stay_options.id`, [id]);
-    return toStay(stay.rows);
+    return readStay(transaction, id);
   }).catch((error: unknown) => {
     // The lock above keeps this from happening; should a stay ever be saved without it, the
     // database's own overlap rule still answers as the date rule it is.
@@ -223,6 +238,21 @@ export function saveOption(db: Db, tripId: string, stayId: string, input: Option
   });
 }
 
+/**
+ * Makes an option of a stay of a trip that `accessTrip` allowed the chosen one; its POIs, their days and its dates are
+ * not touched. Answers the stay, or `not_found`, with nothing changed, when the trip has no such stay or the stay no such option.
+ */
+export function chooseOption(db: Db, tripId: string, stayId: string, optionId: string): Promise<Stay | "not_found"> {
+  return inTransaction(db, async (transaction) => {
+    if (!(await lockTrip(transaction, tripId))) return "not_found";
+    const chosen = await transaction.query(
+      "update stays set chosen_option_id = $3 where trip_id = $1 and id = $2 and exists (select from stay_options where stay_id = $2 and stay_options.id = $3)",
+      [tripId, stayId, optionId],
+    );
+    return chosen.rowCount === 1 ? readStay(transaction, stayId) : "not_found";
+  });
+}
+
 /** Removes an option of a stay of a trip that `accessTrip` allowed; not the chosen one, which goes with its stay only. */
 export function deleteOption(db: Db, tripId: string, stayId: string, optionId: string): Promise<"removed" | "not_found" | "option_chosen"> {
   return inTransaction(db, async (transaction) => {
@@ -257,10 +287,16 @@ export async function stayRoute(
     if (!body) return;
     const input = stayInput(body);
     if ("code" in input) return { status: 400, body: input };
-    const stay = await saveStay(db, tripId, input, stayId);
+    const stay = await saveStay(db, tripId, input, stayId, stayId && optionIdInput(body));
     if (stay === "not_found") return notFound;
     if (typeof stay === "string") return { status: 409, body: { code: stay } };
     return { status: stayId ? 200 : 201, body: stay };
+  }
+  const [, choiceStayId, choiceId] = new RegExp(`^/(${idRule})/options/(${idRule})/choose$`).exec(path) ?? [];
+  if (choiceStayId && choiceId && method === "POST") {
+    if (!(await tripFor("edit"))) return;
+    const stay = await chooseOption(db, tripId, choiceStayId, choiceId);
+    return stay === "not_found" ? notFound : { status: 200, body: stay };
   }
   // The options of a stay: they are read with the stays.
   const [, optionStayId, optionId] = new RegExp(`^/(${idRule})/options(?:/(${idRule}))?$`).exec(path) ?? [];

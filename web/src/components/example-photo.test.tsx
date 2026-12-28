@@ -7,7 +7,8 @@ import { ExamplePhoto } from "./example-photo.tsx";
 import { PlaceDetailsCard } from "./place-details-card.tsx";
 import { Provider } from "./provider.tsx";
 
-vi.mock("next/navigation", async (original) => ({ ...(await original<typeof import("next/navigation")>()), useRouter: () => ({ refresh: vi.fn() }) }));
+const refresh = vi.fn();
+vi.mock("next/navigation", async (original) => ({ ...(await original<typeof import("next/navigation")>()), useRouter: () => ({ refresh }) }));
 
 afterEach(() => {
   cleanup();
@@ -482,4 +483,28 @@ test("the example photo is a section card", async () => {
   api({ state: { available: true, photo: anna } });
   show({ canEdit: false });
   expect((await screen.findByRole("region", { name: "Example photo" })).dataset.block).toBe("section-card");
+});
+
+test("the photo of a stay is chosen and removed for the option its card was shown for, after which the page is brought up to date", async () => {
+  const address = "/api/trips/7/stays/3/example-photo";
+  const fetchMock = vi.fn<typeof fetch>(async (url, init) =>
+    url === `${address}/search` ? Response.json(found) : init?.method === "DELETE" ? new Response(null, { status: 204 }) : Response.json({ photographer: "Bram", page: null }),
+  );
+  vi.stubGlobal("fetch", fetchMock);
+  refresh.mockClear();
+  render(
+    <Provider>
+      <PlaceDetailsCard tripId="7" of={{ stays: "3", optionId: "21" }} place={{ ...rijksmuseum, osm: null }} canEdit locale="en" examplePhoto={{ available: true, photo: anna }} messages={en} />
+    </Provider>,
+  );
+  // All options of the stay have this address: their photos are asked for apart.
+  expect(screen.getByRole("img").getAttribute("src")).toBe(`${address}/file?v=21.0`);
+  const dialog = await openChooser("Choose another example photo");
+  fireEvent.click(await within(dialog).findByRole("button", { name: "Photo by <b>Bram</b>" }));
+  await waitFor(() => expect(screen.getByRole("img").getAttribute("src")).toBe(`${address}/file?v=21.1`));
+  expect(bodies(fetchMock, "PUT")).toEqual([[address, JSON.stringify({ id: 1002, optionId: "21" })]]);
+  expect(refresh).toHaveBeenCalledTimes(1);
+  fireEvent.click(screen.getByRole("button", { name: "Remove example photo" }));
+  await waitFor(() => expect(refresh).toHaveBeenCalledTimes(2));
+  expect(bodies(fetchMock, "DELETE")).toEqual([[address, JSON.stringify({ optionId: "21" })]]);
 });

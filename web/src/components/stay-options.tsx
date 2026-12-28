@@ -1,10 +1,11 @@
 "use client";
 
 import { Flex, Text } from "@chakra-ui/react";
-import type { Stay, StayOption } from "@holiday-planner/shared";
+import type { ApiError, Stay, StayOption } from "@holiday-planner/shared";
 import { useState, type ReactNode } from "react";
 import { actionIcons, sectionIcons, stayTypeIcons } from "../icons.ts";
 import type { Locale, Messages } from "../messages.ts";
+import { loadPage } from "../navigate.ts";
 import { useRemoval } from "../use-removal.ts";
 import { ActionButton } from "./action-button.tsx";
 import { Button } from "./button.tsx";
@@ -25,7 +26,7 @@ type Props = {
 
 /**
  * The options of a stay (FR-09) as a card with a row for each, in the order they were added; the chosen one says so. Whoever may
- * edit the trip changes each, and removes each but the chosen one after a confirmation that names it. `children` is under the list.
+ * edit the trip changes each, and chooses and removes each but the chosen one, removing after a confirmation that names it. `children` is under the list.
  */
 export function StayOptions({ children, ...props }: Props & { children?: ReactNode }) {
   const t = props.messages.stays;
@@ -38,6 +39,42 @@ export function StayOptions({ children, ...props }: Props & { children?: ReactNo
       </CompactList>
       {children}
     </SectionCard>
+  );
+}
+
+/** The button that makes an option the chosen one, after which the stay's page is loaded afresh; under it why that did not work. `size` for one in a popup. */
+export function ChooseOption({ tripId, stayId, option, messages, size }: { tripId: string; stayId: string; option: StayOption; messages: Pick<Messages, "stays" | "errors">; size?: "xs" }) {
+  const t = messages.stays;
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState<string | null>(null);
+
+  async function choose() {
+    setBusy(true);
+    setFailed(null);
+    let failure: ApiError = { code: "unknown" };
+    try {
+      const response = await fetch(`/api/trips/${tripId}/stays/${stayId}/options/${option.id}/choose`, { method: "POST", headers: { "content-type": "application/json" }, body: "{}" });
+      if (response.ok) return loadPage(`/trips/${tripId}/stays/${stayId}`);
+      failure = (await response.json()) as ApiError;
+    } catch {
+      // The web app or the API did not answer as expected: the general message.
+    }
+    setFailed(`${t.chooseFailed} ${(messages.errors as Record<string, string>)[failure.code] ?? messages.errors.unknown}`);
+    setBusy(false);
+  }
+
+  return (
+    <>
+      <ActionButton icon={actionIcons.chooseOption} size={size} variant="outline" loading={busy} aria-label={t.chooseNamed.replace("{name}", () => option.place.name)} onClick={choose}>
+        {t.choose}
+      </ActionButton>
+      {failed && (
+        // Last in a row of buttons, on a line of its own.
+        <Text role="alert" color="fg.error" order="1" flexBasis="full">
+          {failed}
+        </Text>
+      )}
+    </>
   );
 }
 
@@ -78,6 +115,7 @@ function OptionRow({ tripId, stay, option, messages, locale, onEdit }: Props & {
         </ConfirmBox>
       ) : (
         <Flex wrap="wrap" gap="2" py="1">
+          {onEdit && !option.chosen && <ChooseOption tripId={tripId} stayId={stay.id} option={option} messages={messages} />}
           <GoogleMapsLink place={option.place} messages={messages.map} />
           {onEdit && (
             <ActionButton row icon={actionIcons.edit} variant="outline" aria-label={t.editNamed.replace("{name}", () => name)} onClick={() => onEdit(option)}>

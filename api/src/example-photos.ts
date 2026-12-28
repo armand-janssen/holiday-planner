@@ -11,7 +11,6 @@ import {
 import type { Db } from "./auth.ts";
 import { plainText } from "./commons.ts";
 import { fetchHeld, HttpError, under, Unusable } from "./held-download.ts";
-import { chosenStays } from "./osm-columns.ts";
 import { pictureType, type PictureType } from "./pictures.ts";
 
 // Example photos from Pixabay (FR-19, NFR-18): the search, the thumbnails and the download of the
@@ -358,10 +357,10 @@ export function townFinder(town: (spot: Coordinates, timeoutMs: number) => Promi
 
 /**
  * The stay or POI `id` in the trip: the search words of its category or type, where it is and
- * whose its example photo is (the POI's, or the stay's chosen option's); undefined when the
- * trip has no such place.
+ * whose its example photo is (the POI's, or that of the stay's option `optionId`, its chosen one when not
+ * given); undefined when the trip has no such place, or the stay no such option.
  */
-export async function photoPlace(db: Db, table: "stays" | "pois", tripId: string, id: string): Promise<({ owner: PhotoOwner; words: string } & Coordinates) | undefined> {
+export async function photoPlace(db: Db, table: "stays" | "pois", tripId: string, id: string, optionId?: string): Promise<({ owner: PhotoOwner; words: string } & Coordinates) | undefined> {
   if (table === "pois") {
     // A category without words of its own is searched for by its English name; "other" says nothing.
     const found = await db.query<{ words: string } & Coordinates>(
@@ -373,8 +372,9 @@ export async function photoPlace(db: Db, table: "stays" | "pois", tripId: string
     return poi && { ...poi, owner: { of: "pois", id } };
   }
   const found = await db.query<{ option_id: string; type: string } & Coordinates>(
-    `select chosen_option_id as option_id, type, lat, lon from ${chosenStays} where trip_id = $1 and stays.id = $2`,
-    [tripId, id],
+    `select stay_options.id as option_id, type, lat, lon from stays join stay_options on stay_id = stays.id
+     where trip_id = $1 and stays.id = $2 and stay_options.id = coalesce($3, chosen_option_id)`,
+    [tripId, id, optionId ?? null],
   );
   const stay = found.rows.at(0);
   return stay && { owner: { of: "options", id: stay.option_id }, words: STAY_WORDS[stay.type] ?? "", lat: stay.lat, lon: stay.lon };

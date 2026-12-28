@@ -101,8 +101,10 @@ export default async function StayPage({ params }: { params: Promise<{ id: strin
       </PoiCategories>
       {/* Fetched by the browser: the page does not wait for OpenStreetMap and Wikidata. Last, so nothing below it moves when its details arrive. */}
       <PlaceDetailsCard
+        // Another option is another place: nothing the card shows or keeps of the one before is left.
+        key={option.id}
         tripId={trip.id}
-        of={{ stays: stay.id }}
+        of={{ stays: stay.id, optionId: option.id }}
         place={stay.place}
         canEdit={!readOnly}
         locale={locale}

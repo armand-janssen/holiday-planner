@@ -1,0 +1,23 @@
+meta {
+  name: The owner adds another option
+  type: http
+  seq: 11
+}
+
+post {
+  url: {{apiUrl}}/trips/{{choicesTripId}}/stays/{{choicesStayId}}/options
+  body: json
+  auth: none
+}
+
+body:json {
+  {"type": "hotel", "place": {"name": "Hotel B", "lat": 52.5, "lon": 5.1, "osm": {"type": "N", "id": 1000000001}, "address": "Maasstraat 2", "mapsQuery": null}}
+}
+
+assert {
+  res.status: eq 201
+}
+
+script:post-response {
+  bru.setVar("choicesOtherId", res.getBody().id);
+}

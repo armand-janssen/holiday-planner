@@ -58,7 +58,7 @@ import { listPois, poiRoute } from "./pois.ts";
 import { isochroneMaxMinutes, type Router } from "./routing.ts";
 import { acceptInvite, changeMember, createInvite, inviteInfo, listInvites, listMembers, removeMember, revokeInvite, signUp } from "./sharing.ts";
 import { crossingRoute, listCrossings } from "./crossings.ts";
-import { listStays, stayRoute } from "./stays.ts";
+import { listStays, optionIdInput, stayRoute } from "./stays.ts";
 import { accessTrip, createTrip, deleteTrip, listTrips, setHome, tripInput, updateTrip } from "./trips.ts";
 import { createUser, listUsers, updateUser, type UserChanges } from "./users.ts";
 import { stayTravelTimes, travelLimits, type TravelLimits } from "./travel-times.ts";
@@ -654,8 +654,16 @@ export function createApp(
           if (!stored) return notFound();
           return sendPicture(request, response, stored.file, stored.type, async () => pictures?.read(stored.file));
         }
+        /** Whose photo a choice or removal is about: that of the option a stay's body names; undefined when the stay has no such option. */
+        const ownerIn = async (body: Record<string, unknown>) => {
+          const optionId = photoTable === "stays" ? optionIdInput(body) : undefined;
+          return optionId === undefined ? owner : (await photoPlace(db, "stays", tripId, photoPlaceId!, optionId))?.owner;
+        };
         if (method === "DELETE") {
-          const file = await dropPhoto(db, owner);
+          // It needs no body: one that cannot be read is none.
+          const from = await ownerIn(((await readJson(request)) ?? {}) as Record<string, unknown>);
+          if (!from) return notFound();
+          const file = await dropPhoto(db, from);
           if (file) await removePicture(file);
           response.writeHead(204);
           return response.end();
@@ -684,6 +692,8 @@ export function createApp(
         // A choice is only an id: where the photo is and whose it is the server knows from its own search.
         const { id } = body;
         if (typeof id !== "number" || !Number.isSafeInteger(id) || id <= 0) return invalid("id", id === undefined ? "required" : "invalid");
+        const chosenFor = await ownerIn(body);
+        if (!chosenFor) return notFound();
         // A header is as wide as a wide screen: Pixabay's 1280 pixel size; a place's photo is smaller.
         const photo = await photoSearch.download(tripId, id, photoTable ? "web" : "large");
         if (typeof photo === "string") return refuse(photo);
@@ -697,7 +707,7 @@ export function createApp(
         }
         let replaced: string | null;
         try {
-          replaced = await keepPhoto(db, owner, { ...photo.credit, file, type: photo.type, pixabayId: photo.pixabayId });
+          replaced = await keepPhoto(db, chosenFor, { ...photo.credit, file, type: photo.type, pixabayId: photo.pixabayId });
         } catch (error) {
           // The place or trip went in the meantime, or the database failed: the new file is nobody's.
           await removePicture(file);

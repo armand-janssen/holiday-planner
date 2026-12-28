@@ -17,7 +17,7 @@ import type { Router } from "./routing.ts";
 import { createUser } from "./users.ts";
 
 // The options of a stay (FR-09) on a real database: the migration that gives every stay its option, the
-// guard of the chosen one, and adding, changing and removing the others, also at the same moment.
+// guard of the chosen one, choosing another, and adding, changing and removing the others, also at the same moment.
 const connection = { host: "127.0.0.1", port: Number(process.env.TEST_DB_PORT ?? 3723), user: "test", password: "test" };
 
 let server: Pool;
@@ -37,16 +37,25 @@ const router: Router = {
   matrix: async (from, to) => (asked.push(`matrix from ${from.lat}`), to.map(() => travel)),
   isochrone: async () => "unavailable",
 };
+// The photos that were downloaded, and what happens while one is, when a test says so.
+let downloaded: number[];
+let duringDownload: () => Promise<unknown>;
 // Every id is a photo.
 const photoSearch: PhotoSearchGateway = {
   available: true,
   search: async () => [],
-  download: async (_scope, id) => ({ bytes: jpeg, type: "image/jpeg", credit: { photographer: `Fotograaf ${id}`, page: null }, pixabayId: id }),
+  download: async (_scope, id) => {
+    downloaded.push(id);
+    await duringDownload();
+    return { bytes: jpeg, type: "image/jpeg", credit: { photographer: `Fotograaf ${id}`, page: null }, pixabayId: id };
+  },
 };
 
 beforeEach(async () => {
   vi.spyOn(console, "log").mockImplementation(() => {});
   asked = [];
+  downloaded = [];
+  duringDownload = async () => {};
   name = `t_${randomBytes(8).toString("hex")}`;
   server = new Pool({ ...connection, database: "test" });
   await server.query(`create database ${name}`);
@@ -199,7 +208,7 @@ test("the database itself refuses a stay without a chosen option or with another
   }
 });
 
-test("everything that reads a stay gives its chosen option, and a change of the stay changes only that one", async () => {
+test("everything that reads a stay follows a choice, back again too; and a change of the stay changes only that one", async () => {
   const { owner, path, stay, stayId, otherId } = await stayWithTwoOptions();
   await owner("PUT", `${path}/home`, { name: "Thuis", lat: 50, lon: 4.9 });
   await owner("POST", `${path}/pois`, { place: { name: "Museum", lat: 53, lon: 4.9 }, category: "museum", source: "map-click", stayId });
@@ -237,7 +246,12 @@ test("everything that reads a stay gives its chosen option, and a change of the 
     details: "the campsite", picture: 404, photo: "Fotograaf 1", words: "campsite", trips,
   };
   expect(await read()).toEqual(first);
-  const choose = (id: string) => db.query("update stays set chosen_option_id = $2 where id = $1", [stayId, id]);
+  const choose = async (id: string) => {
+    asked = [];
+    expect((await owner("POST", `${stay}/options/${id}/choose`)).status).toBe(200);
+    // Choosing itself asks nothing: what reads the stay does.
+    expect(asked).toEqual([]);
+  };
   await choose(otherId);
   expect(await read()).toEqual({
     // In the order they were added, whichever is chosen.
@@ -348,7 +362,18 @@ test("the id of a stay is not taken for that of an option, nor the other way rou
   ]) {
     expect(await owner("PUT", address, maas), address).toEqual(notFound);
     expect(await owner("DELETE", address), address).toEqual(notFound);
+    expect(await owner("POST", `${address}/choose`), address).toEqual(notFound);
   }
+  // Nor in a body: another stay's option, the stay's own number, one that is not there, and what is no id. Nothing is downloaded for them.
+  for (const [of, optionId] of [[second.id, otherId], [stayId, second.options[0].id], ...["999", "0", "03", "", null, 1, [stayId], { id: stayId }].map((each) => [stayId, each])]) {
+    const address = `${path}/stays/${of}`;
+    const what = JSON.stringify([of, optionId]);
+    // Not found, whatever is wrong with the dates.
+    for (const departureDate of ["2026-07-07", "2026-07-30"]) expect(await owner("PUT", address, { ...maas, arrivalDate: "2026-07-05", departureDate, optionId }), what).toEqual(notFound);
+    expect(await owner("PUT", `${address}/example-photo`, { id: 7, optionId }), what).toEqual(notFound);
+    expect(await owner("DELETE", `${address}/example-photo`, { optionId }), what).toEqual(notFound);
+  }
+  expect(downloaded).toEqual([]);
   for (const address of [`${path}/stays/${second.options[0].id}/options`, `${otherTrip}/stays/${stayId}/options`, "/trips/999/stays/1/options"]) {
     expect(await owner("POST", address, maas), address).toEqual(notFound);
   }
@@ -401,6 +426,7 @@ test.each([
   ["POST", ""],
   ["PUT", "/2"],
   ["DELETE", "/2"],
+  ["POST", "/2/choose"],
 ])("%s of an option waits for its stay that is being removed, and is then not found", async (method, option) => {
   const { owner, path, stay, stayId } = await stayWithTwoOptions();
   const [answer] = await atTheSameMoment(["delete from stays where id = $1", [stayId]], () => [owner(method, `${stay}/options${option}`, method === "DELETE" ? undefined : maas)]);
@@ -409,7 +435,7 @@ test.each([
   expect((await db.query("select from stay_options")).rowCount).toBe(0);
 });
 
-test("options added, changed and removed while the stay is saved and removed at the same moment: no deadlock, and nothing is left", async () => {
+test("options added, changed, chosen, given a photo and removed while the stay is saved and removed at the same moment: no deadlock, and nothing is left", async () => {
   const { owner, path } = await stayWithTwoOptions();
   for (let round = 0; round < 10; round++) {
     const { id } = (await owner("POST", `${path}/stays`, { ...berk, arrivalDate: "2026-07-10", departureDate: "2026-07-12" })).body;
@@ -420,9 +446,11 @@ test("options added, changed and removed while the stay is saved and removed at 
       owner("PUT", `${stay}/options/${change}`, maas),
       owner("PUT", stay, { ...berk, arrivalDate: "2026-07-10", departureDate: "2026-07-13" }),
       owner("DELETE", `${stay}/options/${remove}`),
+      owner("POST", `${stay}/options/${change}/choose`),
+      owner("PUT", `${stay}/example-photo`, { id: 1, optionId: change }),
       owner("DELETE", stay),
     ]);
-    answers.forEach(({ status }, index) => expect([[201, 200, 200, 204, 204][index], index === 4 ? 204 : 404]).toContain(status));
+    answers.forEach(({ status }, index) => expect([[201, 200, 200, 204, 200, 200, 204][index], index === 6 ? 204 : 404]).toContain(status));
     expect(names((await owner("GET", `${path}/stays`)).body)).toEqual([["De Berk*", "Hotel Maas"]]);
   }
 }, 20_000);
@@ -455,4 +483,121 @@ test("moving or removing an option removes its place's picture and its example p
   expect(files()).toEqual([ofBerk, ofEik].sort());
   expect((await owner("DELETE", `${path}/pois/${poi}`)).status).toBe(204);
   expect(files()).toEqual([ofBerk]);
+});
+
+/** The stay with two POIs on one day, the last added one first, and one without a day. */
+async function stayWithPlannedPois() {
+  const made = await stayWithTwoOptions();
+  const { owner, path, stay, stayId } = made;
+  const ids: string[] = [];
+  for (const name of ["Museum", "Strand", "Markt"]) ids.push((await owner("POST", `${path}/pois`, { place: { name, lat: 53, lon: 4.9 }, category: "museum", source: "map-click", stayId })).body.id);
+  for (const id of ids.slice(0, 2)) await owner("PUT", `${path}/pois/${id}/day`, { day: "2026-07-07" });
+  await owner("PUT", `${stay}/days/2026-07-07`, { poiIds: [ids[1], ids[0]] });
+  return { ...made, chosenId: (await owner("GET", `${path}/stays`)).body[0].options[0].id as string };
+}
+
+test("choosing another option answers the stay with its place and leaves its POIs, their days and order, its dates and its options as they are; choosing the chosen one changes nothing", async () => {
+  const { owner, path, stay, stayId, otherId, chosenId } = await stayWithPlannedPois();
+  const pois = (await owner("GET", `${path}/pois`)).body;
+  expect(pois.map((poi: { stayId: string; day: string | null; dayOrder: number | null }) => [poi.stayId, poi.day, poi.dayOrder])).toEqual([[stayId, "2026-07-07", 2], [stayId, "2026-07-07", 1], [stayId, null, null]]);
+  const before = (await owner("GET", `${path}/stays`)).body;
+  const [first, second] = before[0].options;
+  const after = { ...berk, ...maas, id: stayId, options: [{ ...first, chosen: false }, { ...second, chosen: true }] };
+  // Twice: the second time it is the chosen one already.
+  for (let time = 0; time < 2; time++) {
+    expect(await owner("POST", `${stay}/options/${otherId}/choose`)).toEqual({ status: 200, body: after });
+    expect((await owner("GET", `${path}/stays`)).body).toEqual([{ ...after, picture: null }]);
+    expect((await owner("GET", `${path}/pois`)).body).toEqual(pois);
+  }
+  expect((await owner("POST", `${stay}/options/${chosenId}/choose`)).status).toBe(200);
+  expect((await owner("GET", `${path}/stays`)).body).toEqual(before);
+});
+
+test("of two options chosen at the same moment the last one wins: each waits for the one before, and exactly one is chosen", async () => {
+  const { owner, path, stay, otherId } = await stayWithTwoOptions();
+  const thirdId = (await owner("POST", `${stay}/options`, { type: "bnb", place: place("De Eik", 54, 44) })).body.id;
+  for (const [first, last, expected] of [[otherId, thirdId, ["De Berk", "Hotel Maas", "De Eik*"]], [thirdId, otherId, ["De Berk", "Hotel Maas*", "De Eik"]]] as const) {
+    const answers = await atTheSameMoment(["select from trips where id = $1 for update", [path.split("/")[2]]], () => [
+      owner("POST", `${stay}/options/${first}/choose`),
+      waiting(1).then(() => owner("POST", `${stay}/options/${last}/choose`)),
+    ]);
+    expect(answers.map(({ status, body }) => [status, body.options.find((option: { chosen: boolean }) => option.chosen).id])).toEqual([[200, first], [200, last]]);
+    expect(names((await owner("GET", `${path}/stays`)).body)).toEqual([expected]);
+  }
+});
+
+test("an option that is being removed at the moment it is chosen is not found, and the one that was chosen stays", async () => {
+  const { owner, path, stay, otherId } = await stayWithTwoOptions();
+  // As removing an option does it: the trip, then the option.
+  const [chosen] = await atTheSameMoment(
+    ["with trip as materialized (select id from trips where id = $1 for update) delete from stay_options using trip where stay_options.id = $2", [path.split("/")[2], otherId]],
+    () => [owner("POST", `${stay}/options/${otherId}/choose`)],
+  );
+  expect(chosen).toEqual(notFound);
+  expect(names((await owner("GET", `${path}/stays`)).body)).toEqual([["De Berk*"]]);
+});
+
+test("a stay is saved for the option its form was opened for, its dates for the stay, also while another is being chosen; without one for the chosen option", async () => {
+  const { owner, path, stay, stayId, otherId, chosenId } = await stayWithPlannedPois();
+  const facts = { priceCents: 5000, notes: "Pitch 12", url: "https://example.com", availability: "asked" };
+  const eik = { type: "bnb", place: place("De Eik", 54, 44) };
+  // Someone chooses the hotel at the moment the campsite's form is saved, with a night less.
+  const [saved] = await atTheSameMoment(
+    ["with trip as materialized (select id from trips where id = $1 for update) update stays set chosen_option_id = $3 from trip where stays.id = $2", [path.split("/")[2], stayId, otherId]],
+    () => [owner("PUT", stay, { ...eik, ...facts, arrivalDate: "2026-07-05", departureDate: "2026-07-06", optionId: chosenId })],
+  );
+  const expected = {
+    ...maas, id: stayId, arrivalDate: "2026-07-05", departureDate: "2026-07-06",
+    options: [{ ...eik, ...facts, id: chosenId, chosen: false }, { ...maas, ...noFacts, id: otherId, chosen: true }],
+  };
+  expect(saved).toEqual({ status: 200, body: expected });
+  // The day the stay no longer has goes from its POIs, whichever option was saved.
+  expect((await owner("GET", `${path}/pois`)).body.map((poi: { stayId: string; day: null }) => [poi.stayId, poi.day])).toEqual(Array(3).fill([stayId, null]));
+  // Without an option it is the chosen one, as before there were options.
+  expect(await owner("PUT", stay, berk)).toEqual({
+    status: 200,
+    body: { ...berk, id: stayId, options: [expected.options[0], { type: berk.type, place: berk.place, ...noFacts, id: otherId, chosen: true }] },
+  });
+  // Gone: nothing changes, the dates neither.
+  await owner("DELETE", `${stay}/options/${chosenId}`);
+  const before = (await owner("GET", `${path}/stays`)).body;
+  expect(await owner("PUT", stay, { ...eik, arrivalDate: "2026-07-05", departureDate: "2026-07-06", optionId: chosenId })).toEqual(notFound);
+  expect((await owner("GET", `${path}/stays`)).body).toEqual(before);
+});
+
+test("an example photo is chosen and removed for the option it was started for, also when another is chosen meanwhile, and is back with that option", async () => {
+  const { owner, stay, otherId, chosenId } = await stayWithPlannedPois();
+  const photo = async () => (await owner("GET", `${stay}/example-photo`)).body.photo?.photographer;
+  const kept = async () => (await db.query("select option_id::text as option, photographer from example_photos order by option_id")).rows.map(({ option, photographer }) => [option, photographer]);
+  const choose = (id: string) => owner("POST", `${stay}/options/${id}/choose`);
+  duringDownload = () => choose(otherId);
+  // With the option said, and without it: then the one that was chosen when it started.
+  for (const [id, body] of [[1, { optionId: chosenId }], [2, {}]] as const) {
+    await choose(chosenId);
+    expect(await owner("PUT", `${stay}/example-photo`, { id, ...body })).toEqual({ status: 200, body: { photographer: `Fotograaf ${id}`, page: null } });
+    expect(await photo()).toBeUndefined();
+    expect(await kept()).toEqual([[chosenId, `Fotograaf ${id}`]]);
+  }
+  duringDownload = async () => {};
+  expect((await owner("PUT", `${stay}/example-photo`, { id: 3 })).status).toBe(200);
+  expect(await kept()).toEqual([[chosenId, "Fotograaf 2"], [otherId, "Fotograaf 3"]]);
+  expect(await photo()).toBe("Fotograaf 3");
+  await choose(chosenId);
+  expect(await photo()).toBe("Fotograaf 2");
+  expect(await owner("GET", `${stay}/example-photo/file`)).toEqual({ status: 200, body: jpeg });
+  // Removed for the hotel, which is not chosen; then, without a body, for the chosen one.
+  expect((await owner("DELETE", `${stay}/example-photo`, { optionId: otherId })).status).toBe(204);
+  expect(await kept()).toEqual([[chosenId, "Fotograaf 2"]]);
+  expect((await owner("DELETE", `${stay}/example-photo`)).status).toBe(204);
+  expect(await kept()).toEqual([]);
+  expect(readdirSync(dir)).toEqual([]);
+});
+
+test("a photo for an option that is removed while it downloads is not found, and leaves no file", async () => {
+  const { owner, stay, otherId } = await stayWithTwoOptions();
+  duringDownload = () => owner("DELETE", `${stay}/options/${otherId}`);
+  expect(await owner("PUT", `${stay}/example-photo`, { id: 1, optionId: otherId })).toEqual(notFound);
+  expect(downloaded).toEqual([1]);
+  expect(readdirSync(dir)).toEqual([]);
+  expect((await db.query("select from example_photos")).rowCount).toBe(0);
 });
