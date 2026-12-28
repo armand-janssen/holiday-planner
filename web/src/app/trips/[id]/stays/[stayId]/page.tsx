@@ -1,8 +1,9 @@
-import { chosenIsFull, chosenOption, formatPrice, pricePerNight, tripAccess, type ExamplePhotoState, type Poi, type PoiCategory, type Stay, type TripWithRole } from "@holiday-planner/shared";
+import { chosenIsFull, chosenOption, otherIsBooked, tripAccess, type ExamplePhotoState, type Poi, type PoiCategory, type Stay, type TripWithRole } from "@holiday-planner/shared";
 import { BackLink } from "../../../../../components/back-link.tsx";
 import { GoogleMapsLink } from "../../../../../components/google-maps-link.tsx";
 import { Chip, Notice, PageStack, PageTitle, RowFacts, SectionCard } from "../../../../../components/layout.tsx";
 import { NotesAndUrl } from "../../../../../components/notes-and-url.tsx";
+import { OptionChips } from "../../../../../components/option-chips.tsx";
 import { PoiCategories } from "../../../../../components/poi-categories.tsx";
 import { Refused, type RefusedError } from "../../../../../components/refused.tsx";
 import { PlaceAddress } from "../../../../../components/place-address.tsx";
@@ -52,7 +53,9 @@ export default async function StayPage({ params }: { params: Promise<{ id: strin
   if (!user) return refused("unknown");
   const trip = answer.data;
   const t = messages.stays;
-  const { priceCents, notes, url, availability } = chosenOption(stay);
+  const option = chosenOption(stay);
+  // With several options what was written down about the chosen one is in its row of their list, not here too.
+  const alone = stay.options.length === 1;
   const readOnly = tripAccess(trip.role, "edit") !== "allowed";
   const pois = poisAnswer.data.filter((poi) => poi.stayId === stay.id);
   return (
@@ -64,15 +67,13 @@ export default async function StayPage({ params }: { params: Promise<{ id: strin
         <RowFacts align="center" rowGap="1">
           <Chip icon={stayTypeIcons[stay.type]}>{t.types[stay.type]}</Chip>
           <Chip>{formatDateRange(stay.arrivalDate, stay.departureDate, locale)}</Chip>
-          {availability && <Chip>{t.availabilities[availability]}</Chip>}
-          {priceCents !== null && (
-            <Chip>{t.priceWithNight.replace("{price}", formatPrice(priceCents, locale)).replace("{perNight}", formatPrice(pricePerNight(priceCents, stay), locale))}</Chip>
-          )}
+          {alone && <OptionChips option={option} dates={stay} messages={t} locale={locale} />}
           <GoogleMapsLink place={stay.place} messages={messages.map} />
         </RowFacts>
         {chosenIsFull(stay) && <Notice>{t.chosenFull}</Notice>}
+        {otherIsBooked(stay) && <Notice>{t.otherBooked}</Notice>}
         <PlaceAddress address={stay.place.address} messages={messages.places} />
-        <NotesAndUrl notes={notes} url={url} />
+        {alone && <NotesAndUrl notes={option.notes} url={option.url} />}
       </SectionCard>
       <PoiCategories categories={shownCategories(categoriesAnswer.data, locale)}>
         <StayActions

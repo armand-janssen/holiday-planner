@@ -1,0 +1,21 @@
+meta {
+  name: Someone outside the trip sees no options
+  type: http
+  seq: 106
+}
+
+get {
+  url: {{apiUrl}}/trips/{{optionsTripId}}/stays
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 404
+}
+
+tests {
+  test("only the refusal", function () {
+    expect(res.getBody()).to.eql({ code: "not_found" });
+  });
+}

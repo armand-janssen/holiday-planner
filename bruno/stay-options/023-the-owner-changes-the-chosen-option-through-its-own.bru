@@ -1,0 +1,25 @@
+meta {
+  name: The owner changes the chosen option through its own address
+  type: http
+  seq: 23
+}
+
+put {
+  url: {{apiUrl}}/trips/{{optionsTripId}}/stays/{{optionsStayId}}/options/{{optionsChosenId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {"type": "camping", "place": {"name": "De Berk", "lat": 52.36, "lon": 5.4, "osm": {"type": "N", "id": 1000000001}, "address": "Dorpsstraat 1", "mapsQuery": null}, "priceCents": 123450, "notes": "Pitch 12\nCall first", "url": "https://example.com/book", "availability": "booked"}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("the option as it is now, still chosen", function () {
+    expect(res.getBody()).to.eql({ id: bru.getVar("optionsChosenId"), chosen: true, ...{"type": "camping", "place": {"name": "De Berk", "lat": 52.36, "lon": 5.4, "osm": {"type": "N", "id": 1000000001}, "address": "Dorpsstraat 1", "mapsQuery": null}, "priceCents": 123450, "notes": "Pitch 12\nCall first", "url": "https://example.com/book", "availability": "booked"} });
+  });
+}

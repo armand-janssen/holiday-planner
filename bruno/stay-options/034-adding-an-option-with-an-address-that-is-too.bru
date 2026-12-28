@@ -1,0 +1,25 @@
+meta {
+  name: Adding an option with an address that is too long
+  type: http
+  seq: 34
+}
+
+post {
+  url: {{apiUrl}}/trips/{{optionsTripId}}/stays/{{optionsStayId}}/options
+  body: json
+  auth: none
+}
+
+body:json {
+  {"type": "hotel", "place": {"name": "A", "lat": 51, "lon": 5, "address": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"}, "priceCents": -1}
+}
+
+assert {
+  res.status: eq 400
+}
+
+tests {
+  test("only the refusal", function () {
+    expect(res.getBody()).to.eql({ code: "validation_failed", field: "address", reason: "too_long" });
+  });
+}

@@ -1,0 +1,25 @@
+meta {
+  name: Someone outside the trip cannot change an option, whatever is wrong with it
+  type: http
+  seq: 108
+}
+
+put {
+  url: {{apiUrl}}/trips/{{optionsTripId}}/stays/{{optionsStayId}}/options/{{optionsOtherId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {"type": "hotel", "place": {"name": "Hotel Maas", "lat": 50.85, "lon": 5.4, "osm": {"type": "N", "id": 1000000002}, "address": "Maasstraat 2", "mapsQuery": null}, "priceCents": -1}
+}
+
+assert {
+  res.status: eq 404
+}
+
+tests {
+  test("only the refusal", function () {
+    expect(res.getBody()).to.eql({ code: "not_found" });
+  });
+}

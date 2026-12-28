@@ -1,0 +1,19 @@
+meta {
+  name: What the stays are before the others come
+  type: http
+  seq: 92
+}
+
+get {
+  url: {{apiUrl}}/trips/{{optionsTripId}}/stays
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+script:post-response {
+  bru.setVar("optionsStays", JSON.stringify(res.getBody()));
+}

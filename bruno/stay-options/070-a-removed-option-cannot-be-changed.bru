@@ -1,0 +1,25 @@
+meta {
+  name: A removed option cannot be changed
+  type: http
+  seq: 70
+}
+
+put {
+  url: {{apiUrl}}/trips/{{optionsTripId}}/stays/{{optionsStayId}}/options/{{optionsThirdId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {"type": "hotel", "place": {"name": "Hotel Maas", "lat": 50.85, "lon": 5.4, "osm": {"type": "N", "id": 1000000002}, "address": "Maasstraat 2", "mapsQuery": null}}
+}
+
+assert {
+  res.status: eq 404
+}
+
+tests {
+  test("only the refusal", function () {
+    expect(res.getBody()).to.eql({ code: "not_found" });
+  });
+}

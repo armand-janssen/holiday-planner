@@ -1,6 +1,6 @@
 import { expect, test, vi } from "vitest";
 import type { Db } from "./auth.ts";
-import { saveStay, stayInput } from "./stays.ts";
+import { optionInput, saveStay, stayInput } from "./stays.ts";
 
 const berk = { type: "camping", place: { name: "De Berk", lat: 52.36, lon: 4.8852, osm: null, address: null, mapsQuery: null }, arrivalDate: "2026-07-08", departureDate: "2026-07-12", priceCents: null, notes: null, url: null, availability: null };
 const refused = (field: string, reason: string) => ({ code: "validation_failed", field, reason });
@@ -115,4 +115,24 @@ test("a stay that the database's own overlap rule refuses is an overlap, not a f
 test("anything else the database refuses is still a failure", async () => {
   const { db } = databaseRefusing(Object.assign(new Error("stay_options_on_earth"), { constraint: "stay_options_on_earth" }));
   await expect(saveStay(db, "5", berk as Parameters<typeof saveStay>[2])).rejects.toThrow("stay_options_on_earth");
+});
+
+test("an option is read as a stay is, without the dates: what is wrong is reported in the same order", () => {
+  const { type, place } = berk;
+  const option = { type, place, priceCents: 0, notes: "Pitch 12", url: "https://example.com", availability: "full" };
+  expect(optionInput({ ...option, chosen: true, id: "9", arrivalDate: "soon", departureDate: "later" })).toEqual(option);
+  expect(optionInput({ type, place })).toEqual({ type, place, priceCents: null, notes: null, url: null, availability: null });
+  let body: Record<string, unknown> = { place: { lat: 91 }, priceCents: -1, notes: 5, url: "x", availability: "maybe" };
+  for (const [field, right, refusal] of [
+    ["type", type, refused("type", "required")],
+    ["place", place, noCoordinates],
+    ["priceCents", 0, refused("priceCents", "invalid")],
+    ["notes", null, refused("notes", "invalid")],
+    ["url", "", refused("url", "invalid")],
+    ["availability", "asked", refused("availability", "invalid")],
+  ] as const) {
+    expect(optionInput(body), field).toEqual(refusal);
+    body = { ...body, [field]: right };
+  }
+  expect(optionInput(body)).toMatchObject({ availability: "asked" });
 });

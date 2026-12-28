@@ -1,0 +1,25 @@
+meta {
+  name: Removing an option of another stay
+  type: http
+  seq: 61
+}
+
+delete {
+  url: {{apiUrl}}/trips/{{optionsTripId}}/stays/{{optionsStayId}}/options/{{optionsSecondChosenId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {}
+}
+
+assert {
+  res.status: eq 404
+}
+
+tests {
+  test("only the refusal", function () {
+    expect(res.getBody()).to.eql({ code: "not_found" });
+  });
+}

@@ -17,7 +17,7 @@ import type { Router } from "./routing.ts";
 import { createUser } from "./users.ts";
 
 // The options of a stay (FR-09) on a real database: the migration that gives every stay its option, the
-// guard of the chosen one, and a second option put straight into the database, as the API adds none yet.
+// guard of the chosen one, and adding, changing and removing the others, also at the same moment.
 const connection = { host: "127.0.0.1", port: Number(process.env.TEST_DB_PORT ?? 3723), user: "test", password: "test" };
 
 let server: Pool;
@@ -89,11 +89,14 @@ const picture = (file: string) => JSON.stringify({ file, type: "image/jpeg", aut
 const summer = { name: "Zomer", startDate: "2026-07-04", endDate: "2026-07-18", travelMode: "car" };
 const place = (name: string, lat: number, osmId: number) => ({ name, lat, lon: 4.9, osm: { type: "N", id: osmId }, address: `${name}straat 1`, mapsQuery: `${name}, ${name}straat 1` });
 const berk = { type: "camping", place: place("De Berk", 52, 42), arrivalDate: "2026-07-05", departureDate: "2026-07-08" };
-/** A stay as the API answers it: with its chosen option, which has its type and place, and `facts` or none. */
-const withOption = <S extends { type: string; place: object }>(stay: S, facts: object = {}, id: unknown = expect.any(String)) => ({
+const noFacts = { priceCents: null, notes: null, url: null, availability: null };
+/** A stay as the API answers it: with its chosen option, which has its type and place, and `facts` or none; and `others`, added after it. */
+const withOption = <S extends { type: string; place: object }>(stay: S, facts: object = {}, id: unknown = expect.any(String), others: object[] = []) => ({
   ...stay,
-  options: [{ id, chosen: true, type: stay.type, place: stay.place, priceCents: null, notes: null, url: null, availability: null, ...facts }],
+  options: [{ id, chosen: true, type: stay.type, place: stay.place, ...noFacts, ...facts }, ...others],
 });
+const maas = { type: "hotel", place: place("Hotel Maas", 51, 43) };
+const notFound = { status: 404, body: { code: "not_found" } };
 
 test("the migration gives every stay one option, the chosen one, with its type, place and photo; ids, dates, POIs and days stay", async () => {
   // The database as the version before left it.
@@ -166,12 +169,8 @@ async function stayWithTwoOptions() {
   const owner = await start();
   const path = `/trips/${(await owner("POST", "/trips", summer)).body.id}`;
   const stayId: string = (await owner("POST", `${path}/stays`, berk)).body.id;
-  const other = await db.query<{ id: string }>(
-    `insert into stay_options (stay_id, type, name, lat, lon, osm_type, osm_id, address, maps_query)
-     values ($1, 'hotel', 'Hotel Maas', 51, 4.9, 'N', 43, 'Hotel Maasstraat 1', 'Hotel Maas, Hotel Maasstraat 1') returning id::text`,
-    [stayId],
-  );
-  return { owner, path, stay: `${path}/stays/${stayId}`, stayId, otherId: other.rows[0]!.id };
+  const otherId: string = (await owner("POST", `${path}/stays/${stayId}/options`, maas)).body.id;
+  return { owner, path, stay: `${path}/stays/${stayId}`, stayId, otherId };
 }
 
 test("the database itself refuses a stay without a chosen option or with another stay's, and an option whose place is not right", async () => {
@@ -232,7 +231,7 @@ test("everything that reads a stay gives its chosen option, and a change of the 
   const trips = [[{ arrivalDate: berk.arrivalDate, departureDate: berk.departureDate }]];
   const chosen = (await db.query<{ id: string }>("select chosen_option_id::text as id from stays")).rows[0]!.id;
   const first = {
-    list: [withOption({ id: stayId, ...berk, picture: "example" }, {}, chosen)],
+    list: [withOption({ id: stayId, ...berk, picture: "example" }, {}, chosen, [{ ...maas, ...noFacts, id: otherId, chosen: false }])],
     legs: ["Thuis - De Berk", "De Berk - Thuis"],
     asked: ["50 to 52", "52 to 50", "matrix from 52", "matrix from 52", "matrix from 52"],
     details: "the campsite", picture: 404, photo: "Fotograaf 1", words: "campsite", trips,
@@ -241,7 +240,8 @@ test("everything that reads a stay gives its chosen option, and a change of the 
   const choose = (id: string) => db.query("update stays set chosen_option_id = $2 where id = $1", [stayId, id]);
   await choose(otherId);
   expect(await read()).toEqual({
-    list: [withOption({ id: stayId, ...berk, type: "hotel", place: place("Hotel Maas", 51, 43), picture: "place" }, {}, otherId)],
+    // In the order they were added, whichever is chosen.
+    list: [{ ...berk, ...maas, id: stayId, picture: "place", options: [{ type: berk.type, place: berk.place, ...noFacts, id: chosen, chosen: false }, { ...maas, ...noFacts, id: otherId, chosen: true }] }],
     legs: ["Thuis - Hotel Maas", "Hotel Maas - Thuis"],
     asked: ["50 to 51", "51 to 50", "matrix from 51", "matrix from 51", "matrix from 51"],
     details: "the hotel", picture: 200, photo: "Fotograaf 2", words: "hotel", trips,
@@ -253,7 +253,7 @@ test("everything that reads a stay gives its chosen option, and a change of the 
   const before = (await db.query(others, [otherId])).rows;
   const changed = { ...berk, type: "bnb", place: place("De Eik", 54, 44), departureDate: "2026-07-09" };
   const facts = { priceCents: 5000, notes: "Pitch 12", url: "https://example.com", availability: "asked" };
-  expect(await owner("PUT", stay, { ...changed, ...facts })).toEqual({ status: 200, body: withOption({ id: stayId, ...changed }, facts, chosen) });
+  expect(await owner("PUT", stay, { ...changed, ...facts })).toEqual({ status: 200, body: withOption({ id: stayId, ...changed }, facts, chosen, [{ ...maas, ...noFacts, id: otherId, chosen: false }]) });
   expect((await owner("DELETE", `${stay}/example-photo`)).status).toBe(204);
   expect((await db.query(others, [otherId])).rows).toEqual(before);
   expect((await db.query("select photographer from example_photos")).rows).toEqual([{ photographer: "Fotograaf 2" }]);
@@ -276,4 +276,183 @@ test.each(["stay", "trip"])("the clean-ups keep the picture and photo of an opti
   expect((await owner("DELETE", gone === "stay" ? stay : path)).status).toBe(204);
   expect(readdirSync(dir)).toEqual([]);
   for (const table of ["stay_options", "example_photos", "place_details"]) expect((await db.query(`select from ${table}`)).rowCount, table).toBe(0);
+});
+
+/** Waits until `count` requests wait for a lock. */
+const waiting = (count: number) =>
+  vi.waitFor(async () => expect((await db.query("select 1 from pg_stat_activity where datname = $1 and wait_event_type = 'Lock'", [name])).rowCount).toBe(count));
+
+/** Does `held` in a transaction of its own, starts `requests`, and lets go once all of them wait for it: they then come one after the other. */
+async function atTheSameMoment<T>(held: [string, unknown[]], requests: () => Promise<T>[]): Promise<T[]> {
+  const other = await db.connect();
+  try {
+    await other.query("begin");
+    await other.query(...held);
+    const started = requests();
+    await waiting(started.length);
+    await other.query("commit");
+    return await Promise.all(started);
+  } finally {
+    other.release();
+  }
+}
+
+/** The names of the options of the trip's stays, the chosen one of each marked. */
+const names = (stays: { options: { chosen: boolean; place: { name: string } }[] }[]) => stays.map(({ options }) => options.map(({ chosen, place }) => (chosen ? `${place.name}*` : place.name)));
+
+test("options are added last and not chosen, changed, the chosen one too, and removed; the stay, its dates and POIs stay as they are", async () => {
+  const { owner, path, stay, stayId, otherId } = await stayWithTwoOptions();
+  const poi = (await owner("POST", `${path}/pois`, { place: { name: "Museum", lat: 53, lon: 4.9 }, category: "museum", source: "map-click", stayId })).body;
+  await owner("PUT", `${path}/pois/${poi.id}/day`, { day: "2026-07-06" });
+  const pois = (await owner("GET", `${path}/pois`)).body;
+  const facts = { priceCents: 0, notes: "Pitch 12\nCall", url: "https://example.com", availability: "booked" };
+  const eik = { type: "bnb", place: place("De Eik", 54, 44) };
+  const added = await owner("POST", `${stay}/options`, { ...eik, ...facts });
+  expect(added).toEqual({ status: 201, body: { id: expect.any(String), chosen: false, ...eik, ...facts } });
+  // Changing one keeps its id and its spot; what is left out is emptied.
+  const changed = { type: "other", place: { name: "Bij oma", lat: 49.123456789, lon: 4.9, osm: null, address: null, mapsQuery: null } };
+  expect(await owner("PUT", `${stay}/options/${otherId}`, { ...changed, ...facts })).toEqual({ status: 200, body: { id: otherId, chosen: false, ...changed, ...facts } });
+  expect(await owner("PUT", `${stay}/options/${otherId}`, changed)).toEqual({ status: 200, body: { id: otherId, chosen: false, ...changed, ...noFacts } });
+  const list = async () => (await owner("GET", `${path}/stays`)).body;
+  const before = await list();
+  expect(before).toEqual([withOption({ id: stayId, ...berk, picture: null }, {}, expect.any(String), [{ id: otherId, chosen: false, ...changed, ...noFacts }, added.body])]);
+  // The chosen one through its own address: the stay's type and place are its, the dates stay.
+  const chosen = before[0].options[0].id;
+  expect(await owner("PUT", `${stay}/options/${chosen}`, { ...eik, ...facts })).toEqual({ status: 200, body: { id: chosen, chosen: true, ...eik, ...facts } });
+  expect((await list())[0]).toMatchObject({ ...berk, ...eik });
+  // And it cannot be removed, the others can.
+  expect(await owner("DELETE", `${stay}/options/${chosen}`)).toEqual({ status: 409, body: { code: "option_chosen" } });
+  expect((await owner("DELETE", `${stay}/options/${otherId}`)).status).toBe(204);
+  expect(await owner("DELETE", `${stay}/options/${otherId}`)).toEqual(notFound);
+  expect((await owner("DELETE", `${stay}/options/${added.body.id}`)).status).toBe(204);
+  expect(await owner("DELETE", `${stay}/options/${chosen}`)).toEqual({ status: 409, body: { code: "option_chosen" } });
+  expect(await list()).toEqual([withOption({ id: stayId, ...berk, ...eik, picture: null }, facts, chosen)]);
+  expect((await owner("GET", `${path}/pois`)).body).toEqual(pois);
+  expect(pois[0]).toMatchObject({ stayId, day: "2026-07-06" });
+});
+
+test("the id of a stay is not taken for that of an option, nor the other way round, nor an option for another stay's or trip's", async () => {
+  const { owner, path, stay, stayId, otherId } = await stayWithTwoOptions();
+  // The second stay has the number of the first one's second option, and an option with another number.
+  const second = (await owner("POST", `${path}/stays`, { ...berk, place: place("De Eik", 54, 44), arrivalDate: "2026-07-10", departureDate: "2026-07-12" })).body;
+  expect([stayId, otherId, second.id, second.options[0].id]).toEqual(["1", "2", "2", "3"]);
+  const otherTrip = `/trips/${(await owner("POST", "/trips", summer)).body.id}`;
+  const before = (await owner("GET", `${path}/stays`)).body;
+  for (const address of [
+    `${path}/stays/${second.id}/options/${otherId}`,
+    `${stay}/options/${second.options[0].id}`,
+    `${path}/stays/${second.options[0].id}/options/${second.options[0].id}`,
+    `${stay}/options/999`,
+    `${stay}/options/0${otherId}`,
+    `${otherTrip}/stays/${stayId}/options/${otherId}`,
+  ]) {
+    expect(await owner("PUT", address, maas), address).toEqual(notFound);
+    expect(await owner("DELETE", address), address).toEqual(notFound);
+  }
+  for (const address of [`${path}/stays/${second.options[0].id}/options`, `${otherTrip}/stays/${stayId}/options`, "/trips/999/stays/1/options"]) {
+    expect(await owner("POST", address, maas), address).toEqual(notFound);
+  }
+  // Reading goes through the stays.
+  for (const address of [`${stay}/options`, `${stay}/options/${otherId}`]) expect(await owner("GET", address)).toEqual(notFound);
+  expect((await owner("GET", `${path}/stays`)).body).toEqual(before);
+
+  // An example photo goes to the option of the stay it was chosen for, not to the option with the stay's number.
+  expect((await owner("PUT", `${path}/stays/${second.id}/example-photo`, { id: 7 })).status).toBe(200);
+  expect((await db.query("select option_id::text as option from example_photos")).rows).toEqual([{ option: second.options[0].id }]);
+  expect((await owner("GET", `${stay}/example-photo`)).body.photo).toBeNull();
+  expect((await owner("DELETE", `${path}/stays/${second.id}/example-photo`)).status).toBe(204);
+  expect(readdirSync(dir)).toEqual([]);
+});
+
+test("of two options added at the same moment to a stay with nine, one is added: ten is the most", async () => {
+  const { owner, path, stay, stayId } = await stayWithTwoOptions();
+  for (let index = 3; index <= 9; index++) expect((await owner("POST", `${stay}/options`, maas)).status).toBe(201);
+  const trip = path.split("/")[2];
+  const answers = await atTheSameMoment(["select from trips where id = $1 for update", [trip]], () => [1, 2].map(() => owner("POST", `${stay}/options`, maas)));
+  expect(answers.map(({ status }) => status).sort()).toEqual([201, 409]);
+  expect(answers.find(({ status }) => status === 409)!.body).toEqual({ code: "too_many_options" });
+  const options = async () => (await owner("GET", `${path}/stays`)).body[0].options;
+  expect(await options()).toHaveLength(10);
+  // Everything else that is wrong is said first; the ten can still be changed; and another stay has room of its own.
+  expect((await owner("POST", `${stay}/options`, { ...maas, availability: "maybe" })).body).toEqual({ code: "validation_failed", field: "availability", reason: "invalid" });
+  const last = (await options()).at(-1).id;
+  expect((await owner("PUT", `${stay}/options/${last}`, maas)).status).toBe(200);
+  const second = (await owner("POST", `${path}/stays`, { ...berk, arrivalDate: "2026-07-10", departureDate: "2026-07-12" })).body.id;
+  expect((await owner("POST", `${path}/stays/${second}/options`, maas)).status).toBe(201);
+  // A spot that came free can be used again.
+  expect((await owner("DELETE", `${stay}/options/${last}`)).status).toBe(204);
+  expect((await owner("POST", `${stay}/options`, maas)).status).toBe(201);
+  expect(await options()).toHaveLength(10);
+  expect(stayId).toBe("1");
+});
+
+test("an option that is being chosen at the moment it is removed stays: the removal waits, and exactly one is chosen", async () => {
+  const { owner, path, stay, stayId, otherId } = await stayWithTwoOptions();
+  // As choosing does it: the trip, then the stay.
+  const [removed] = await atTheSameMoment(
+    ["with trip as materialized (select id from trips where id = $1 for update) update stays set chosen_option_id = $3 from trip where stays.id = $2", [path.split("/")[2], stayId, otherId]],
+    () => [owner("DELETE", `${stay}/options/${otherId}`)],
+  );
+  expect(removed).toEqual({ status: 409, body: { code: "option_chosen" } });
+  expect(names((await owner("GET", `${path}/stays`)).body)).toEqual([["De Berk", "Hotel Maas*"]]);
+});
+
+test.each([
+  ["POST", ""],
+  ["PUT", "/2"],
+  ["DELETE", "/2"],
+])("%s of an option waits for its stay that is being removed, and is then not found", async (method, option) => {
+  const { owner, path, stay, stayId } = await stayWithTwoOptions();
+  const [answer] = await atTheSameMoment(["delete from stays where id = $1", [stayId]], () => [owner(method, `${stay}/options${option}`, method === "DELETE" ? undefined : maas)]);
+  expect(answer).toEqual(notFound);
+  expect((await owner("GET", `${path}/stays`)).body).toEqual([]);
+  expect((await db.query("select from stay_options")).rowCount).toBe(0);
+});
+
+test("options added, changed and removed while the stay is saved and removed at the same moment: no deadlock, and nothing is left", async () => {
+  const { owner, path } = await stayWithTwoOptions();
+  for (let round = 0; round < 10; round++) {
+    const { id } = (await owner("POST", `${path}/stays`, { ...berk, arrivalDate: "2026-07-10", departureDate: "2026-07-12" })).body;
+    const stay = `${path}/stays/${id}`;
+    const [change, remove] = [(await owner("POST", `${stay}/options`, maas)).body.id, (await owner("POST", `${stay}/options`, maas)).body.id];
+    const answers = await Promise.all([
+      owner("POST", `${stay}/options`, maas),
+      owner("PUT", `${stay}/options/${change}`, maas),
+      owner("PUT", stay, { ...berk, arrivalDate: "2026-07-10", departureDate: "2026-07-13" }),
+      owner("DELETE", `${stay}/options/${remove}`),
+      owner("DELETE", stay),
+    ]);
+    answers.forEach(({ status }, index) => expect([[201, 200, 200, 204, 204][index], index === 4 ? 204 : 404]).toContain(status));
+    expect(names((await owner("GET", `${path}/stays`)).body)).toEqual([["De Berk*", "Hotel Maas"]]);
+  }
+}, 20_000);
+
+test("moving or removing an option removes its place's picture and its example photo when nothing else uses them, not earlier", async () => {
+  const { owner, path, stay, otherId } = await stayWithTwoOptions();
+  const [ofBerk, ofMaas, ofEik, photo] = await Promise.all([1, 2, 3, 4].map(() => store.save(jpeg, "image/jpeg")));
+  await db.query("insert into place_details (osm_type, osm_id, picture) values ('N', 42, $1), ('N', 43, $2), ('N', 44, $3)", [picture(ofBerk!), picture(ofMaas!), picture(ofEik!)]);
+  await db.query("insert into example_photos (option_id, file, type, photographer, pixabay_id) values ($1, $2, 'image/jpeg', 'Sanne', 1)", [otherId, photo]);
+  const files = () => readdirSync(dir).sort();
+  const eik = { type: "camping", place: place("De Eik", 54, 44) };
+  // The hotel is an option twice more: of this stay and of another, and De Eik is a POI.
+  const twin = (await owner("POST", `${stay}/options`, maas)).body.id;
+  const second = `${path}/stays/${(await owner("POST", `${path}/stays`, { ...berk, arrivalDate: "2026-07-10", departureDate: "2026-07-12" })).body.id}`;
+  const third = (await owner("POST", `${second}/options`, maas)).body.id;
+  const poi = (await owner("POST", `${path}/pois`, { place: eik.place, category: "museum", source: "search" })).body.id;
+  const all = [ofBerk, ofMaas, ofEik, photo].sort();
+
+  // Moved away: the others still have the picture, and the example photo goes along with the option.
+  expect((await owner("PUT", `${stay}/options/${otherId}`, eik)).status).toBe(200);
+  expect((await owner("DELETE", `${stay}/options/${twin}`)).status).toBe(204);
+  expect(files()).toEqual(all);
+  // The last one that had it is moved: its picture goes.
+  expect((await owner("PUT", `${second}/options/${third}`, eik)).status).toBe(200);
+  expect(files()).toEqual(all.filter((file) => file !== ofMaas));
+  // Removed: its example photo goes with it, the picture stays as long as an option or POI has the place.
+  expect((await owner("DELETE", `${stay}/options/${otherId}`)).status).toBe(204);
+  expect(files()).toEqual([ofBerk, ofEik].sort());
+  expect((await owner("DELETE", `${second}/options/${third}`)).status).toBe(204);
+  expect(files()).toEqual([ofBerk, ofEik].sort());
+  expect((await owner("DELETE", `${path}/pois/${poi}`)).status).toBe(204);
+  expect(files()).toEqual([ofBerk]);
 });

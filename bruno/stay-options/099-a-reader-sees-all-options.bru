@@ -1,0 +1,21 @@
+meta {
+  name: A reader sees all options
+  type: http
+  seq: 99
+}
+
+get {
+  url: {{apiUrl}}/trips/{{optionsTripId}}/stays
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("as the owner left them", function () {
+    expect(res.getBody()).to.eql(JSON.parse(bru.getVar("optionsStays")));
+  });
+}

@@ -1,0 +1,29 @@
+meta {
+  name: The owner adds another option without anything more, dates are not looked at
+  type: http
+  seq: 20
+}
+
+post {
+  url: {{apiUrl}}/trips/{{optionsTripId}}/stays/{{optionsStayId}}/options
+  body: json
+  auth: none
+}
+
+body:json {
+  {"type": "other", "place": {"name": "Bij oma", "lat": 50.1, "lon": 5.4, "osm": null, "address": null, "mapsQuery": null}, "arrivalDate": "soon", "departureDate": "later"}
+}
+
+assert {
+  res.status: eq 201
+}
+
+script:post-response {
+  bru.setVar("optionsThirdId", res.getBody().id);
+}
+
+tests {
+  test("null for what is not filled in", function () {
+    expect(res.getBody()).to.eql({ id: bru.getVar("optionsThirdId"), chosen: false, ...{"type": "other", "place": {"name": "Bij oma", "lat": 50.1, "lon": 5.4, "osm": null, "address": null, "mapsQuery": null}, "priceCents": null, "notes": null, "url": null, "availability": null} });
+  });
+}

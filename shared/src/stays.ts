@@ -16,6 +16,9 @@ export const AVAILABILITIES = ["asked", "available", "full", "booked"] as const;
 
 export type Availability = (typeof AVAILABILITIES)[number];
 
+/** The most options a stay may have, the chosen one included. */
+export const MAX_OPTIONS = 10;
+
 /** An option of a stay (FR-09): a place to sleep on its dates, with what was written down about it. What is not filled in is null. */
 export type StayOption = {
   id: string;
@@ -38,6 +41,10 @@ export const chosenOption = (stay: Pick<Stay, "options">) => stay.options.find((
 
 /** Whether to warn that a stay needs another place: its chosen option is full. */
 export const chosenIsFull = (stay: Pick<Stay, "options">) => chosenOption(stay).availability === "full";
+
+/** Whether to warn that the plan and the booking differ: an option that is not chosen is booked, and the chosen one is not. */
+export const otherIsBooked = (stay: Pick<Stay, "options">) =>
+  chosenOption(stay).availability !== "booked" && stay.options.some(({ availability }) => availability === "booked");
 
 /**
  * A stay as GET /trips/:id/stays lists it: with the picture stored for it, if any. "place" is its

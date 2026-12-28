@@ -22,6 +22,7 @@ points of interest (museum, other city, village, winery etc.), and by assigning 
 
 ### 3.1 In scope (v1)
 - Create and manage trips with an optional home location and an ordered list of stays
+- Options: several places for the same stay, one of them chosen
 - Crossings: a boat (or a car train) between two harbours as a step of the trip
 - Travel mode per trip: car, caravan or camper
 - Add POIs manually (search, click on map, paste coordinates)
@@ -39,6 +40,15 @@ points of interest (museum, other city, village, winery etc.), and by assigning 
 - Automatic POI suggestions (planned for later, see section 11)
 - Bookings, payments, weather
 - Looking up ferries, timetables or prices; sailing times and sea distances
+- Options of a stay with dates of their own, and options made of several stays (two nights here and two
+  there, against four nights elsewhere)
+- Asking a campsite or a booking site about availability or prices, and a date until which cancelling is
+  free (it goes in the notes)
+- Other currencies, a total of what the trip costs, and prices of POIs and crossings
+- Turning an existing stay or POI into an option of another stay, or moving an option
+- Options for home, crossings and POIs
+- Options that are not chosen on the trip's map, and their place card or photo without choosing them
+- Voting on options, or who prefers what
 - Offline use (see section 11)
 - Mobile app (responsive web only)
 
@@ -57,8 +67,9 @@ points of interest (museum, other city, village, winery etc.), and by assigning 
   without either.
 - FR-04: A stay has a type (camping, hotel, b&b, other), a location, arrival date and departure date, and
   optionally a price, notes, a website and an availability (FR-09).
-- FR-05: The user can add, edit and remove stays. The order follows the arrival dates;
-  there is no separate manual reorder.
+- FR-05: The user can add, edit and remove stays, and the options of a stay (FR-09). The order follows the
+  arrival dates; there is no separate manual reorder. The confirmation for removing a stay says how many
+  POIs lose their stay and how many other options go with it.
 - FR-07: Stays must fall within the trip's start and end date and may not overlap
   (a stay may start on the day the previous one ends). Gaps between stays are allowed.
   The arrival and departure fields only offer dates within the trip: a stay needs a night,
@@ -100,10 +111,16 @@ points of interest (museum, other city, village, winery etc.), and by assigning 
 - FR-09: The place of a stay is an option (Dutch: "optie") of that stay. The stay is the period: its
   trip, its dates, its POIs and their day plan. The option is the place: its type, its place (name,
   coordinates, OpenStreetMap reference, address, Google Maps text) and its example photo (FR-19).
-  Every stay has one option, the chosen one, and the database refuses a stay without a chosen option or
-  with two. Everything that uses a stay's place, name or type uses the chosen option's, and changing
-  the stay's type or place changes that option. An option goes with its stay.
-  An option also has, all optional and filled in with the stay's form:
+  A stay has 1 to 10 options, all for its dates, and exactly one is the chosen one: the database refuses a stay
+  without a chosen option or with two. The first is the chosen one. Everything that uses a stay's place, name or
+  type uses the chosen option's, and changing the stay's type or place changes that option. The dates of the
+  stay go for all its options, so FR-07 and FR-08 know stays only. An option goes with its stay.
+  Whoever may edit the trip adds an option on the stay's page, changes each and removes each but the chosen one,
+  after a confirmation that names it. The options keep the order in which they were added. Adding and changing
+  one use the stay's form without dates; the chosen one is changed in the stay's form itself. The API does each
+  while it holds the trip, so two people at the same moment cannot pass the limit. For an option that is not
+  chosen nothing is asked of outside services: no details, picture, route or travel time.
+  An option also has, all optional and filled in with its form:
   - a price: what it costs for the whole stay, all nights and everyone together, in euros, from 0 to
     99,999.99. In the form one comma or point is the decimal sign, with one or two digits after it, and spaces
     around it are ignored; anything else, a sign for thousands or a euro sign included, gets a message at the
@@ -114,9 +131,10 @@ points of interest (museum, other city, village, winery etc.), and by assigning 
   - notes and a website (`url`), with the rules and limits of a POI's (FR-11)
   - an availability: asked, available, full or booked (Dutch: aangevraagd, beschikbaar, vol, geboekt), set by
     hand and stored as a code. It changes nothing by itself; when the chosen option is full the stay's page
-    shows a notice, in words
+    shows a notice, in words, and so it does when an option that is not chosen is booked and the chosen one is not
   The stay's page shows what is filled in to everyone who may see the trip: price and availability as chips, the
-  notes with their line breaks, the website as a link.
+  notes with their line breaks, the website as a link. With one option they are with the stay's facts and nothing
+  is said about options; with more they are in the row of each option (FR-81).
 - FR-06: Each trip has a travel mode for the legs between home, stays and crossings: car, caravan or camper.
   Caravan and camper use the car route; the travel time is multiplied by a fixed factor
   (configurable, defaults: caravan 1.3, camper 1.15). The distance is unchanged.
@@ -170,7 +188,8 @@ points of interest (museum, other city, village, winery etc.), and by assigning 
   the server and served by the app to whoever may view the trip; the browser never contacts
   Wikimedia. A place with a picture but no other details still shows the card. The picture is
   fetched with the details and replaced by their refresh; removing the place or its trip, or
-  moving the place elsewhere, removes the picture when no other place has it. A place without a
+  moving the place elsewhere, removes the picture when no other place has it; every option of a stay
+  counts as such a place, chosen or not (FR-09), but nothing is fetched for one that is not chosen. A place without a
   picture, a failing download or a full disk shows the card without a picture and never fails
   viewing or saving a place.
 - FR-19: A stay or POI without a picture of its own (FR-18) can get an example photo from Pixabay,
@@ -184,7 +203,8 @@ points of interest (museum, other city, village, winery etc.), and by assigning 
   Pixabay (only an `https://pixabay.com/` address). Who may edit can choose another or remove it; a
   reader sees it. A real picture comes first: while the place has one, the example photo is
   neither shown nor offered (it is kept, and shows again if the real picture goes). Removing the
-  place or its trip removes its example photo. The browser never contacts Pixabay: the thumbnails
+  place or its trip removes its example photo. The photo of a stay belongs to the option it was chosen for
+  (FR-09) and goes when that option goes. The browser never contacts Pixabay: the thumbnails
   come in the app's answer and the chosen photo is served by the app; the browser sends back only
   the photo's id. Without `PIXABAY_API_KEY` the feature is off and the button is not shown (a photo
   chosen before is still shown and can be removed). No result, a time-out, too many requests or
@@ -482,7 +502,13 @@ points of interest (museum, other city, village, winery etc.), and by assigning 
   and its buttons). On the trip page the header, home and the route tool are a card without rows;
   the legs, stays, POIs, members and invitation links are lists of rows, the legs with their total
   as the summary line. On a stay's page its facts, its place card and reachability are cards
-  without rows, and its POIs with their travel times and its day plan are lists of rows; on a
+  without rows, and its POIs with their travel times and its day plan are lists of rows; a stay with two or
+  more options (FR-09) has the card "Options" under its facts, before the map: a row for each, in the order they
+  were added, with the icon of its type, its name, "chosen" in words for that one, type, availability and price as chips,
+  its address with "Copy address", notes, website, the link to Google Maps and, for who may edit, change and
+  remove (not on the chosen one). A form or a confirmation opens on the page itself, and after saving,
+  removing or cancelling the stay's page shows. "Add an option" is under the rows, with one option next to
+  the stay's own buttons; with ten a sentence says that there is no room for more; on a
   POI's page its facts and its place card are cards, and on a crossing's page its facts and each harbour. The trip list and the admin's lists of users and categories are each
   a card with a list of rows. The place card is last on a stay's and a POI's page: its details
   arrive after the page, and nothing below it can move then. Every block takes its look from the
@@ -822,13 +848,20 @@ Fallback (future): self-host OpenRouteService or Valhalla in Docker for unlimite
 - GET/POST/PUT/DELETE /trips/:id/stays   (GET gives each stay `picture`: "place" when its
   place's own picture is stored, else "example" when it has an example photo, else null; read
   from what is stored, nothing is fetched for it)
-  - Every answer with a stay has its `type` and `place`, those of the chosen option, and `options`, for now
-    always one: `[{ id, chosen, type, place, priceCents, notes, url, availability }]`, null for what is not filled in
+  - Every answer with a stay has its `type` and `place`, those of the chosen option, and `options`, all
+    of them in the order they were added: `[{ id, chosen, type, place, priceCents, notes, url, availability }]`, null for what is not filled in
   - Adding and changing take `priceCents`, `notes`, `url` and `availability` for that option; left out, null
     and empty all mean none, so a change without them empties them
   - Refusals: those of `type`, `place` and the dates, then 400 `validation_failed` with, in this order,
     `priceCents` (`invalid` for anything but a whole number from 0 to 9,999,999), `notes` and `url` (as a POI's)
     and `availability` (`invalid` for an unknown code), then the date rules
+- POST /trips/:id/stays/:stayId/options, PUT/DELETE .../options/:optionId   (add an option, 201; change one, the
+  chosen one too, 200; remove one, 204; whoever may edit. They are read with the stays)
+  - Adding and changing take `type`, `place`, `priceCents`, `notes`, `url` and `availability` as a stay does, and
+    answer the option as it is in `options`; a new one is not chosen and comes last
+  - Refusals: those of a stay without the dates; then 404 `not_found` for an unknown trip, stay or option, also an
+    option of another stay; then 409 `too_many_options` for an eleventh, or 409 `option_chosen` for removing the
+    chosen one, the only one included
 - GET/POST /trips/:id/crossings, PUT/DELETE /trips/:id/crossings/:crossingId   (list, in the order of the
   journey, for viewers; add, change and remove for whoever may edit; a change sends the whole crossing)
   - `{ id, from, to, departureDate, arrivalDate, departureTime, arrivalTime }`: `from` and `to` as a

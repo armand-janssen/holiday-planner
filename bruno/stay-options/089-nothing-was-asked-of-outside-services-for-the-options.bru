@@ -1,0 +1,22 @@
+meta {
+  name: Nothing was asked of outside services for the options
+  type: http
+  seq: 89
+}
+
+get {
+  url: {{fakeUrl}}/control/requests
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("no request to any of them", function () {
+    expect(res.getBody().ors).to.equal(0);
+    expect(Object.values(res.getBody()).every((count) => count === 0)).to.equal(true);
+  });
+}

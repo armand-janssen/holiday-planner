@@ -1,0 +1,25 @@
+meta {
+  name: Changing an option with a place without a name
+  type: http
+  seq: 31
+}
+
+put {
+  url: {{apiUrl}}/trips/{{optionsTripId}}/stays/{{optionsStayId}}/options/{{optionsOtherId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {"type": "hotel", "place": {"name": " ", "lat": 51, "lon": 5}, "priceCents": -1}
+}
+
+assert {
+  res.status: eq 400
+}
+
+tests {
+  test("only the refusal", function () {
+    expect(res.getBody()).to.eql({ code: "validation_failed", field: "name", reason: "required" });
+  });
+}

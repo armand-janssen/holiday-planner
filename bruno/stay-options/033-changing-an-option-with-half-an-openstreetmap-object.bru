@@ -1,0 +1,25 @@
+meta {
+  name: Changing an option with half an OpenStreetMap object
+  type: http
+  seq: 33
+}
+
+put {
+  url: {{apiUrl}}/trips/{{optionsTripId}}/stays/{{optionsStayId}}/options/{{optionsOtherId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {"type": "hotel", "place": {"name": "A", "lat": 51, "lon": 5, "osm": {"type": "N"}}, "priceCents": -1}
+}
+
+assert {
+  res.status: eq 400
+}
+
+tests {
+  test("only the refusal", function () {
+    expect(res.getBody()).to.eql({ code: "validation_failed", field: "osm", reason: "invalid" });
+  });
+}

@@ -1,0 +1,19 @@
+meta {
+  name: What the travel times are before there are options
+  type: http
+  seq: 15
+}
+
+get {
+  url: {{apiUrl}}/trips/{{optionsTripId}}/stays/{{optionsStayId}}/travel-times
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+script:post-response {
+  bru.setVar("optionsBefore1", JSON.stringify(res.getBody()));
+}

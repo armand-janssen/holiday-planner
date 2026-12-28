@@ -1,0 +1,21 @@
+meta {
+  name: A writer sees what the others left unchanged
+  type: http
+  seq: 114
+}
+
+get {
+  url: {{apiUrl}}/trips/{{optionsTripId}}/stays
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("as the owner left them", function () {
+    expect(res.getBody()).to.eql(JSON.parse(bru.getVar("optionsStays")));
+  });
+}

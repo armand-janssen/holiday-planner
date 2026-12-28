@@ -1,0 +1,23 @@
+meta {
+  name: The owner adds option 7
+  type: http
+  seq: 75
+}
+
+post {
+  url: {{apiUrl}}/trips/{{optionsTripId}}/stays/{{optionsStayId}}/options
+  body: json
+  auth: none
+}
+
+body:json {
+  {"type": "camping", "place": {"name": "Camping 7", "lat": 51.7, "lon": 5.4, "osm": null, "address": null, "mapsQuery": null}}
+}
+
+assert {
+  res.status: eq 201
+}
+
+script:post-response {
+  bru.setVar("optionsLastId", res.getBody().id);
+}

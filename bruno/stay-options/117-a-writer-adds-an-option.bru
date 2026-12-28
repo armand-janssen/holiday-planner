@@ -1,0 +1,19 @@
+meta {
+  name: A writer adds an option
+  type: http
+  seq: 117
+}
+
+post {
+  url: {{apiUrl}}/trips/{{optionsTripId}}/stays/{{optionsStayId}}/options
+  body: json
+  auth: none
+}
+
+body:json {
+  {"type": "hotel", "place": {"name": "Hotel Maas", "lat": 50.85, "lon": 5.4, "osm": {"type": "N", "id": 1000000002}, "address": "Maasstraat 2", "mapsQuery": null}}
+}
+
+assert {
+  res.status: eq 201
+}

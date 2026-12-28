@@ -1,0 +1,21 @@
+meta {
+  name: What the legs are is the same with ten options
+  type: http
+  seq: 85
+}
+
+get {
+  url: {{apiUrl}}/trips/{{optionsTripId}}/legs
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("as before", function () {
+    expect(res.getBody()).to.eql(JSON.parse(bru.getVar("optionsBefore0")));
+  });
+}

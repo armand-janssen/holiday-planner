@@ -1,0 +1,25 @@
+meta {
+  name: Removing the only option of a stay
+  type: http
+  seq: 66
+}
+
+delete {
+  url: {{apiUrl}}/trips/{{optionsTripId}}/stays/{{optionsSecondStayId}}/options/{{optionsSecondChosenId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {}
+}
+
+assert {
+  res.status: eq 409
+}
+
+tests {
+  test("only the refusal", function () {
+    expect(res.getBody()).to.eql({ code: "option_chosen" });
+  });
+}
