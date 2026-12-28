@@ -15,5 +15,5 @@ while IFS= read -r line; do
     line="  { $fields,${line#*\{}"
   fi
   filled+=$line$'\n'
-done <changelog.json
+done <<<"$(<changelog.json)"
 printf %s "$filled" >changelog.json
