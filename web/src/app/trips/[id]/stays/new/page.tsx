@@ -51,7 +51,7 @@ export default async function NewStayPage({
         tileUrl={tileUrl()}
         locale={locale}
         // Only the texts the form shows go to the browser.
-        messages={{ stays: messages.stays, places: messages.places, map: messages.map, errors: messages.errors }}
+        messages={{ stays: messages.stays, pois: messages.pois, places: messages.places, map: messages.map, errors: messages.errors }}
       />
     </PageStack>
   );

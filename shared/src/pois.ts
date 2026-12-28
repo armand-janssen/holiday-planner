@@ -48,7 +48,7 @@ export const POI_SOURCES = ["search", "map-click", "coordinates"] as const;
 
 export type PoiSource = (typeof POI_SOURCES)[number];
 
-/** The longest url and notes a POI may have. */
+/** The longest url and notes a POI or an option of a stay may have. */
 export const MAX_URL_LENGTH = 500;
 export const MAX_NOTES_LENGTH = 2000;
 
@@ -73,8 +73,8 @@ export type Poi = {
 };
 
 /**
- * Whether `url` is an absolute `http` or `https` address: the only kind a POI may have and the
- * only kind the UI shows as a link, so a stored url can never run script.
+ * Whether `url` is an absolute `http` or `https` address: the only kind a POI or an option of a
+ * stay may have and the only kind the UI shows as a link, so a stored url can never run script.
  */
 export function isWebUrl(url: string): boolean {
   // The parser alone would also take `http:example.com`, which a browser reads as a relative address.

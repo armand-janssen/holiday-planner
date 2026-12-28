@@ -1,0 +1,21 @@
+meta {
+  name: Someone not logged in gets no stays
+  type: http
+  seq: 51
+}
+
+get {
+  url: {{apiUrl}}/trips/{{factsTripId}}/stays
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 401
+}
+
+tests {
+  test("only the refusal", function () {
+    expect(res.getBody()).to.eql({ code: "not_authenticated" });
+  });
+}

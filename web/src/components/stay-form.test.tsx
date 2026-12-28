@@ -3,8 +3,10 @@ import type { Poi, Stay } from "@holiday-planner/shared";
 import { afterEach, expect, test, vi } from "vitest";
 import en from "../../../locales/en.json";
 import nl from "../../../locales/nl.json";
+import type { Locale } from "../messages.ts";
 import { loadPage } from "../navigate.ts";
 import { clearTypedBeforeReady, typedBeforeReady } from "../test/typed-before-ready.tsx";
+import { withOption } from "../test/with-option.ts";
 import { Provider } from "./provider.tsx";
 import { StayForm } from "./stay-form.tsx";
 
@@ -20,20 +22,20 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-const berk: Stay = {
+const berk: Stay = withOption({
   id: "3",
   type: "hotel",
   place: { name: `<b>De Berk & "zo"</b>`, lat: 52.36, lon: 4.8852, osm: { type: "N", id: 1000000001 }, address: "Dorpsstraat 1, Amsterdam", mapsQuery: "De Berk, Dorpsstraat 1, Amsterdam" },
   arrivalDate: "2026-07-08",
   departureDate: "2026-07-12",
-};
+});
 
-function open(stay?: Stay, answer: () => Promise<Response> = async () => Response.json(berk), messages = en, onCancel?: () => void, pois?: Poi[]) {
+function open(stay?: Stay, answer: () => Promise<Response> = async () => Response.json(berk), messages = en, onCancel?: () => void, pois?: Poi[], locale: Locale = "en") {
   const fetchMock = vi.fn<typeof fetch>(answer);
   vi.stubGlobal("fetch", fetchMock);
   render(
     <Provider>
-      <StayForm tripId="7" stay={stay} tileUrl="http://tiles.test/{z}/{x}/{y}.png" messages={messages} locale="en" onCancel={onCancel} pois={pois} />
+      <StayForm tripId="7" stay={stay} tileUrl="http://tiles.test/{z}/{x}/{y}.png" messages={messages} locale={locale} onCancel={onCancel} pois={pois} />
     </Provider>,
   );
   return fetchMock;
@@ -50,7 +52,7 @@ function messageAt(label: string) {
 
 test("a new stay is sent with its type, place and dates, and the trip is loaded afresh", async () => {
   const fetchMock = open();
-  expect(screen.getAllByRole("option").map((option) => option.textContent)).toEqual(["Camping", "Hotel", "B&B", "Other"]);
+  expect(within(field("Type")).getAllByRole("option").map((option) => option.textContent)).toEqual(["Camping", "Hotel", "B&B", "Other"]);
   fill("Coordinates", "52.3600, 4.8852");
   fill("Name", "De Berk");
   fill("Address", " Dorpsstraat 1 ");
@@ -68,13 +70,17 @@ test("a new stay is sent with its type, place and dates, and the trip is loaded 
     place: { name: "De Berk", lat: 52.36, lon: 4.8852, osm: null, address: "Dorpsstraat 1" },
     arrivalDate: "2026-07-08",
     departureDate: "2026-07-12",
+    priceCents: null,
+    availability: "",
+    url: "",
+    notes: "",
   });
 });
 
 test("a change starts from the stay as it is, in the UI's language, and saves it to the stay's own address", async () => {
   const fetchMock = open(berk, undefined, nl);
   expect(field("Type").value).toBe("hotel");
-  expect(screen.getAllByRole("option").map((option) => option.textContent)).toEqual(["Camping", "Hotel", "B&B", "Anders"]);
+  expect(within(field("Type")).getAllByRole("option").map((option) => option.textContent)).toEqual(["Camping", "Hotel", "B&B", "Anders"]);
   expect(field("Naam").value).toBe(berk.place.name);
   expect(field("Coördinaten").value).toBe("52.36000, 4.88520");
   expect(field("Aankomstdatum").value).toBe("2026-07-08");
@@ -85,7 +91,59 @@ test("a change starts from the stay as it is, in the UI's language, and saves it
   const [url, init] = fetchMock.mock.calls[0];
   expect(url).toBe("/api/trips/7/stays/3");
   expect(init?.method).toBe("PUT");
-  expect(JSON.parse(String(init?.body))).toEqual({ ...berk, id: undefined, departureDate: "2026-07-13" });
+  expect(JSON.parse(String(init?.body))).toEqual({ type: "hotel", place: berk.place, arrivalDate: "2026-07-08", departureDate: "2026-07-13", priceCents: null, availability: "", url: "", notes: "" });
+});
+
+const sent = (fetchMock: ReturnType<typeof open>) => JSON.parse(String(fetchMock.mock.calls[0][1]?.body));
+const facts = { priceCents: 123450, notes: "Pitch 12\nCall first", url: "https://example.com/book", availability: "asked" as const };
+
+test.each([
+  [en, "en", "1234.50", ["Not filled in", "Asked", "Available", "Full", "Booked"]],
+  [nl, "nl", "1234,50", ["Niet ingevuld", "Aangevraagd", "Beschikbaar", "Vol", "Geboekt"]],
+] as const)("the price, availability, website and notes show as they are, and an untouched form saves the same (%#)", async (messages, locale, price, codes) => {
+  const fetchMock = open(withOption(berk, facts), undefined, messages, undefined, undefined, locale);
+  const t = messages.stays;
+  expect([field(t.price).value, field(t.availability).value, field(messages.pois.url).value, field(messages.pois.notes).value]).toEqual([price, "asked", facts.url, facts.notes]);
+  expect(messageAt(t.price)).toEqual({ invalid: false, text: t.priceHint });
+  expect(within(field(t.availability)).getAllByRole("option").map((option) => option.textContent)).toEqual(codes);
+  // Other dates leave the price as it was typed.
+  fill(t.departureDate, "2026-07-13");
+  expect(field(t.price).value).toBe(price);
+  click(messages.places.save);
+  await waitFor(() => expect(loadPage).toHaveBeenCalledWith("/trips/7/stays/3"));
+  expect(sent(fetchMock)).toMatchObject(facts);
+});
+
+test.each([
+  ["1234,5", 123450],
+  [" 1234.50 ", 123450],
+  ["0", 0],
+  ["", null],
+])("a price typed as %j is sent as %j cents", async (typed, priceCents) => {
+  const fetchMock = open(withOption(berk, facts));
+  fill("Price (€)", typed);
+  click("Save");
+  await waitFor(() => expect(fetchMock).toHaveBeenCalled());
+  expect(sent(fetchMock)).toMatchObject({ priceCents });
+});
+
+test.each([
+  [en, "en", "1.234"],
+  [en, "en", "€ 12"],
+  [nl, "nl", "1.234,50"],
+  [nl, "nl", "100000"],
+] as const)("a price that cannot be read says at its field how to write it, and nothing is saved (%#)", async (messages, locale, typed) => {
+  const fetchMock = open(berk, undefined, messages, undefined, [planned("1", "2026-07-08")], locale);
+  const t = messages.stays;
+  fill(t.price, typed);
+  // Said before the question about POIs that lose their day.
+  fill(t.arrivalDate, "2026-07-09");
+  click(messages.places.save);
+  await waitFor(() => expect(messageAt(t.price)).toMatchObject({ invalid: true, text: expect.stringContaining(t.invalid.priceCents) }));
+  expect(screen.queryByRole("button", { name: t.datesConfirmed })).toBeNull();
+  expect(screen.queryByRole("alert")).toBeNull();
+  expect(field(t.price).value).toBe(typed);
+  expect(fetchMock).not.toHaveBeenCalled();
 });
 
 test.each([
@@ -109,6 +167,10 @@ test.each([
   ["arrivalDate", "required", "Arrival date", en.stays.invalid.arrivalDate],
   ["departureDate", "invalid", "Departure date", en.stays.invalid.departureDate],
   ["departureDate", "not_after_arrival", "Departure date", en.stays.invalid.departureNotAfterArrival],
+  ["priceCents", "invalid", "Price (€)", en.stays.invalid.priceCents + en.stays.priceHint],
+  ["notes", "too_long", "Notes", en.pois.invalid.notes],
+  ["url", "invalid", "Website", en.pois.invalid.url + en.pois.urlHint],
+  ["availability", "invalid", "Availability", en.stays.invalid.availability],
 ])("a refused %s (%s) shows its message at that field", async (refusedField, reason, label, message) => {
   open(berk, async () => Response.json({ code: "validation_failed", field: refusedField, reason }, { status: 400 }));
   click("Save");

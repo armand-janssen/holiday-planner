@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { stayDatesProblem, stayHasNight, tripHoldsStays } from "./stays.ts";
+import { AVAILABILITIES, chosenIsFull, stayDatesProblem, stayHasNight, tripHoldsStays, type StayOption } from "./stays.ts";
 
 const trip = { startDate: "2026-07-04", endDate: "2026-07-18" };
 const stay = (arrivalDate: string, departureDate: string) => ({ arrivalDate, departureDate });
@@ -54,4 +54,11 @@ test("trip dates hold the stays when every stay lies within them, the first and 
   expect(tripHoldsStays({ startDate: "2026-08-01", endDate: "2026-08-01" }, stays)).toBe(false);
   // A trip without stays can have any dates, also one day.
   expect(tripHoldsStays({ startDate: "2026-08-01", endDate: "2026-08-01" }, [])).toBe(true);
+});
+
+test("a stay warns when its chosen option is full, whatever the others are", () => {
+  const option = (chosen: boolean, availability: StayOption["availability"]) => ({ chosen, availability }) as StayOption;
+  expect([null, ...AVAILABILITIES].filter((availability) => chosenIsFull({ options: [option(true, availability)] }))).toEqual(["full"]);
+  expect(chosenIsFull({ options: [option(false, "full"), option(true, "available")] })).toBe(false);
+  expect(chosenIsFull({ options: [option(false, "booked"), option(true, "full")] })).toBe(true);
 });

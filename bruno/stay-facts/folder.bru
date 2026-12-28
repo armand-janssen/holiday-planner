@@ -1,0 +1,12 @@
+meta {
+  name: The price, note, website and availability of a stay
+  seq: 33
+}
+
+docs {
+  POST and PUT /trips/:id/stays take `priceCents`, `notes`, `url` and `availability` for the
+  stay's option, and every answer with a stay gives its `options`, for now always one. Left out,
+  null and empty all mean none, so a change without them empties them. Every refusal and their
+  order, and what the owner, a reader, a writer, someone outside the trip and someone who is not
+  logged in get.
+}

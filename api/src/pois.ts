@@ -1,9 +1,6 @@
 import {
-  MAX_NOTES_LENGTH,
   MAX_POIS_AT_ONCE,
-  MAX_URL_LENGTH,
   POI_SOURCES,
-  isWebUrl,
   type ApiError,
   type Poi,
   type Trip,
@@ -13,7 +10,7 @@ import { idInPath, idPattern, idRule, notFound, type Answer } from "./answers.ts
 import { inTransaction, type Db } from "./auth.ts";
 import { dayInput, dayRefusal, lockTrip, poiIdsInput, setPoiDay } from "./days.ts";
 import { poiColumns, toPoi, type PoiRow } from "./poi-rows.ts";
-import { controlCharacters, mappedPlaceInput } from "./validation.ts";
+import { controlCharacters, mappedPlaceInput, notesInput, urlInput } from "./validation.ts";
 
 /** What a user fills in for a POI. Its day is planned on its own (`days.ts`). */
 export type PoiInput = Omit<Poi, "id" | "day" | "dayOrder">;
@@ -27,20 +24,10 @@ export function poiInput(body: Record<string, unknown>): PoiInput | ApiError {
   if (typeof category !== "string" || controlCharacters.test(category)) return invalid("category", "invalid");
   const place = mappedPlaceInput(body.place);
   if ("code" in place) return place;
-  // Url and notes are optional: left out, null and empty all mean "none".
-  const texts: (string | null)[] = [];
-  for (const field of ["url", "notes"] as const) {
-    const value = body[field] ?? "";
-    if (typeof value !== "string") return invalid(field, "invalid");
-    const text = value.trim();
-    if (text.length > (field === "url" ? MAX_URL_LENGTH : MAX_NOTES_LENGTH)) return invalid(field, "too_long");
-    // Notes have line breaks; PostgreSQL refuses a NUL byte. A url has no control characters at all.
-    if (field === "url" ? text !== "" && (controlCharacters.test(text) || !isWebUrl(text)) : text.includes("\u0000")) {
-      return invalid(field, "invalid");
-    }
-    texts.push(text || null);
-  }
-  const [url, notes] = texts;
+  const url = urlInput(body);
+  if (url && typeof url === "object") return url;
+  const notes = notesInput(body);
+  if (notes && typeof notes === "object") return notes;
   const stayId = body.stayId ?? null;
   // Only the one way of writing a number, as in the address.
   if (stayId !== null && !(typeof stayId === "string" && idPattern.test(stayId))) return invalid("stayId", "invalid");

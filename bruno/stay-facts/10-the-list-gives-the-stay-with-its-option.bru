@@ -1,0 +1,21 @@
+meta {
+  name: The list gives the stay with its option
+  type: http
+  seq: 10
+}
+
+get {
+  url: {{apiUrl}}/trips/{{factsTripId}}/stays
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("the four are in the option", function () {
+    expect(res.getBody()).to.eql([{ id: bru.getVar("factsStayId"), type: "camping", place: { name: "De Berk", lat: 52.36, lon: 4.8852, osm: null, address: null, mapsQuery: null }, arrivalDate: "2026-07-05", departureDate: "2026-07-08", options: [{ id: bru.getVar("factsOptionId"), chosen: true, type: "camping", place: { name: "De Berk", lat: 52.36, lon: 4.8852, osm: null, address: null, mapsQuery: null }, priceCents: 123450, notes: "Pitch 12\nCall first", url: "https://example.com/book", availability: "asked" }], picture: null }]);
+  });
+}

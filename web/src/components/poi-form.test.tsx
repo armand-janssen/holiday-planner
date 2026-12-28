@@ -7,6 +7,7 @@ import { loadPage } from "../navigate.ts";
 import type { PlaceMap } from "./place-map.tsx";
 import { PoiForm } from "./poi-form.tsx";
 import { Provider } from "../test/poi-categories.tsx";
+import { withOption } from "../test/with-option.ts";
 
 // The browser's own navigation does not exist in the test environment.
 vi.mock("../navigate.ts", () => ({ loadPage: vi.fn() }));
@@ -26,8 +27,8 @@ afterEach(() => {
 });
 
 const stays: Stay[] = [
-  { id: "3", type: "camping", place: { name: "De Berk", lat: 52.36, lon: 4.8852, osm: null, address: null, mapsQuery: null }, arrivalDate: "2026-07-05", departureDate: "2026-07-08" },
-  { id: "4", type: "hotel", place: { name: "Hotel Maas", lat: 50.85, lon: 5.69, osm: null, address: null, mapsQuery: null }, arrivalDate: "2026-07-10", departureDate: "2026-07-14" },
+  withOption({ id: "3", type: "camping", place: { name: "De Berk", lat: 52.36, lon: 4.8852, osm: null, address: null, mapsQuery: null }, arrivalDate: "2026-07-05", departureDate: "2026-07-08" }),
+  withOption({ id: "4", type: "hotel", place: { name: "Hotel Maas", lat: 50.85, lon: 5.69, osm: null, address: null, mapsQuery: null }, arrivalDate: "2026-07-10", departureDate: "2026-07-14" }),
 ];
 const museum: Poi = {
   id: "9",

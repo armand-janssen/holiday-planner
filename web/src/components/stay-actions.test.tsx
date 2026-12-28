@@ -6,6 +6,7 @@ import nl from "../../../locales/nl.json";
 import { loadPage } from "../navigate.ts";
 import type { PlaceMap } from "./place-map.tsx";
 import { Provider } from "../test/poi-categories.tsx";
+import { withOption } from "../test/with-option.ts";
 import { StayActions } from "./stay-actions.tsx";
 
 // The browser's own navigation does not exist in the test environment.
@@ -32,7 +33,7 @@ afterEach(() => {
 
 // `$&` would be replaced by a careless text substitution.
 const name = `<b>De Berk & "zo"</b> $& ⛺`;
-const berk: Stay = { id: "3", type: "camping", place: { name, lat: 52.36, lon: 4.8852, osm: null, address: null, mapsQuery: null }, arrivalDate: "2026-07-08", departureDate: "2026-07-12" };
+const berk: Stay = withOption({ id: "3", type: "camping", place: { name, lat: 52.36, lon: 4.8852, osm: null, address: null, mapsQuery: null }, arrivalDate: "2026-07-08", departureDate: "2026-07-12" });
 
 const poi = (id: string, name: string): Poi => ({ id, place: { name, lat: 52.3, lon: 4.9, osm: null, address: null, mapsQuery: null }, category: "shop", url: null, notes: null, source: "search", stayId: "3", day: null, dayOrder: null });
 

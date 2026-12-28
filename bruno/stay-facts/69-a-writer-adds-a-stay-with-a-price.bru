@@ -1,0 +1,25 @@
+meta {
+  name: A writer adds a stay with a price
+  type: http
+  seq: 69
+}
+
+post {
+  url: {{apiUrl}}/trips/{{factsTripId}}/stays
+  body: json
+  auth: none
+}
+
+body:json {
+  {"type": "camping", "place": {"name": "De Berk", "lat": 52.36, "lon": 4.8852}, "arrivalDate": "2026-07-08", "departureDate": "2026-07-09", "priceCents": 5000}
+}
+
+assert {
+  res.status: eq 201
+}
+
+tests {
+  test("its option has it", function () {
+    expect(res.getBody().options.map((option) => [option.chosen, option.priceCents])).to.eql([[true, 5000]]);
+  });
+}

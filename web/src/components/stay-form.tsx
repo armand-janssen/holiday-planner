@@ -2,11 +2,15 @@
 
 import { Field, Input } from "@chakra-ui/react";
 import {
+  AVAILABILITIES,
   STAY_TYPES,
+  chosenOption,
   followDeparture,
   newStayArrival,
   poisOutsideStay,
+  readPrice,
   stayDateLimits,
+  typedPrice,
   type ApiError,
   type CrossingDates,
   type MappedPlace,
@@ -21,13 +25,15 @@ import type { Locale, Messages } from "../messages.ts";
 import { loadPage } from "../navigate.ts";
 import { Button } from "./button.tsx";
 import { NativeSelect } from "./native-select.tsx";
+import { NotesAndUrlFields } from "./notes-and-url.tsx";
 import { PlacePicker } from "./place-picker.tsx";
 import { ConfirmBox, FormRow } from "./layout.tsx";
 import { tabAddress } from "../trip-tabs.ts";
 
 /**
  * A new stay in the trip `tripId`, or with `stay` a change of that one: its place (the place
- * picker), type and dates. A value the API refuses shows its message at that field; a date rule
+ * picker), type and dates, and optionally its price, availability, website and notes. A value the API refuses, and a price that
+ * cannot be read, shows its message at that field; a date rule
  * the stay breaks shows its message at the save button. Dates that leave POIs of the stay without
  * the day they are planned on are saved only after a confirmation that says how many. The date
  * fields offer the trip's dates; a chosen arrival moves an empty or earlier departure to the day
@@ -60,7 +66,7 @@ export function StayForm({
   /** The POIs assigned to the stay. */
   pois?: Poi[];
   tileUrl: string;
-  messages: Pick<Messages, "stays" | "places" | "map" | "errors">;
+  messages: Pick<Messages, "stays" | "pois" | "places" | "map" | "errors">;
   locale: Locale;
   /** The dates a new stay starts with, in place of those after the trip's last stay. */
   dates?: StayDates;
@@ -71,11 +77,17 @@ export function StayForm({
 }) {
   const t = messages.stays;
   const [values, setValues] = useState(() => {
+    const option = stay && chosenOption(stay);
     const arrivalDate = stay?.arrivalDate ?? dates?.arrivalDate ?? newStayArrival(trip, stays, crossings);
     return {
       type: stay?.type ?? STAY_TYPES[0],
       arrivalDate,
       departureDate: stay?.departureDate ?? dates?.departureDate ?? followDeparture(arrivalDate, "", trip),
+      // As it is typed: it is read when saving.
+      price: typeof option?.priceCents === "number" ? typedPrice(option.priceCents, locale) : "",
+      availability: option?.availability ?? "",
+      url: option?.url ?? "",
+      notes: option?.notes ?? "",
     };
   });
   const [error, setError] = useState<ApiError | null>(null);
@@ -98,6 +110,9 @@ export function StayForm({
   const losingDay = values.arrivalDate && values.departureDate ? poisOutsideStay(pois, values).length : 0;
 
   async function save(place: Place & Partial<MappedPlace>) {
+    const { price, ...rest } = values;
+    const priceCents = readPrice(price);
+    if (priceCents === "invalid") return setError({ code: "validation_failed", field: "priceCents" });
     if (losingDay > 0 && !asking) return setAsking(true);
     setBusy(true);
     setError(null);
@@ -106,7 +121,7 @@ export function StayForm({
       const response = await fetch(`/api/trips/${tripId}/stays${stay ? `/${stay.id}` : ""}`, {
         method: stay ? "PUT" : "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ ...values, place: { ...place, osm: place.osm ?? null } }),
+        body: JSON.stringify({ ...rest, priceCents, place: { ...place, osm: place.osm ?? null } }),
       });
       if (response.ok) return loadPage(stay ? `/trips/${tripId}/stays/${stay.id}` : back);
       failure = (await response.json()) as ApiError;
@@ -120,7 +135,7 @@ export function StayForm({
   // The message for the field the API refused, when it is one of the fields here.
   const refusedMessage =
     error?.code === "validation_failed"
-      ? (t.invalid as Record<string, string | undefined>)[
+      ? ({ ...t.invalid, url: messages.pois.invalid.url, notes: messages.pois.invalid.notes } as Record<string, string | undefined>)[
           error.field === "departureDate" && error.reason === "not_after_arrival" ? "departureNotAfterArrival" : (error.field ?? "")
         ]
       : undefined;
@@ -173,6 +188,31 @@ export function StayForm({
         {date("arrivalDate")}
         {date("departureDate")}
       </FormRow>
+      <FormRow>
+        <Field.Root invalid={!!fieldMessage("priceCents")}>
+          <Field.Label>{t.price}</Field.Label>
+          {/* Not type="number": what the browser cannot read it would give as empty, which is no price. */}
+          <Input inputMode="decimal" value={values.price} autoComplete="off" onChange={set("price")} />
+          <Field.HelperText>{t.priceHint}</Field.HelperText>
+          <Field.ErrorText>{fieldMessage("priceCents")}</Field.ErrorText>
+        </Field.Root>
+        <Field.Root invalid={!!fieldMessage("availability")}>
+          <Field.Label>{t.availability}</Field.Label>
+          <NativeSelect.Root>
+            <NativeSelect.Field value={values.availability} onChange={set("availability")}>
+              <option value="">{t.noAvailability}</option>
+              {AVAILABILITIES.map((code) => (
+                <option key={code} value={code}>
+                  {t.availabilities[code]}
+                </option>
+              ))}
+            </NativeSelect.Field>
+            <NativeSelect.Indicator />
+          </NativeSelect.Root>
+          <Field.ErrorText>{fieldMessage("availability")}</Field.ErrorText>
+        </Field.Root>
+      </FormRow>
+      <NotesAndUrlFields values={values} set={set} messageFor={fieldMessage} messages={messages.pois} />
       {asking && (
         <ConfirmBox question={(losingDay === 1 ? t.datesConfirmPoi : t.datesConfirmPois).replace("{count}", String(losingDay))}>
           {/* Submits the form, so the place is saved as it is now. */}

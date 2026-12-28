@@ -1,0 +1,25 @@
+meta {
+  name: Changing a stay with right notes: then the url
+  type: http
+  seq: 42
+}
+
+put {
+  url: {{apiUrl}}/trips/{{factsTripId}}/stays/{{factsStayId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {"type": "camping", "place": {"name": "De Berk", "lat": 52.36, "lon": 4.8852}, "arrivalDate": "2026-07-20", "departureDate": "2026-07-21", "priceCents": 1, "notes": null, "url": "x", "availability": "x"}
+}
+
+assert {
+  res.status: eq 400
+}
+
+tests {
+  test("the refusal", function () {
+    expect(res.getBody()).to.eql({ code: "validation_failed", field: "url", reason: "invalid" });
+  });
+}

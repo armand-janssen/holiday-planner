@@ -89,6 +89,11 @@ const picture = (file: string) => JSON.stringify({ file, type: "image/jpeg", aut
 const summer = { name: "Zomer", startDate: "2026-07-04", endDate: "2026-07-18", travelMode: "car" };
 const place = (name: string, lat: number, osmId: number) => ({ name, lat, lon: 4.9, osm: { type: "N", id: osmId }, address: `${name}straat 1`, mapsQuery: `${name}, ${name}straat 1` });
 const berk = { type: "camping", place: place("De Berk", 52, 42), arrivalDate: "2026-07-05", departureDate: "2026-07-08" };
+/** A stay as the API answers it: with its chosen option, which has its type and place, and `facts` or none. */
+const withOption = <S extends { type: string; place: object }>(stay: S, facts: object = {}, id: unknown = expect.any(String)) => ({
+  ...stay,
+  options: [{ id, chosen: true, type: stay.type, place: stay.place, priceCents: null, notes: null, url: null, availability: null, ...facts }],
+});
 
 test("the migration gives every stay one option, the chosen one, with its type, place and photo; ids, dates, POIs and days stay", async () => {
   // The database as the version before left it.
@@ -134,17 +139,17 @@ test("the migration gives every stay one option, the chosen one, with its type, 
   const columns = await db.query("select column_name from information_schema.columns where table_name = 'stays' order by ordinal_position");
   expect(columns.rows.map((column) => column.column_name)).toEqual(["id", "trip_id", "arrival_date", "departure_date", "chosen_option_id"]);
 
-  // And the API answers them, photo file included.
+  // And the API answers them, photo file included, each with its option and nothing written down about it.
   const answered = await owner("GET", "/trips/1/stays");
   expect(answered.body).toEqual([
-    {
+    withOption({
       id: "3", type: "camping", arrivalDate: "2026-07-05", departureDate: "2026-07-08", picture: "example",
       place: { name: "De Berk", lat: 52.36, lon: 4.8852, osm: { type: "W", id: 9007199254 }, address: "Dorpsstraat 1, 't Zand", mapsQuery: "De Berk & zo, 't Zand" },
-    },
-    {
+    }),
+    withOption({
       id: "2", type: "hotel", arrivalDate: "2026-07-10", departureDate: "2026-07-12", picture: null,
       place: { name: "Later", lat: -33.123456789, lon: -70.987654321, osm: null, address: null, mapsQuery: null },
-    },
+    }),
   ]);
   expect((await owner("GET", "/trips/1/stays/3/example-photo")).body).toEqual({ available: true, photo: { photographer: "Sanne", page: "https://pixabay.com/photos/1/" } });
   expect(await owner("GET", "/trips/1/stays/3/example-photo/file")).toEqual({ status: 200, body: jpeg });
@@ -225,18 +230,18 @@ test("everything that reads a stay gives its chosen option, and a change of the 
     };
   };
   const trips = [[{ arrivalDate: berk.arrivalDate, departureDate: berk.departureDate }]];
+  const chosen = (await db.query<{ id: string }>("select chosen_option_id::text as id from stays")).rows[0]!.id;
   const first = {
-    list: [{ id: stayId, ...berk, picture: "example" }],
+    list: [withOption({ id: stayId, ...berk, picture: "example" }, {}, chosen)],
     legs: ["Thuis - De Berk", "De Berk - Thuis"],
     asked: ["50 to 52", "52 to 50", "matrix from 52", "matrix from 52", "matrix from 52"],
     details: "the campsite", picture: 404, photo: "Fotograaf 1", words: "campsite", trips,
   };
   expect(await read()).toEqual(first);
   const choose = (id: string) => db.query("update stays set chosen_option_id = $2 where id = $1", [stayId, id]);
-  const chosen = (await db.query<{ id: string }>("select chosen_option_id::text as id from stays")).rows[0]!.id;
   await choose(otherId);
   expect(await read()).toEqual({
-    list: [{ id: stayId, ...berk, type: "hotel", place: place("Hotel Maas", 51, 43), picture: "place" }],
+    list: [withOption({ id: stayId, ...berk, type: "hotel", place: place("Hotel Maas", 51, 43), picture: "place" }, {}, otherId)],
     legs: ["Thuis - Hotel Maas", "Hotel Maas - Thuis"],
     asked: ["50 to 51", "51 to 50", "matrix from 51", "matrix from 51", "matrix from 51"],
     details: "the hotel", picture: 200, photo: "Fotograaf 2", words: "hotel", trips,
@@ -247,7 +252,8 @@ test("everything that reads a stay gives its chosen option, and a change of the 
   const others = "select * from stay_options where id = $1";
   const before = (await db.query(others, [otherId])).rows;
   const changed = { ...berk, type: "bnb", place: place("De Eik", 54, 44), departureDate: "2026-07-09" };
-  expect(await owner("PUT", stay, changed)).toEqual({ status: 200, body: { id: stayId, ...changed } });
+  const facts = { priceCents: 5000, notes: "Pitch 12", url: "https://example.com", availability: "asked" };
+  expect(await owner("PUT", stay, { ...changed, ...facts })).toEqual({ status: 200, body: withOption({ id: stayId, ...changed }, facts, chosen) });
   expect((await owner("DELETE", `${stay}/example-photo`)).status).toBe(204);
   expect((await db.query(others, [otherId])).rows).toEqual(before);
   expect((await db.query("select photographer from example_photos")).rows).toEqual([{ photographer: "Fotograaf 2" }]);

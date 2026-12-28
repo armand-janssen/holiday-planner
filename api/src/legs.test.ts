@@ -11,6 +11,7 @@ const stayAt = (id: string, name: string, lat: number, lon: number): Stay => ({
   place: { name, lat, lon, osm: { type: "N", id: 1 }, address: null, mapsQuery: null },
   arrivalDate: "2026-07-05",
   departureDate: "2026-07-08",
+  options: [],
 });
 const berk = stayAt("1", "De Berk", 52.36, 4.8852);
 const maas = stayAt("2", "Hotel Maas", 50.8514, 5.691);

@@ -5,6 +5,7 @@ import en from "../../../locales/en.json";
 import nl from "../../../locales/nl.json";
 import { PoiList } from "./poi-list.tsx";
 import { Provider } from "../test/poi-categories.tsx";
+import { withOption } from "../test/with-option.ts";
 
 afterEach(cleanup);
 
@@ -19,13 +20,14 @@ const poi = (id: string, name: string, lat: number, lon: number, category: Poi["
   day: null,
   dayOrder: null,
 });
-const stay = (id: string, name: string, lat: number, lon: number): Stay => ({
-  id,
-  type: "camping",
-  place: { name, lat, lon, osm: null, address: null, mapsQuery: null },
-  arrivalDate: "2026-07-05",
-  departureDate: "2026-07-08",
-});
+const stay = (id: string, name: string, lat: number, lon: number): Stay =>
+  withOption({
+    id,
+    type: "camping",
+    place: { name, lat, lon, osm: null, address: null, mapsQuery: null },
+    arrivalDate: "2026-07-05",
+    departureDate: "2026-07-08",
+  });
 const items = () => screen.getAllByRole("listitem").filter((item) => item.parentElement?.getAttribute("aria-label") === "POIs");
 
 test("in the default theme each POI's link to Google Maps is its icon alone, still found by its role and name (FR-74)", () => {

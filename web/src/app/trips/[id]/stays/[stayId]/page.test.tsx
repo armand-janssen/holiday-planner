@@ -2,23 +2,27 @@ import { cleanup, render, screen, within } from "@testing-library/react";
 import { isValidElement, type ReactNode } from "react";
 import { afterEach, expect, test, vi } from "vitest";
 import en from "../../../../../../../locales/en.json";
+import nl from "../../../../../../../locales/nl.json";
 import { Provider } from "../../../../../components/provider.tsx";
 import { StayActions } from "../../../../../components/stay-actions.tsx";
 import { requestUser } from "../../../../../request-locale.ts";
 import { apiCategories } from "../../../../../test/poi-categories.tsx";
+import { withOption } from "../../../../../test/with-option.ts";
 import StayPage from "./page.tsx";
 
-vi.mock("../../../../../request-locale.ts", () => ({ requestLocale: async () => "en", requestUser: vi.fn() }));
+// The language, the visitor's role and what is filled in about the stay's option: set by a test that needs another.
+const api = vi.hoisted(() => ({ locale: "en", role: "owner", facts: {} }));
+vi.mock("../../../../../request-locale.ts", () => ({ requestLocale: async () => api.locale, requestUser: vi.fn() }));
 // What the API gives a member: the trip, its one stay and no POIs.
 vi.mock("../../../../../request-api.ts", () => ({
   requestFromApi: async (path: string) => ({
     data: path.endsWith("/stays")
-      ? [{ id: "3", tripId: "7", type: "camping", place: { name: "Camping Zon", lat: 1, lon: 2, osm: null, address: "Dorpsstraat 1, Amsterdam", mapsQuery: null }, arrivalDate: "2026-07-04", departureDate: "2026-07-08" }]
+      ? [withOption({ id: "3", type: "camping" as const, place: { name: "Camping Zon", lat: 1, lon: 2, osm: null, address: "Dorpsstraat 1, Amsterdam", mapsQuery: null }, arrivalDate: "2026-07-04", departureDate: "2026-07-08" }, api.facts)]
       : path.endsWith("/pois")
         ? []
         : path === "/poi-categories"
           ? apiCategories
-          : { id: "7", name: "Zomer", role: "owner", startDate: "2026-07-04", endDate: "2026-07-18" },
+          : { id: "7", name: "Zomer", role: api.role, startDate: "2026-07-04", endDate: "2026-07-18" },
   }),
 }));
 
@@ -30,6 +34,7 @@ vi.mock("../../../../../components/place-map.tsx", () => ({ PlaceMap: () => null
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+  Object.assign(api, { locale: "en", role: "owner", facts: {} });
 });
 
 test("when the API cannot say who the visitor is, the page says so and shows nothing of the trip", async () => {
@@ -76,4 +81,49 @@ test("the stay's facts are a section card without rows, under the way back to th
   expect(within(card).getByRole("button", { name: en.places.copyAddress })).toBeTruthy();
   // One title: every section of the page is titled one step under it.
   expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+});
+
+/** The card with the stay's facts, as a visitor with this role sees it in this language. */
+async function factsCard(locale: "nl" | "en", role: string, facts: object) {
+  Object.assign(api, { locale, role, facts });
+  vi.mocked(requestUser).mockResolvedValue({ name: "An", isochroneMaxMinutes: { "driving-car": 60, "cycling-regular": 60, "foot-walking": 30 } } as never);
+  vi.stubGlobal("fetch", vi.fn<typeof fetch>(async () => Response.json([])));
+  render(<Provider>{await StayPage({ params: Promise.resolve({ id: "7", stayId: "3" }) })}</Provider>);
+  return screen.getByRole("heading", { level: 1 }).closest("section")!;
+}
+const chips = (card: HTMLElement) => [...card.querySelectorAll('[data-block="chip"]')].map((chip) => chip.textContent);
+
+test.each([
+  ["nl", "owner", ["Camping", "4 jul 2026 – 8 jul 2026", "Aangevraagd", "€\u00a01.234,50 (€\u00a0308,63 per nacht)"]],
+  ["en", "reader", ["Camping", "Jul 4, 2026 – Jul 8, 2026", "Asked", "€1,234.50 (€308.63 per night)"]],
+] as const)("what is filled in about the stay shows, in %s to its %s: availability, price with the price per night, note and website", async (locale, role, texts) => {
+  const card = await factsCard(locale, role, { priceCents: 123450, notes: "Pitch 12\n<b>Call</b> first", url: "https://example.com/book", availability: "asked" });
+  expect(chips(card)).toEqual(texts);
+  // As text, line breaks and all.
+  expect(within(card).getByText(/^Pitch 12/).textContent).toBe("Pitch 12\n<b>Call</b> first");
+  const link = within(card).getByRole("link", { name: "https://example.com/book" });
+  expect([link.getAttribute("href"), link.getAttribute("target"), link.getAttribute("rel")]).toEqual(["https://example.com/book", "_blank", "noopener noreferrer"]);
+  // It is not full: nothing to warn about.
+  expect(card.querySelector('[data-block="notice"]')).toBeNull();
+  expect(screen.queryAllByRole("button", { name: (locale === "nl" ? nl : en).stays.edit })).toHaveLength(role === "reader" ? 0 : 1);
+});
+
+test("a stay without any of it shows its type and dates only; a price of 0 is a price", async () => {
+  const card = await factsCard("en", "reader", {});
+  expect(chips(card)).toEqual(["Camping", "Jul 4, 2026 – Jul 8, 2026"]);
+  expect(within(card).getAllByRole("link")).toHaveLength(1);
+  expect(card.querySelector('[data-block="notice"]')).toBeNull();
+  cleanup();
+  expect(chips(await factsCard("en", "reader", { priceCents: 0 }))).toContain("€0.00 (€0.00 per night)");
+});
+
+test("a stored address that is not a web address is no link", async () => {
+  const card = await factsCard("en", "owner", { url: "javascript:alert(1)" });
+  expect(within(card).getAllByRole("link")).toHaveLength(1);
+});
+
+test.each([["nl", nl], ["en", en]] as const)("a stay whose place is full says so in words, in %s", async (locale, messages) => {
+  const card = await factsCard(locale, "reader", { availability: "full" });
+  expect(chips(card)).toContain(messages.stays.availabilities.full);
+  expect(card.querySelector('[data-block="notice"]')?.textContent).toBe(messages.stays.chosenFull);
 });
