@@ -81,7 +81,9 @@ test("an admin creates a user, who can log in until the admin deactivates the ac
   }
 });
 
-test("an admin resets a user's password and makes the user an admin", async ({ page, browser, request }, testInfo) => {
+// This and the next test are two on purpose: every test before them adds a user to the list, and on a small
+// machine WebKit takes seconds for each click next to a list of hundreds. As one test they ran out of time.
+test("an admin resets a user's password", async ({ page, browser, request }, testInfo) => {
   const user = await createUser(request, testInfo, "reset");
   const other = await browser.newContext({ locale: "en-GB" });
   try {
@@ -111,8 +113,23 @@ test("an admin resets a user's password and makes the user an admin", async ({ p
     await expect(userPage.getByRole("main").getByRole("alert")).toHaveText(en.errors.invalid_login);
     await logIn(userPage, user.username, "a-reset-password-1");
     await expect(userPage).toHaveURL("/");
+  } finally {
+    await other.close();
+  }
+});
+
+test("an admin makes a user an admin, and takes that away again", async ({ page, browser, request }, testInfo) => {
+  const user = await createUser(request, testInfo, "flag");
+  const other = await browser.newContext({ locale: "en-GB" });
+  try {
+    const userPage = await other.newPage();
+    await logIn(userPage, user.username, user.password);
+    await expect(userPage).toHaveURL("/");
+    await expect(userPage.getByRole("navigation").getByRole("link", { name: en.profile.title })).toBeVisible();
     await expect(userPage.getByRole("navigation").getByRole("link", { name: en.users.title })).toHaveCount(0);
 
+    await openUsersAsAdmin(page);
+    const entry = row(page, user.username);
     // Made admin, the user gets the user administration; with the flag removed, no longer.
     await entry.getByRole("button", { name: en.users.makeAdmin }).click();
     await expect(entry.getByRole("button", { name: en.users.removeAdmin })).toBeVisible();
