@@ -62,7 +62,8 @@ if grep -qi -- '-X-Middleware-Rewrite' <<<"$site"; then fail "caddy_site removes
 grep -qx $'\t\tStrict-Transport-Security "max-age=31536000"' <<<"$site" || fail "caddy_site sends no HSTS header"
 grep -qx $'\t\t-X-Powered-By' <<<"$site" || fail "caddy_site keeps X-Powered-By"
 for field in 'request>uri regexp (/invites?/)' 'request>headers>Referer delete' 'request>headers>Next-Url delete' \
-  'request>headers>Next-Router-State-Tree delete' 'resp_headers>X-Middleware-Rewrite regexp (/invites?/)'; do
+  'request>headers>Next-Router-State-Tree delete' 'resp_headers>Location regexp (/invites?/)' \
+  'resp_headers>Refresh regexp (/invites?/)' 'resp_headers>X-Middleware-Rewrite regexp (/invites?/)'; do
   grep -qF "$field" <<<"$site" || fail "caddy_site does not filter $field"
 done
 

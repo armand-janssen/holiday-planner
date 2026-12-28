@@ -396,11 +396,12 @@ scripts/setup-server.container-test.sh` runs the whole script twice and more in 
 container (a few minutes, not in CI; a container cannot turn swap on, so there a stand-in `swapon`
 shows what the script turns on). Caddy's access log leaves out invitation tokens, which alone
 let anyone join a trip: they are written as `REDACTED`, and the request headers `Referer`,
-`Next-Url` and `Next-Router-State-Tree` are not logged. That covers the access log only: Caddy's
+`Next-Url` and `Next-Router-State-Tree` are not logged. Cookies and authorization headers Caddy
+redacts by itself. That covers the access log only: Caddy's
 own log (`journalctl -u caddy`) can still show a full address when the app does not answer.
 
-**Monitoring (Grafana Cloud).** Grafana Alloy sends the logs of the app's containers and the
-server's processor, memory and disk figures to Grafana Cloud's free plan (NFR-31). The script
+**Monitoring (Grafana Cloud).** Grafana Alloy sends the logs of the app's containers, Caddy's
+access logs and the server's processor, memory and disk figures to Grafana Cloud's free plan (NFR-31). The script
 installs it only when the keys are on the server, in `/etc/grafana-cloud.env`, readable by root
 only (the script makes it so): systemd reads that file as the unit's environment file, so the
 `alloy` user never reads it, and the keys are in no image, no log and not in this repository.
@@ -430,16 +431,18 @@ and service into its log lines, which a container only gets when it is created. 
 keys restarts Alloy, so a changed key in `/etc/grafana-cloud.env` takes effect with a rerun. The
 configuration is `scripts/setup-server.alloy` (installed as `/etc/alloy/config.alloy`); CI checks
 it with `bash scripts/setup-server.alloy-test.sh`: `alloy validate`, then its log pipeline over
-sample lines, in the Alloy image pinned there.
+sample lines, in the Alloy image pinned there. The whole chain with the real Caddy, fail2ban and
+Alloy and a local Loki, log rotation included, is step 12 of `bash
+scripts/setup-server.container-test.sh` (by hand).
 
 What is sent: every log line of the containers of the compose project `holiday-planner` (web,
 api, db, backup, and any service added later), labelled `service`, `project` and `stream`; and,
 every minute, the `cpu`, `loadavg`, `meminfo`, `filesystem`, `diskstats`, `stat`, `time`, `uname`
 and `os` figures of the server (job `integrations/unix`, instance the server's host name), which
 also fill Grafana's Linux node dashboard (uptime, host name, kernel, OS); and of journald only the
-log of the deploy button's updates (`holiday-planner-deploy.service`), labelled `service="deploy"`. Nothing else: not the
-rest of journald (Caddy's own log there can hold an invitation token when the app does not answer), not
-Caddy's access log, not another app's containers. What the app logs: no password, session cookie
+log of the deploy button's updates (`holiday-planner-deploy.service`), labelled `service="deploy"`; and Caddy's access logs (below). Nothing else: not the
+rest of journald (Caddy's own log there can hold an invitation token when the app does not answer),
+not another app's containers. What the app logs: no password, session cookie
 or API key; the database stores sessions and invitations as hashes only. The API masks an
 invitation's token in its own error line, but the web app logs it when it cannot reach the API
 (`Failed to proxy http://api:3001/invites/<token>/accept`): Alloy replaces such a token with
@@ -447,7 +450,24 @@ invitation's token in its own error line, but the web app logs it when it cannot
 a failed request's address with its query, so search words and coordinates can be in what is
 sent.
 
-Alloy reads Docker's log files from disk, with read access to all files (`CAP_DAC_READ_SEARCH`)
+*Caddy's access logs* are sent whole: every request to every site with a
+`/var/log/caddy/<domain>.access.log`, a second app's too, with the visitor's IP address, user agent,
+path and query, status and duration. Labels are only `service="caddy"` and `filename` (one per
+site); the time is that of the request. Not in it: cookies, authorization headers (Caddy redacts
+them) and passwords (they are in the request's body, which Caddy does not log); an invitation's
+token is `REDACTED` in every field. A second app that puts secrets of its own in an address must
+redact them in its site block, or stay out by another file name. The first start sends what the
+current log holds of the last week; older lines Grafana Cloud refuses.
+
+Grafana Cloud's free plan keeps logs 14 days. That is also its minimum, so it cannot be set shorter
+(its documentation, December 2026: "the minimum retention period is 14 days for free accounts").
+After those days the lines are gone there; on the server Caddy's
+files stay longer (a new one at 100 MB; the last 10 are kept, up to 90 days). The plan takes 50 GB of logs a month. A line is 1 to 2 kB, so that is over 25 million requests a month;
+a thousand page views a day of 50 requests each are about 3 GB. Someone who floods the site can use it up;
+Grafana Labs' forum says it then discards new logs, the containers' too, until the next month, at no cost.
+
+Alloy reads Docker's log files and Caddy's (the `caddy` user's, mode 0600, which stay so) from disk,
+with read access to all files (`CAP_DAC_READ_SEARCH`, its one extra right; its package also puts it in the groups `adm` and `systemd-journal`)
 but not the Docker socket, whose `docker` group would make the `alloy` user root. Homes, `/opt`
 (the app's `.env` and backups) and Docker's volumes (the database) are hidden from it
 (`/etc/systemd/system/alloy.service.d/holiday-planner.conf`). Its web page listens on
@@ -472,6 +492,13 @@ shows what Alloy sent and what failed.
 The updates by the deploy button: `{service="deploy"}` shows every line of them, and
 `{service="deploy"} |~ "is live|FAILED"` only which version went live when and why an update (or a
 look) failed.
+
+The requests, from Caddy's access logs (add `|= "planner.example.nl"` for one site):
+
+- server errors (5xx): `{service="caddy"} | json status="status" | status >= 500`
+- failed logins (what fail2ban counts):
+  `{service="caddy"} |~ "\"X-Middleware-Rewrite\":\\[\"[a-z]+://[^\"]*/auth/login" | json status="status", method="request.method" | method="POST" | status=~"401|429"`
+- slower than 2 seconds: `{service="caddy"} | json seconds="duration" | seconds > 2`
 
 **The check from outside and the alerts**, in Grafana Cloud (steps from Grafana's documentation
 of December 2026; the exact labels on screen may differ):
@@ -498,6 +525,9 @@ of December 2026; the exact labels on screen may differ):
    `sum(count_over_time({service="deploy"} |= "FAILED" [10m]))`, condition: is above 0, pending period 0; for No data choose
    Normal (no failure gives no data). healthchecks.io (`DEPLOY_HEARTBEAT_URL`) reports the same by
    e-mail, and also a timer that stopped, which this alert does not see.
+5. *The alert "server errors".* As 4, with the query
+   `sum(count_over_time({service="caddy"} | json status="status" | status >= 500 [5m]))`, condition:
+   is above 0 (raise it when single errors are too much mail); for No data choose Normal.
 
 Not verified in Grafana Cloud's screens: these steps are from its documentation only.
 
