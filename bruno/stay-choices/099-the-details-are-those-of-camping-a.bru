@@ -1,0 +1,21 @@
+meta {
+  name: The details are those of Camping A
+  type: http
+  seq: 99
+}
+
+get {
+  url: {{apiUrl}}/trips/{{choicesTripId}}/stays/{{choicesStayId}}/details?lang=en
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("what OpenStreetMap knows of its place", function () {
+    expect(res.getBody().openingHours).to.equal("Tu-Sa 12:00-22:00");
+  });
+}

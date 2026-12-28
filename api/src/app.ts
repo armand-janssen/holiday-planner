@@ -76,8 +76,8 @@ function sendError(response: ServerResponse, status: number, error: ApiError, he
   sendJson(response, status, error, headers);
 }
 
-/** The JSON body of a request, or undefined when it is not JSON or larger than any real request. */
-async function readJson(request: IncomingMessage): Promise<unknown> {
+/** The JSON body of a request, or undefined when it is not JSON or larger than any real request; `empty` when there is no body. */
+async function readJson(request: IncomingMessage, empty?: unknown): Promise<unknown> {
   const chunks: Buffer[] = [];
   let size = 0;
   for await (const chunk of request) {
@@ -85,6 +85,7 @@ async function readJson(request: IncomingMessage): Promise<unknown> {
     if (size > 100_000) return undefined;
     chunks.push(chunk as Buffer);
   }
+  if (size === 0) return empty;
   try {
     return JSON.parse(Buffer.concat(chunks).toString());
   } catch {
@@ -660,8 +661,10 @@ export function createApp(
           return optionId === undefined ? owner : (await photoPlace(db, "stays", tripId, photoPlaceId!, optionId))?.owner;
         };
         if (method === "DELETE") {
-          // It needs no body: one that cannot be read is none.
-          const from = await ownerIn(((await readJson(request)) ?? {}) as Record<string, unknown>);
+          // Only a stay's body says anything, and it may be left out; one that cannot be read may have named another option.
+          const body = photoTable === "stays" ? await readJson(request, {}) : {};
+          if (typeof body !== "object" || body === null || Array.isArray(body)) return sendError(response, 400, { code: "invalid_request" });
+          const from = await ownerIn(body as Record<string, unknown>);
           if (!from) return notFound();
           const file = await dropPhoto(db, from);
           if (file) await removePicture(file);

@@ -1,0 +1,25 @@
+meta {
+  name: Removing the photo of an option that is empty text
+  type: http
+  seq: 66
+}
+
+delete {
+  url: {{apiUrl}}/trips/{{choicesTripId}}/stays/{{choicesStayId}}/example-photo
+  body: json
+  auth: none
+}
+
+body:json {
+  {"optionId": ""}
+}
+
+assert {
+  res.status: eq 404
+}
+
+tests {
+  test("only the refusal", function () {
+    expect(res.getBody()).to.eql({ code: "not_found" });
+  });
+}

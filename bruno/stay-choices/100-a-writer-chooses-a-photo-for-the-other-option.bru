@@ -1,0 +1,19 @@
+meta {
+  name: A writer chooses a photo for the other option
+  type: http
+  seq: 100
+}
+
+put {
+  url: {{apiUrl}}/trips/{{choicesTripId}}/stays/{{choicesStayId}}/example-photo
+  body: json
+  auth: none
+}
+
+body:json {
+  {"id": 1002, "optionId": "{{choicesOtherId}}"}
+}
+
+assert {
+  res.status: eq 200
+}

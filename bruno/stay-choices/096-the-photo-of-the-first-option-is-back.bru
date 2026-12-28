@@ -1,0 +1,21 @@
+meta {
+  name: The photo of the first option is back
+  type: http
+  seq: 96
+}
+
+get {
+  url: {{apiUrl}}/trips/{{choicesTripId}}/stays/{{choicesStayId}}/example-photo
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("its photographer", function () {
+    expect(res.getBody().photo.photographer).to.equal("Anna de Vries");
+  });
+}
