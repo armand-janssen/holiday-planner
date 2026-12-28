@@ -288,7 +288,7 @@ test("while a chosen photo is stored nothing else can be chosen and the chooser 
   expect(screen.getByRole("region", { name: "Example photo" }).textContent).toContain("Example photo: Anna de Vries / Pixabay");
 });
 
-test("a photo that cannot be loaded is left out: a reader sees nothing, an editor still the buttons", async () => {
+test("a photo that cannot be loaded is left out: a reader sees nothing, an editor is told so and still has the buttons, until another is chosen", async () => {
   api({ state: { available: true, photo: anna } });
   show({ canEdit: false });
   fireEvent.error(await screen.findByRole("img"));
@@ -298,8 +298,12 @@ test("a photo that cannot be loaded is left out: a reader sees nothing, an edito
   show();
   fireEvent.error(await screen.findByRole("img"));
   await waitFor(() => expect(screen.queryByRole("img")).toBeNull());
-  expect(screen.getByRole("button", { name: "Choose another example photo" })).toBeTruthy();
+  expect(screen.getByRole("status").textContent).toBe(en.examplePhoto.broken);
   expect(screen.getByRole("button", { name: "Remove example photo" })).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Choose another example photo" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Photo by Anna de Vries" }));
+  expect(await screen.findByRole("img", { name: "Example photo for Rijksmuseum" })).toBeTruthy();
+  expect(screen.queryByText(en.examplePhoto.broken)).toBeNull();
 });
 
 test("a photo that already failed before the page was ready is left out as well", async () => {

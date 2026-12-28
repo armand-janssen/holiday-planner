@@ -2,7 +2,7 @@
 
 import { Flex, Text } from "@chakra-ui/react";
 import type { ExamplePhotoState } from "@holiday-planner/shared";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import type { Theme } from "../chosen-theme.ts";
 import type { Locale, Messages } from "../messages.ts";
 import { headerImage } from "../theme-photos.ts";
@@ -39,7 +39,7 @@ type Props = {
  * "Header photo: {photographer} / Pixabay") or else the viewer's theme's, or none for the default
  * theme; under it the trip's name and the rest of `children`, with, for someone who may edit, in edit mode buttons
  * to choose a photo from Pixabay (the search starting with the trip's name) and to remove it;
- * under them `strip`.
+ * under them `strip`. When the trip's own photo cannot be loaded, someone who may edit is told so.
  */
 export function TripHeader({ tripId, tripName, state, theme, canEdit, locale, messages, children, strip }: Props) {
   const t = messages.headerPhoto;
@@ -48,12 +48,13 @@ export function TripHeader({ tripId, tripName, state, theme, canEdit, locale, me
   const { photo, version, chosen, remove, busy, failed } = usePhotoChoice(path, state?.photo ?? null, t.removeFailed, messages.errors);
   const image = headerImage(tripId, !!photo, theme);
   const src = image && photo && version ? `${image.src}?v=${version}` : image?.src;
+  const [broken, setBroken] = useState<string | null>(null);
 
   return (
     // A card without a title: the trip's name in it is the page's.
     <SectionCard>
       {image && src && (
-        <HeaderImage key={src} src={src} position={image.position} {...headerStrip} data-testid="header-image">
+        <HeaderImage key={src} src={src} position={image.position} onBroken={() => setBroken(src)} {...headerStrip} data-testid="header-image">
           {photo && (
             <Text position="absolute" truncate {...creditBandPlacement} {...creditBand} data-testid="photo-credit">
               <PhotoCredit label={t.label} photo={photo} source={messages.examplePhoto.source} />
@@ -84,6 +85,7 @@ export function TripHeader({ tripId, tripName, state, theme, canEdit, locale, me
           </Flex>
         )}
       </Flex>
+      {canEdit && photo && broken === src && <Text role="status">{t.broken}</Text>}
       {strip}
       {failed && (
         <Text role="alert" color="fg.error">

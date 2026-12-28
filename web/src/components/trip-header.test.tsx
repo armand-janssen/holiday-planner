@@ -146,6 +146,33 @@ test("a photo that cannot be loaded leaves the header without a picture, and the
   expect(screen.getByRole("heading", { name: "Zomer in Zeeland" })).toBeTruthy();
 });
 
+test.each([
+  ["later", false],
+  ["before the page was ready", true],
+] as const)("an editor is told that the trip's own photo cannot be loaded (failed %s), until it is removed; a reader is not", async (_when, early) => {
+  if (early) vi.spyOn(HTMLImageElement.prototype, "complete", "get").mockReturnValue(true);
+  const fail = () => early || fireEvent.error(document.querySelector("img")!);
+  api();
+  const state = { available: true, photo: anna };
+  show({ state, theme: "default", canEdit: false });
+  fail();
+  expect(screen.queryByText(en.headerPhoto.broken)).toBeNull();
+  cleanup();
+  show({ state, theme: "default" });
+  fail();
+  expect(screen.getByRole("status").textContent).toBe(en.headerPhoto.broken);
+  editMode();
+  fireEvent.click(screen.getByRole("button", { name: en.headerPhoto.remove }));
+  await waitFor(() => expect(screen.queryByText(en.headerPhoto.broken)).toBeNull());
+});
+
+test("a theme photo that cannot be loaded is no message: there is nothing to replace", () => {
+  show({ theme: "beach" });
+  fireEvent.error(document.querySelector("img")!);
+  expect(image()).toBeNull();
+  expect(screen.queryByRole("status")).toBeNull();
+});
+
 test("a photo that already failed before the page was ready also leaves the header without a picture", () => {
   // jsdom gives every picture a naturalWidth of 0: complete then means it failed.
   vi.spyOn(HTMLImageElement.prototype, "complete", "get").mockReturnValue(true);

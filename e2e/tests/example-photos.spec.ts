@@ -77,3 +77,27 @@ test("a choice whose answer gets lost on the way still shows the photo the app s
   await expect(section(page).locator("figcaption")).toHaveText(`${t.label}: Anna de Vries / ${t.source}`);
   await expect(section(page).getByRole("button", { name: t.another })).toBeVisible();
 });
+
+test("an editor reads that the stored photo's file is missing, and can remove the photo", async ({ page, request }, testInfo) => {
+  const user = await createUser(request, testInfo, "missing");
+  await logIn(page, user.username, user.password);
+  await expect(page).toHaveURL("/");
+  const tripUrl = await createTrip(page, "Amsterdam");
+  const added = await page.request.post(`/api${tripUrl}/pois`, {
+    data: { place: { name: "Rijksmuseum", lat: 52.36, lon: 4.8852 }, category: "museum", source: "map-click" },
+  });
+  const poiUrl = `${tripUrl}/pois/${(await added.json()).id}`;
+  const { photos } = await (await page.request.post(`/api${poiUrl}/example-photo/search`, { data: {} })).json();
+  expect((await page.request.put(`/api${poiUrl}/example-photo`, { data: { id: photos[0].id } })).ok()).toBe(true);
+  // The API's answer when the file is not in the picture folder.
+  await page.route("**/example-photo/file*", (route) => route.fulfill({ status: 404, json: { code: "not_found" } }));
+  await page.goto(poiUrl);
+
+  await expect(section(page).getByRole("status")).toHaveText(t.broken);
+  await expect(section(page).getByRole("img")).toHaveCount(0);
+  await expect(section(page).getByRole("button", { name: t.another })).toBeVisible();
+  await expectNoSidewaysScroll(page);
+  await section(page).getByRole("button", { name: t.remove }).click();
+  await expect(section(page).getByRole("button", { name: t.find })).toBeVisible();
+  await expect(section(page).getByRole("status")).toHaveCount(0);
+});
