@@ -95,6 +95,10 @@ test.each(languages)("a stay with ten options says that it is full in place of t
   expect(screen.getByText(messages.errors.too_many_options)).toBeTruthy();
 });
 
+test.each(languages)("the message about too many options names the most there may be, in %s", (_locale, messages) => {
+  expect(messages.errors.too_many_options).toContain(String(MAX_OPTIONS));
+});
+
 test("the chosen option is changed in the stay's form, dates included, saved through the stay", async () => {
   const fetchMock = open(three);
   click(named(en.stays.editNamed, "De Berk"));
