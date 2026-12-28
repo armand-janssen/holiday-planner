@@ -455,7 +455,8 @@
     "found": "{count} photos found. Choose one.",
     "nothingFound": "No photos found. Try other words.",
     "fromPixabay": "Photos from Pixabay",
-    "chooseFailed": "The photo was not chosen."
+    "chooseFailed": "The photo was not chosen.",
+    "broken": "The example photo cannot be shown now. If it stays away, choose another one or remove it."
   },
   "headerPhoto": {
     "label": "Header photo",
@@ -463,7 +464,8 @@
     "another": "Choose another header photo",
     "remove": "Remove header photo",
     "removeFailed": "The header photo was not removed.",
-    "chooserTitle": "Choose a header photo"
+    "chooserTitle": "Choose a header photo",
+    "broken": "The header photo cannot be shown now. If it stays away, choose another one or remove it with Edit."
   },
   "credits": {
     "link": "Photo credits",
@@ -500,6 +502,7 @@
     },
     "copy": "Copy link",
     "copied": "Copied",
+    "notCopied": "The link could not be copied. Select it to copy it yourself.",
     "role": "Your role: {role}",
     "noMembers": "No one else is in this trip yet. Create an invitation link to add someone.",
     "memberPermission": "Permission of {name}",
