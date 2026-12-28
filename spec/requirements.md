@@ -55,7 +55,8 @@ points of interest (museum, other city, village, winery etc.), and by assigning 
   removing it in edit mode only (FR-80).
 - FR-03: A trip contains stays, ordered by arrival date, and crossings (FR-08). A new trip starts
   without either.
-- FR-04: A stay has a type (camping, hotel, b&b, other), a location, arrival date and departure date.
+- FR-04: A stay has a type (camping, hotel, b&b, other), a location, arrival date and departure date, and
+  optionally a price, notes, a website and an availability (FR-09).
 - FR-05: The user can add, edit and remove stays. The order follows the arrival dates;
   there is no separate manual reorder.
 - FR-07: Stays must fall within the trip's start and end date and may not overlap
@@ -96,6 +97,26 @@ points of interest (museum, other city, village, winery etc.), and by assigning 
   it and remove it. Changing it opens the same form with everything filled in; only what the user
   changed changes, so a harbour left alone keeps its location, address, OpenStreetMap reference and Google
   Maps text. The date rule applies as for a new one, and a crossing does not conflict with itself.
+- FR-09: The place of a stay is an option (Dutch: "optie") of that stay. The stay is the period: its
+  trip, its dates, its POIs and their day plan. The option is the place: its type, its place (name,
+  coordinates, OpenStreetMap reference, address, Google Maps text) and its example photo (FR-19).
+  Every stay has one option, the chosen one, and the database refuses a stay without a chosen option or
+  with two. Everything that uses a stay's place, name or type uses the chosen option's, and changing
+  the stay's type or place changes that option. An option goes with its stay.
+  An option also has, all optional and filled in with the stay's form:
+  - a price: what it costs for the whole stay, all nights and everyone together, in euros, from 0 to
+    99,999.99. In the form one comma or point is the decimal sign, with one or two digits after it, and spaces
+    around it are ignored; anything else, a sign for thousands or a euro sign included, gets a message at the
+    field that shows how to write it, and nothing is saved. The form shows a stored price in that same way, with the
+    decimal sign of the user's language and whole euros without decimals. Changing the dates leaves the price as
+    it is; the form says that it is for the whole stay. The page shows it in the way of the user's language, with
+    the price per night next to it, rounded to whole cents, half a cent up. 0 is a price, empty is none
+  - notes and a website (`url`), with the rules and limits of a POI's (FR-11)
+  - an availability: asked, available, full or booked (Dutch: aangevraagd, beschikbaar, vol, geboekt), set by
+    hand and stored as a code. It changes nothing by itself; when the chosen option is full the stay's page
+    shows a notice, in words
+  The stay's page shows what is filled in to everyone who may see the trip: price and availability as chips, the
+  notes with their line breaks, the website as a link.
 - FR-06: Each trip has a travel mode for the legs between home, stays and crossings: car, caravan or camper.
   Caravan and camper use the car route and its distance. Each has a highest average speed (settings,
   defaults: caravan 80 km/h, camper 100 km/h): a leg takes the larger of the car's time and its distance
@@ -143,7 +164,7 @@ points of interest (museum, other city, village, winery etc.), and by assigning 
 - FR-17: Someone who may edit the trip can refresh a place's details (fetched anew once they are
   10 minutes old; a newer refresh shows them as they are), and on a POI use the
   card's website ("use this website") as the POI's url; that is offered only when the two differ.
-  A stay has no url, so its card offers no website to use. Nothing is filled in by itself.
+  A stay's card does not offer its website to use. Nothing is filled in by itself.
 - FR-18: The place card also shows the place's picture, taken from Wikimedia Commons through the
   picture (P18) of its Wikidata item, with a meaningful alt text and its credit under it: the
   author, the licence (a link when Commons gives its address) and a link to the file's page on
@@ -448,7 +469,7 @@ points of interest (museum, other city, village, winery etc.), and by assigning 
   users and categories) show one item per row with its main facts on one line where the width allows,
   wrapping at phone width without sideways scrolling; a POI's three travel times on a
   stay's page are one line on a wide screen. Forms place short fields next to each other on
-  a wide screen (dates, travel mode; type and dates of a stay; category and stay of a POI;
+  a wide screen (dates, travel mode; type and dates of a stay, its price and availability; category and stay of a POI;
   coordinates and name of a place; a date and its time of a crossing) and under each other on a phone; text fields keep 16 px
   text. The route tool is two lines where the width allows: from and to, then the mode, the
   button and the answer (the answer under the button where there is no room for it). On a wide
@@ -459,7 +480,7 @@ points of interest (museum, other city, village, winery etc.), and by assigning 
   have none, nor has the POIs card, whose groups each have a heading, FR-42; the crossings card is titled "Crossings"), a list row with a leading icon (the icon of
   the item's kind: a stay's type, a crossing, a POI's category, a leg, a member, an invitation link, a trip, a user), a chip
   for a fact (a distance, a time, a date range, a role, a category or a state), an empty state (an
-  icon and one sentence), a summary line for a total, and a confirm box (a card with the question
+  icon and one sentence), a notice (a warning sign and one sentence), a summary line for a total, and a confirm box (a card with the question
   and its buttons). On the trip page the header, home and the route tool are a card without rows;
   the legs, stays, POIs, members and invitation links are lists of rows, the legs with their total
   as the summary line. On a stay's page its facts, its place card and reachability are cards
@@ -766,11 +787,14 @@ Fallback (future): self-host OpenRouteService or Valhalla in Docker for unlimite
 - Invite: id, token, tripId, permission (writer | reader), createdBy, expiresAt, revokedAt
   (only the token's hash is stored; the id names a link in the owner's list and when revoking it)
 - Session: id, userId, expiresAt
-- Stay: id, tripId, type (camping | hotel | b&b | other), place (Place), arrive, depart,
+- Stay: id, tripId, arrive, depart, chosenOptionId (always one of its own options, FR-09)
+- StayOption: id, stayId, type (camping | hotel | b&b | other), place (Place),
   osmType (N | W | R, optional), osmId (optional; both or neither), address (optional),
-  mapsQuery (optional; only with osmType and osmId)
+  mapsQuery (optional; only with osmType and osmId), priceCents (optional; for the whole stay, in whole
+  euro cents), notes (optional), url (optional), availability (asked | available | full | booked,
+  optional); removed with its stay
 - Crossing: id, tripId, from (Place) and to (Place), each with osmType, osmId, address and mapsQuery
-  as a stay's, departureDate, arrivalDate, departureTime (optional), arrivalTime (optional); removed
+  as a stay option's, departureDate, arrivalDate, departureTime (optional), arrivalTime (optional); removed
   with its trip
 - Poi: id, tripId, stayId (optional), day (date, optional), dayOrder, name, lat, lon,
   category (the code of a PoiCategory), url, notes, source (search | map-click | coordinates),
@@ -781,7 +805,7 @@ Fallback (future): self-host OpenRouteService or Valhalla in Docker for unlimite
   cannot be removed
 - PlaceDetails (cache): osmType, osmId, descriptions (per UI language), website, openingHours,
   picture (optional: file, type, author, licence, licenceUrl, page), fetchedAt
-- ExamplePhoto: stayId, poiId or tripId (one place, or a trip for its header photo of FR-82; all
+- ExamplePhoto: optionId (of a stay), poiId or tripId (one place, or a trip for its header photo of FR-82; all
   null once it is gone, then removed with its file), file, type, photographer, page (optional), pixabayId
 - Leg (cache): fromLat, fromLon, toLat, toLon,
   profile (driving-car | cycling-regular | foot-walking),
@@ -800,6 +824,13 @@ Fallback (future): self-host OpenRouteService or Valhalla in Docker for unlimite
 - GET/POST/PUT/DELETE /trips/:id/stays   (GET gives each stay `picture`: "place" when its
   place's own picture is stored, else "example" when it has an example photo, else null; read
   from what is stored, nothing is fetched for it)
+  - Every answer with a stay has its `type` and `place`, those of the chosen option, and `options`, for now
+    always one: `[{ id, chosen, type, place, priceCents, notes, url, availability }]`, null for what is not filled in
+  - Adding and changing take `priceCents`, `notes`, `url` and `availability` for that option; left out, null
+    and empty all mean none, so a change without them empties them
+  - Refusals: those of `type`, `place` and the dates, then 400 `validation_failed` with, in this order,
+    `priceCents` (`invalid` for anything but a whole number from 0 to 9,999,999), `notes` and `url` (as a POI's)
+    and `availability` (`invalid` for an unknown code), then the date rules
 - GET/POST /trips/:id/crossings, PUT/DELETE /trips/:id/crossings/:crossingId   (list, in the order of the
   journey, for viewers; add, change and remove for whoever may edit; a change sends the whole crossing)
   - `{ id, from, to, departureDate, arrivalDate, departureTime, arrivalTime }`: `from` and `to` as a

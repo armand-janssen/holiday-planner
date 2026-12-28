@@ -1,7 +1,7 @@
 import { isWebUrl, LANGUAGES, MAX_URL_LENGTH, NO_DETAILS, type OsmRef, type PlaceDetails, type PlacePicture } from "@holiday-planner/shared";
 import type { Db } from "./auth.ts";
 import { fetchCommonsPicture, type commonsSettings } from "./commons.ts";
-import { osmColumns, toOsm, type OsmColumns } from "./osm-columns.ts";
+import { chosenStays, osmColumns, toOsm, type OsmColumns } from "./osm-columns.ts";
 import type { PictureStore, PictureType } from "./pictures.ts";
 
 // The place details gateway: every call to OpenStreetMap's Nominatim, to Wikidata and to
@@ -22,7 +22,7 @@ export type DetailsCache = {
   get(osm: OsmRef): Promise<(Fetched & { fetchedAt: number }) | null>;
   /** Keeps `fetched` for `osm`, and answers the picture file it had before when that is another one: no longer needed. */
   put(osm: OsmRef, fetched: Fetched, fetchedAt: number): Promise<string | null>;
-  /** Forgets every object with a picture that no stay or POI has any more, and answers their picture files. */
+  /** Forgets every object with a picture that no option of a stay, chosen or not, and no POI has any more, and answers their picture files. */
   removeUnused(): Promise<string[]>;
   /** Forgets what is known of `osm` when its picture is still the file `file`: the next view fetches it anew. */
   forget(osm: OsmRef, file: string): Promise<void>;
@@ -45,11 +45,11 @@ export type DetailsGateway = {
 };
 
 /**
- * The OpenStreetMap object of a stay's or POI's place (`table` "stays" or "pois") in a trip that
- * `accessTrip` allowed: null when it has none, undefined when the trip has no such stay or POI.
+ * The OpenStreetMap object of the place of a POI or of a stay's chosen option (`table` "pois" or
+ * "stays") in a trip that `accessTrip` allowed: null when it has none, undefined when the trip has no such stay or POI.
  */
 export async function placeOsm(db: Db, table: "stays" | "pois", tripId: string, id: string): Promise<OsmRef | null | undefined> {
-  const found = await db.query<OsmColumns>(`select ${osmColumns} from ${table} where trip_id = $1 and id = $2`, [tripId, id]);
+  const found = await db.query<OsmColumns>(`select ${osmColumns} from ${table === "stays" ? chosenStays : table} where trip_id = $1 and ${table}.id = $2`, [tripId, id]);
   const row = found.rows.at(0);
   return row && toOsm(row);
 }
@@ -80,12 +80,12 @@ export function createDetailsCache(db: Db): DetailsCache {
       return file !== picture?.file ? file : null;
     },
     async removeUnused() {
-      // One statement: an object a stay or POI refers to at the time it runs keeps its picture. The
+      // One statement: an object an option or POI refers to at the time it runs keeps its picture. The
       // details go too, so a place that refers to the object later fetches them and the picture anew.
       const removed = await db.query<{ file: string }>(
         `delete from place_details d
          where picture is not null
-           and not exists (select from stays s where s.osm_type = d.osm_type and s.osm_id = d.osm_id)
+           and not exists (select from stay_options o where o.osm_type = d.osm_type and o.osm_id = d.osm_id)
            and not exists (select from pois p where p.osm_type = d.osm_type and p.osm_id = d.osm_id)
          returning picture->>'file' as file`,
       );

@@ -6,6 +6,7 @@ import nl from "../../../locales/nl.json";
 import type { Locale } from "../messages.ts";
 import type { PlaceMap } from "./place-map.tsx";
 import { Provider } from "../test/poi-categories.tsx";
+import { withOption } from "../test/with-option.ts";
 import { TripEditing, useTripEditing } from "./trip-editing.tsx";
 import { TripLegs } from "./trip-legs.tsx";
 import { TripPois } from "./trip-pois.tsx";
@@ -37,8 +38,8 @@ const place = (name: string, lat: number) => ({ name, lat, lon: 5, osm: null, ad
 const summer: Trip = { id: "7", name: "Zomer", startDate: "2026-07-04", endDate: "2026-07-14", travelMode: "car", home: place("Thuis", 52) };
 // The first stay, the crossing and the first POI have the same id: ids are per kind.
 const stays: ListedStay[] = [
-  { id: "3", type: "camping", place: place("De Berk", 53), arrivalDate: "2026-07-05", departureDate: "2026-07-07", picture: null },
-  { id: "4", type: "hotel", place: place("Hotel Maas", 51), arrivalDate: "2026-07-08", departureDate: "2026-07-12", picture: null },
+  withOption({ id: "3", type: "camping", place: place("De Berk", 53), arrivalDate: "2026-07-05", departureDate: "2026-07-07", picture: null }),
+  withOption({ id: "4", type: "hotel", place: place("Hotel Maas", 51), arrivalDate: "2026-07-08", departureDate: "2026-07-12", picture: null }),
 ];
 const crossings: Crossing[] = [{ id: "3", from: place("Kiel", 54), to: place("Oslo", 59), departureDate: "2026-07-04", arrivalDate: "2026-07-05", departureTime: null, arrivalTime: null }];
 const poi = (id: string, name: string, stayId: string | null): Poi => ({ id, place: place(name, 50), category: "museum", url: null, notes: null, source: "search", stayId, day: null, dayOrder: null });

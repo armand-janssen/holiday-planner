@@ -665,7 +665,7 @@ test("a query string does not change which route an address matches", async () =
   expect(await send("GET", "/trips/5/members?x=1", asUserSeven, undefined, db)).toMatchObject({ status: 200 });
   // A trip with stay 1 and no POIs: its travel times are an empty list, not "not found".
   const stay = { id: "1", type: "camping", name: "De Berk", lat: 52.37, lon: 4.53, arrival_date: "2026-07-04", departure_date: "2026-07-10" };
-  const withStay = { ...db, query: async (sql: string, values?: unknown[]) => (sql.includes("from stays where trip_id") ? { rows: [stay] } : db.query(sql, values)) } as Db;
+  const withStay = { ...db, query: async (sql: string, values?: unknown[]) => (/from stays join .* where trip_id/.test(sql) ? { rows: [stay] } : db.query(sql, values)) } as Db;
   expect(await send("GET", "/trips/5/stays/1/travel-times?x=1", asUserSeven, undefined, withStay)).toMatchObject({ status: 200, body: [] });
   // A query that looks like a path changes nothing either.
   expect(await send("GET", "/trips/5?/stays", asUserSeven, undefined, db)).toMatchObject({ status: 200, body: { id: "5" } });
@@ -984,7 +984,7 @@ function photoTrip() {
   // The Rijksmuseum as POI 1 and a pitch at a campsite as stay 1: their names are never search words.
   const query = async (sql: string) => {
     if (sql.includes("as words, lat, lon from pois")) return { rows: [{ name: "Rijksmuseum", words: "museum", lat: 52.36, lon: 4.8852 }] };
-    if (sql.includes("type, lat, lon from stays")) return { rows: [{ name: "Camping De Berk, plek 12", type: "camping", lat: 52.37, lon: 4.53 }] };
+    if (sql.includes("type, lat, lon from stays")) return { rows: [{ option_id: "1", name: "Camping De Berk, plek 12", type: "camping", lat: 52.37, lon: 4.53 }] };
     return trip.query(sql);
   };
   return { db: { query, connect: async () => ({ query, release: () => {} }) } as unknown as Db };

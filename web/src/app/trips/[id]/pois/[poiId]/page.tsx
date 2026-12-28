@@ -1,9 +1,10 @@
 import { Link, Text } from "@chakra-ui/react";
-import { isWebUrl, tripAccess, type ExamplePhotoState, type Poi, type PoiCategory, type Stay, type TripWithRole } from "@holiday-planner/shared";
+import { tripAccess, type ExamplePhotoState, type Poi, type PoiCategory, type Stay, type TripWithRole } from "@holiday-planner/shared";
 import NextLink from "next/link";
 import { BackLink } from "../../../../../components/back-link.tsx";
 import { GoogleMapsLink } from "../../../../../components/google-maps-link.tsx";
 import { Chip, PageStack, PageTitle, RowFacts, SectionCard } from "../../../../../components/layout.tsx";
+import { NotesAndUrl } from "../../../../../components/notes-and-url.tsx";
 import { PoiCategories } from "../../../../../components/poi-categories.tsx";
 import { Refused, type RefusedError } from "../../../../../components/refused.tsx";
 import { PlaceAddress } from "../../../../../components/place-address.tsx";
@@ -69,18 +70,7 @@ export default async function PoiPage({ params }: { params: Promise<{ id: string
           <GoogleMapsLink place={poi.place} messages={messages.map} />
         </RowFacts>
         <PlaceAddress address={poi.place.address} messages={messages.places} />
-        {/* Text, with its line breaks: never HTML. */}
-        {poi.notes && (
-          <Text whiteSpace="pre-wrap" overflowWrap="anywhere">
-            {poi.notes}
-          </Text>
-        )}
-        {/* Only an address the API would accept becomes a link, whatever is stored. */}
-        {poi.url && isWebUrl(poi.url) && (
-          <Link href={poi.url} target="_blank" rel="noopener noreferrer" overflowWrap="anywhere">
-            {poi.url}
-          </Link>
-        )}
+        <NotesAndUrl notes={poi.notes} url={poi.url} />
       </SectionCard>
       <PoiCategories categories={categories}>
         <PoiActions

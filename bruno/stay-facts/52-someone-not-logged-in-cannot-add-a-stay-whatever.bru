@@ -1,0 +1,25 @@
+meta {
+  name: Someone not logged in cannot add a stay, whatever is wrong with it
+  type: http
+  seq: 52
+}
+
+post {
+  url: {{apiUrl}}/trips/{{factsTripId}}/stays
+  body: json
+  auth: none
+}
+
+body:json {
+  {"type": "camping", "place": {"name": "De Berk", "lat": 52.36, "lon": 4.8852}, "arrivalDate": "2026-07-05", "departureDate": "2026-07-08", "priceCents": -1}
+}
+
+assert {
+  res.status: eq 401
+}
+
+tests {
+  test("only that", function () {
+    expect(res.getBody()).to.eql({ code: "not_authenticated" });
+  });
+}

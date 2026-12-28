@@ -302,6 +302,18 @@
     },
     "arrivalDate": "Aankomstdatum",
     "departureDate": "Vertrekdatum",
+    "price": "Prijs (€)",
+    "priceHint": "Optioneel. Voor het hele verblijf: alle nachten en iedereen samen.",
+    "priceWithNight": "{price} ({perNight} per nacht)",
+    "availability": "Beschikbaarheid",
+    "noAvailability": "Niet ingevuld",
+    "availabilities": {
+      "asked": "Aangevraagd",
+      "available": "Beschikbaar",
+      "full": "Vol",
+      "booked": "Geboekt"
+    },
+    "chosenFull": "Deze plek is vol. Zoek een andere plek voor deze nachten.",
     "edit": "Bewerken",
     "remove": "Verwijderen",
     "removeConfirm": "Het verblijf “{name}” verwijderen? Dit kan niet ongedaan worden gemaakt.",
@@ -320,7 +332,9 @@
       "type": "Kies een type.",
       "arrivalDate": "Vul een aankomstdatum in.",
       "departureDate": "Vul een vertrekdatum in.",
-      "departureNotAfterArrival": "De vertrekdatum moet na de aankomstdatum liggen: een verblijf is minstens één nacht."
+      "departureNotAfterArrival": "De vertrekdatum moet na de aankomstdatum liggen: een verblijf is minstens één nacht.",
+      "priceCents": "Schrijf de prijs als 1234 of 1234,50: hoogstens 99999,99, zonder punt voor duizendtallen en zonder euroteken.",
+      "availability": "Kies een beschikbaarheid."
     }
   },
   "crossings": {

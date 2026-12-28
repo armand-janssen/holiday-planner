@@ -302,6 +302,18 @@
     },
     "arrivalDate": "Arrival date",
     "departureDate": "Departure date",
+    "price": "Price (€)",
+    "priceHint": "Optional. For the whole stay: all nights and everyone together.",
+    "priceWithNight": "{price} ({perNight} per night)",
+    "availability": "Availability",
+    "noAvailability": "Not filled in",
+    "availabilities": {
+      "asked": "Asked",
+      "available": "Available",
+      "full": "Full",
+      "booked": "Booked"
+    },
+    "chosenFull": "This place is full. Find another place for these nights.",
     "edit": "Edit",
     "remove": "Remove",
     "removeConfirm": "Remove the stay “{name}”? This cannot be undone.",
@@ -320,7 +332,9 @@
       "type": "Choose a type.",
       "arrivalDate": "Enter an arrival date.",
       "departureDate": "Enter a departure date.",
-      "departureNotAfterArrival": "The departure date must be after the arrival date: a stay is at least one night."
+      "departureNotAfterArrival": "The departure date must be after the arrival date: a stay is at least one night.",
+      "priceCents": "Write the price as 1234 or 1234.50: at most 99999.99, without a comma for thousands or a euro sign.",
+      "availability": "Choose an availability."
     }
   },
   "crossings": {

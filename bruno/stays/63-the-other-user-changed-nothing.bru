@@ -17,9 +17,9 @@ assert {
 tests {
   test("the stays are as the owner left them", function () {
     expect(res.getBody()).to.eql([
-      { id: bru.getVar("firstStayId"), type: "hotel", place: { name: "Hotel Eerst", lat: 51.9225, lon: 4.47917, osm: null, address: null, mapsQuery: null }, arrivalDate: "2026-07-04", departureDate: "2026-07-08", picture: null },
-      { id: bru.getVar("stayId"), type: "other", place: { name: "Bij oma", lat: 53.2194, lon: 6.5665, osm: null, address: null, mapsQuery: null }, arrivalDate: "2026-07-08", departureDate: "2026-07-12", picture: null },
-      { id: bru.getVar("lastStayId"), type: "bnb", place: { name: "B&B Laatst", lat: 50.8514, lon: 5.691, osm: null, address: null, mapsQuery: null }, arrivalDate: "2026-07-12", departureDate: "2026-07-17", picture: null },
+      { id: bru.getVar("firstStayId"), type: "hotel", place: { name: "Hotel Eerst", lat: 51.9225, lon: 4.47917, osm: null, address: null, mapsQuery: null }, arrivalDate: "2026-07-04", departureDate: "2026-07-08", options: [{ id: res.getBody()[0].options[0].id, chosen: true, type: "hotel", place: { name: "Hotel Eerst", lat: 51.9225, lon: 4.47917, osm: null, address: null, mapsQuery: null }, priceCents: null, notes: null, url: null, availability: null }], picture: null },
+      { id: bru.getVar("stayId"), type: "other", place: { name: "Bij oma", lat: 53.2194, lon: 6.5665, osm: null, address: null, mapsQuery: null }, arrivalDate: "2026-07-08", departureDate: "2026-07-12", options: [{ id: res.getBody()[1].options[0].id, chosen: true, type: "other", place: { name: "Bij oma", lat: 53.2194, lon: 6.5665, osm: null, address: null, mapsQuery: null }, priceCents: null, notes: null, url: null, availability: null }], picture: null },
+      { id: bru.getVar("lastStayId"), type: "bnb", place: { name: "B&B Laatst", lat: 50.8514, lon: 5.691, osm: null, address: null, mapsQuery: null }, arrivalDate: "2026-07-12", departureDate: "2026-07-17", options: [{ id: res.getBody()[2].options[0].id, chosen: true, type: "bnb", place: { name: "B&B Laatst", lat: 50.8514, lon: 5.691, osm: null, address: null, mapsQuery: null }, priceCents: null, notes: null, url: null, availability: null }], picture: null },
     ]);
   });
 }

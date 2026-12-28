@@ -4,14 +4,17 @@ import { travelSpeeds, tripLegs } from "./legs.ts";
 import type { Router } from "./routing.ts";
 
 const home = { name: "Thuis", lat: 52.08, lon: 4.3 };
-const stayAt = (id: string, name: string, lat: number, lon: number): Stay => ({
-  id,
-  type: "camping",
+const stayAt = (id: string, name: string, lat: number, lon: number): Stay => {
   // With an OpenStreetMap object, which a leg's ends leave out.
-  place: { name, lat, lon, osm: { type: "N", id: 1 }, address: null, mapsQuery: null },
-  arrivalDate: "2026-07-05",
-  departureDate: "2026-07-08",
-});
+  const kind = { type: "camping" as const, place: { name, lat, lon, osm: { type: "N" as const, id: 1 }, address: null, mapsQuery: null } };
+  return {
+    id,
+    ...kind,
+    arrivalDate: "2026-07-05",
+    departureDate: "2026-07-08",
+    options: [{ id: `1${id}`, chosen: true, ...kind, priceCents: null, notes: null, url: null, availability: null }],
+  };
+};
 const berk = stayAt("1", "De Berk", 52.36, 4.8852);
 const maas = stayAt("2", "Hotel Maas", 50.8514, 5.691);
 const tour = stayAt("3", "Tour Eiffel", 48.8584, 2.2945);

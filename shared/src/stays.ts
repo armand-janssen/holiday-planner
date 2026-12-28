@@ -11,8 +11,33 @@ export type StayType = (typeof STAY_TYPES)[number];
 /** The nights of a stay: calendar dates (`2026-07-04`), without time or time zone. */
 export type StayDates = { arrivalDate: string; departureDate: string };
 
-/** A stay as the API gives it: where you sleep, and from when to when. */
-export type Stay = StayDates & { id: string; type: StayType; place: MappedPlace };
+/** The codes of how it stands with an option: we asked, it has room, it is full, we booked it. */
+export const AVAILABILITIES = ["asked", "available", "full", "booked"] as const;
+
+export type Availability = (typeof AVAILABILITIES)[number];
+
+/** An option of a stay (FR-09): a place to sleep on its dates, with what was written down about it. What is not filled in is null. */
+export type StayOption = {
+  id: string;
+  /** Whether it is the option the trip is planned with: exactly one of a stay is. */
+  chosen: boolean;
+  type: StayType;
+  place: MappedPlace;
+  /** What it costs for the whole stay, in whole euro cents. */
+  priceCents: number | null;
+  notes: string | null;
+  url: string | null;
+  availability: Availability | null;
+};
+
+/** A stay as the API gives it: where you sleep, and from when to when. `type` and `place` are those of its chosen option. */
+export type Stay = StayDates & { id: string; type: StayType; place: MappedPlace; options: StayOption[] };
+
+/** The option of a stay the trip is planned with. */
+export const chosenOption = (stay: Pick<Stay, "options">) => stay.options.find(({ chosen }) => chosen)!;
+
+/** Whether to warn that a stay needs another place: its chosen option is full. */
+export const chosenIsFull = (stay: Pick<Stay, "options">) => chosenOption(stay).availability === "full";
 
 /**
  * A stay as GET /trips/:id/stays lists it: with the picture stored for it, if any. "place" is its

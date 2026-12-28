@@ -219,6 +219,87 @@ test("a stay has its own page, reached from the list and from its marker, and is
   await expectGoogleMapsLinkInEachRow(listed(page));
 });
 
+test("the price, note, website and availability of a stay are filled in, seen, changed and emptied; a reader only sees them", async ({ page, browser, request }, testInfo) => {
+  const tripUrl = await tripWith(page);
+  await page.goto(`${tripUrl}/stays/new`);
+  await expectMapReady(page);
+  await fillStay(page, berk);
+  await expectFormRow(page, [field(page, t.price), field(page, t.availability)]);
+  const note = `Pitch 12\n<b>Call</b> ${"Donaudampfschifffahrt".repeat(8)}`;
+  const website = `https://example.com/${"book".repeat(40)}`;
+  await field(page, en.pois.notes).fill(note);
+  await field(page, en.pois.url).fill(website);
+  await field(page, t.availability).selectOption({ label: t.availabilities.full });
+
+  // A price with a sign for thousands is not guessed at: said at the field, and nothing is saved.
+  await field(page, t.price).fill("1.234,50");
+  await save(page);
+  await expect(main(page).getByText(t.invalid.priceCents)).toBeVisible();
+  await expect(field(page, t.price)).toHaveValue("1.234,50");
+  await expect(page).toHaveURL(`${tripUrl}/stays/new`);
+  expect(await (await page.request.get(`/api${tripUrl}/stays`)).json()).toEqual([]);
+  await expectNoSidewaysScroll(page);
+
+  // With a comma, also in English.
+  await field(page, t.price).fill("99999,99");
+  await save(page);
+  await expect(page).toHaveURL(`${tripUrl}?tab=stays`);
+  await listed(page).getByRole("link", { name: berk.name, exact: true }).click();
+  await expect(heading(page)).toHaveText(berk.name);
+  const stayUrl = page.url();
+  /** What a visitor sees: three nights, so a third of the price per night. */
+  const expectFacts = async (visitor: Page) => {
+    await expect(main(visitor).getByText("€99,999.99 (€33,333.33 per night)", { exact: true })).toBeVisible();
+    await expect(main(visitor).getByText(t.availabilities.full, { exact: true })).toBeVisible();
+    await expect(main(visitor).getByText(t.chosenFull)).toBeVisible();
+    expect(await main(visitor).getByText(/^Pitch 12/).innerText()).toBe(note);
+    await expect(main(visitor).getByRole("link", { name: website })).toHaveAttribute("href", website);
+    await expectNoSidewaysScroll(visitor);
+  };
+  await expectFacts(page);
+
+  // A reader sees the same, without a way to change it.
+  const reader = await createUser(request, testInfo, "reader");
+  const { token } = await (await page.request.post(`/api${tripUrl}/invites`, { data: { permission: "reader" } })).json();
+  const other = await browser.newContext({ locale: "en-GB" });
+  try {
+    const guest = await other.newPage();
+    await logInAs(guest, reader.username, reader.password);
+    await expect(guest).toHaveURL("/");
+    expect((await guest.request.post(`/api/invites/${token}/accept`, { data: {} })).status()).toBe(200);
+    await guest.goto(stayUrl);
+    await expectFacts(guest);
+    await expect(button(guest, t.edit)).toHaveCount(0);
+  } finally {
+    await other.close();
+  }
+
+  // Change: the form has them as they were typed; other dates leave the price alone.
+  await button(page, t.edit).click();
+  await expectMapReady(page);
+  await expect(field(page, t.price)).toHaveValue("99999.99");
+  await expect(field(page, t.availability)).toHaveValue("full");
+  await expect(field(page, en.pois.notes)).toHaveValue(note);
+  await expect(field(page, en.pois.url)).toHaveValue(website);
+  await fillStay(page, { departureDate: "2026-07-07" });
+  await expect(field(page, t.price)).toHaveValue("99999.99");
+  await field(page, t.price).fill("100.5");
+  await field(page, t.availability).selectOption({ label: t.availabilities.booked });
+  await save(page);
+  await expect(main(page).getByText("€100.50 (€50.25 per night)", { exact: true })).toBeVisible();
+  await expect(main(page).getByText(t.availabilities.booked, { exact: true })).toBeVisible();
+  await expect(main(page).getByText(t.chosenFull)).toHaveCount(0);
+  await expect(page).toHaveURL(stayUrl);
+
+  // Empty: the page is that of a stay without them.
+  await button(page, t.edit).click();
+  for (const label of [t.price, en.pois.notes, en.pois.url]) await field(page, label).fill("");
+  await field(page, t.availability).selectOption({ label: t.noAvailability });
+  await save(page);
+  await expect(button(page, t.edit)).toBeVisible();
+  for (const text of [/€/, /^Pitch 12/, website, t.availabilities.booked]) await expect(main(page).getByText(text)).toHaveCount(0);
+});
+
 test("removing a stay asks first, naming it; the last stay can be removed", async ({ page }) => {
   const name = `<b>De Berk & "zo"</b> $& ⛺`;
   const tripUrl = await tripWith(page, { ...berk, name });

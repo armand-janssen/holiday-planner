@@ -17,6 +17,7 @@ import {
   ToyBrick,
   TrainFront,
   TreePine,
+  TriangleAlert,
   Umbrella,
   WavesLadder,
   Wine,
@@ -65,6 +66,9 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import type { TripTab } from "./trip-tabs.ts";
+
+/** The sign in front of a `Notice` (layout.tsx). */
+export const noticeIcon: LucideIcon = TriangleAlert;
 
 /** The app's icons (Lucide), each chosen once here. */
 export const actionIcons = {

@@ -1,0 +1,25 @@
+meta {
+  name: Changing a stay with a price above the highest
+  type: http
+  seq: 20
+}
+
+put {
+  url: {{apiUrl}}/trips/{{factsTripId}}/stays/{{factsStayId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {"type": "camping", "place": {"name": "De Berk", "lat": 52.36, "lon": 4.8852}, "arrivalDate": "2026-07-05", "departureDate": "2026-07-08", "priceCents": 10000000}
+}
+
+assert {
+  res.status: eq 400
+}
+
+tests {
+  test("the refusal", function () {
+    expect(res.getBody()).to.eql({ code: "validation_failed", field: "priceCents", reason: "invalid" });
+  });
+}

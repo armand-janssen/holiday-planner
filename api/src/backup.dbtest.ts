@@ -165,9 +165,9 @@ describe("backup heartbeat", () => {
   }, 60_000);
 });
 
-describe("restoring a backup from before the POI categories were in a table (#207)", () => {
+describe("restoring a backup from before the POI categories (#207) and the options of a stay (#223) had a table", () => {
   const connection = { host: "127.0.0.1", port: Number(process.env.TEST_DB_PORT ?? 3723), user: "test", password: "test" };
-  const names = ["before", "after"].map((part) => `t_${randomBytes(8).toString("hex")}_${part}`) as [string, string];
+  const names = ["before", "after", "again"].map((part) => `t_${randomBytes(8).toString("hex")}_${part}`) as [string, string, string];
   const server = new Pool({ ...connection, database: "test" });
 
   afterAll(async () => {
@@ -175,11 +175,11 @@ describe("restoring a backup from before the POI categories were in a table (#20
     await server.end();
   });
 
-  it("keeps every POI and its category once the API has started on it", async () => {
+  it("keeps every POI and its category, and every stay with its place and photo, once the API has started on it", async () => {
     vi.spyOn(console, "log").mockImplementation(() => {});
-    const [before, after] = names;
+    const [before, after, again] = names;
     for (const name of names) await server.query(`create database ${name}`);
-    // The database as the version before left it, with a POI of each category it had.
+    // The database as the version before left it, with a POI of each category it had and a stay with a photo.
     const migrations = new URL("../migrations/", import.meta.url);
     const old = join(temp, "migrations");
     mkdirSync(old);
@@ -192,6 +192,9 @@ describe("restoring a backup from before the POI categories were in a table (#20
       `insert into pois (trip_id, name, lat, lon, category, source)
        select trips.id, 'POI ' || code, 52.36, 4.9, code, 'search' from trips, unnest(array['museum', 'parking', 'restaurant', 'viewpoint', 'shop', 'other']) as code`,
     );
+    await saved.query("insert into stays (trip_id, type, name, lat, lon, arrival_date, departure_date) select id, 'camping', 'De Berk', 52.36, 4.8852, '2026-07-05', '2026-07-08' from trips");
+    await saved.query("insert into example_photos (stay_id, file, type, photographer, pixabay_id) select id, 'a.jpg', 'image/jpeg', 'Sanne', 1 from stays");
+    await saved.query("update pois set stay_id = stays.id from stays where category = 'museum'");
     const pois = "select id::text, trip_id::text, name, category from pois order by id";
     const expected = (await saved.query(pois)).rows;
     expect(expected).toHaveLength(6);
@@ -210,6 +213,23 @@ describe("restoring a backup from before the POI categories were in a table (#20
       expect((await db.query(pois)).rows).toEqual(expected);
       expect((await db.query("select count(*)::int as count from poi_categories")).rows).toEqual([{ count: 14 }]);
       await expect(db.query("update pois set category = 'casino'")).rejects.toMatchObject({ constraint: "pois_category_fkey" });
+      const stays = `select stays.id::text, o.type, name, lat, lon, arrival_date::text, departure_date::text, file, (select count(*)::int from pois where stay_id = stays.id) as pois
+        from stays join stay_options o on o.id = chosen_option_id left join example_photos on option_id = o.id`;
+      const stay = { id: "1", type: "camping", name: "De Berk", lat: 52.36, lon: 4.8852, arrival_date: "2026-07-05", departure_date: "2026-07-08", file: "a.jpg", pois: 1 };
+      expect((await db.query(stays)).rows).toEqual([stay]);
+
+      // A backup of the database as it is now can be restored too: a stay and its chosen option name each other.
+      const current = mkdtempSync(join(temp, "backups-"));
+      const now = await backupNow({ PGDATABASE: after }, true, ["now"], current);
+      expect(now.status, now.stderr).toBe(0);
+      const back = await backupNow({ PGDATABASE: again }, true, ["restore", now.files.find((file) => file.endsWith(".sql.gz"))!], current);
+      expect(back.status, back.stderr).toBe(0);
+      const restoredAgain = new Pool({ ...connection, database: again });
+      try {
+        expect((await restoredAgain.query(stays)).rows).toEqual([stay]);
+      } finally {
+        await restoredAgain.end();
+      }
     } finally {
       await db.end();
     }

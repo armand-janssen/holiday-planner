@@ -4,6 +4,7 @@ import { afterEach, expect, test, vi } from "vitest";
 import en from "../../../locales/en.json";
 import nl from "../../../locales/nl.json";
 import { Provider } from "../test/poi-categories.tsx";
+import { withOption } from "../test/with-option.ts";
 import { StayDays } from "./stay-days.tsx";
 
 const refresh = vi.hoisted(() => vi.fn());
@@ -16,7 +17,7 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-const berk: Stay = { id: "3", type: "camping", place: { name: "De Berk", lat: 52.36, lon: 4.8852, osm: null, address: null, mapsQuery: null }, arrivalDate: "2026-07-05", departureDate: "2026-07-07" };
+const berk: Stay = withOption({ id: "3", type: "camping", place: { name: "De Berk", lat: 52.36, lon: 4.8852, osm: null, address: null, mapsQuery: null }, arrivalDate: "2026-07-05", departureDate: "2026-07-07" });
 // `$&` would be replaced by a careless text substitution.
 const poi = (id: string, name: string, day: string | null = null, dayOrder: number | null = null): Poi => ({
   id,

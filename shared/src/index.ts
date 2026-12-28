@@ -11,6 +11,7 @@ export * from "./example-photos.ts";
 export * from "./legs.ts";
 export * from "./place-details.ts";
 export * from "./pois.ts";
+export * from "./price.ts";
 export * from "./stays.ts";
 export * from "./strip.ts";
 export * from "./timeline.ts";
