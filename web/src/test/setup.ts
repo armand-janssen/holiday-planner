@@ -6,3 +6,6 @@ globalThis.ResizeObserver ??= class {
   unobserve() {}
   disconnect() {}
 };
+// jsdom has DOMMatrix since 31.1, so Leaflet takes it for a browser with CSS transitions and animates its zoom and moves;
+// jsdom runs no transitions. Leaflet's own switch keeps it at once at its end position, set with left and top.
+Object.assign(globalThis, { L_DISABLE_3D: true });
