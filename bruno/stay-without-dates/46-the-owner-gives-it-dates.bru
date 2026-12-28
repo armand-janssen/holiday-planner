@@ -1,0 +1,25 @@
+meta {
+  name: The owner gives it dates
+  type: http
+  seq: 46
+}
+
+put {
+  url: {{apiUrl}}/trips/{{looseTripId}}/stays/{{looseStayId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {"type": "camping", "place": {"name": "Los", "lat": {{looseLoose}}, "lon": 5}, "arrivalDate": "2026-07-08", "departureDate": "2026-07-10"}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("it has them", function () {
+    expect(res.getBody()).to.deep.include({ id: bru.getVar("looseStayId"), arrivalDate: "2026-07-08", departureDate: "2026-07-10" });
+  });
+}

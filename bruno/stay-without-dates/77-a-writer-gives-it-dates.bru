@@ -1,0 +1,19 @@
+meta {
+  name: A writer gives it dates
+  type: http
+  seq: 77
+}
+
+put {
+  url: {{apiUrl}}/trips/{{looseTripId}}/stays/{{looseWriterId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {"type": "camping", "place": {"name": "Van de schrijver", "lat": {{looseLoose}}, "lon": 5}, "arrivalDate": "2026-07-12", "departureDate": "2026-07-13"}
+}
+
+assert {
+  res.status: eq 200
+}

@@ -1,0 +1,23 @@
+meta {
+  name: The owner assigns a POI to it
+  type: http
+  seq: 32
+}
+
+post {
+  url: {{apiUrl}}/trips/{{looseTripId}}/pois
+  body: json
+  auth: none
+}
+
+body:json {
+  {"place": {"name": "Museum", "lat": {{loosePoi}}, "lon": 5}, "category": "museum", "source": "map-click", "stayId": "{{looseStayId}}"}
+}
+
+assert {
+  res.status: eq 201
+}
+
+script:post-response {
+  bru.setVar("loosePoiId", res.getBody().id);
+}

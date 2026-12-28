@@ -1,0 +1,23 @@
+meta {
+  name: The admin logs in again
+  type: http
+  seq: 81
+}
+
+post {
+  url: {{apiUrl}}/auth/login
+  body: json
+  auth: none
+}
+
+headers {
+  X-Forwarded-For: 203.0.113.114
+}
+
+body:json {
+  {"username": "admin", "password": "test-admin-password"}
+}
+
+assert {
+  res.status: eq 200
+}

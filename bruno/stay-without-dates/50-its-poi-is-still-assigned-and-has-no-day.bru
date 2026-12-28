@@ -1,0 +1,21 @@
+meta {
+  name: Its POI is still assigned and has no day
+  type: http
+  seq: 50
+}
+
+get {
+  url: {{apiUrl}}/trips/{{looseTripId}}/pois
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("no day and no order", function () {
+    expect(res.getBody()[0]).to.include({ stayId: bru.getVar("looseStayId"), day: null, dayOrder: null });
+  });
+}

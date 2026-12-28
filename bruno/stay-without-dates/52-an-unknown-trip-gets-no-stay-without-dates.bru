@@ -1,0 +1,25 @@
+meta {
+  name: An unknown trip gets no stay without dates
+  type: http
+  seq: 52
+}
+
+post {
+  url: {{apiUrl}}/trips/999999999/stays
+  body: json
+  auth: none
+}
+
+body:json {
+  {"type": "camping", "place": {"name": "Los", "lat": {{looseLoose}}, "lon": 5}, "arrivalDate": null, "departureDate": null}
+}
+
+assert {
+  res.status: eq 404
+}
+
+tests {
+  test("the refusal says why", function () {
+    expect(res.getBody()).to.eql({ code: "not_found" });
+  });
+}

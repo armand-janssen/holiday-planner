@@ -1,0 +1,21 @@
+meta {
+  name: Now it is a step of the journey
+  type: http
+  seq: 47
+}
+
+get {
+  url: {{apiUrl}}/trips/{{looseTripId}}/legs
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("five legs, over it and the harbours", function () {
+    expect(res.getBody().legs.map(({ to }) => to.name)).to.eql(["Camping A", "Los", "Camping B", "Kiel", "Thuis"]);
+  });
+}

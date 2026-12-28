@@ -1,0 +1,21 @@
+meta {
+  name: Someone not logged in gets no travel times of it
+  type: http
+  seq: 58
+}
+
+get {
+  url: {{apiUrl}}/trips/{{looseTripId}}/stays/{{looseStayId}}/travel-times
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 401
+}
+
+tests {
+  test("the refusal says why", function () {
+    expect(res.getBody()).to.eql({ code: "not_authenticated" });
+  });
+}

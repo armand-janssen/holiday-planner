@@ -1,0 +1,21 @@
+meta {
+  name: A reader gets its empty travel times
+  type: http
+  seq: 69
+}
+
+get {
+  url: {{apiUrl}}/trips/{{looseTripId}}/stays/{{looseStayId}}/travel-times
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("an empty list", function () {
+    expect(res.getBody()).to.eql([]);
+  });
+}

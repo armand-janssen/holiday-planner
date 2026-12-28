@@ -1,0 +1,25 @@
+meta {
+  name: A writer takes them away
+  type: http
+  seq: 78
+}
+
+put {
+  url: {{apiUrl}}/trips/{{looseTripId}}/stays/{{looseWriterId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {"type": "camping", "place": {"name": "Van de schrijver", "lat": {{looseLoose}}, "lon": 5}, "arrivalDate": null, "departureDate": null}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("without dates", function () {
+    expect(res.getBody()).to.deep.include({ arrivalDate: null, departureDate: null });
+  });
+}

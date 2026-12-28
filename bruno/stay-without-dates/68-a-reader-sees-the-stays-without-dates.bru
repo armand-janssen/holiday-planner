@@ -1,0 +1,21 @@
+meta {
+  name: A reader sees the stays without dates
+  type: http
+  seq: 68
+}
+
+get {
+  url: {{apiUrl}}/trips/{{looseTripId}}/stays
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("both, last", function () {
+    expect(res.getBody().slice(2).map(({ place, arrivalDate }) => [place.name, arrivalDate])).to.eql([["Los", null], ["Vrij", null]]);
+  });
+}

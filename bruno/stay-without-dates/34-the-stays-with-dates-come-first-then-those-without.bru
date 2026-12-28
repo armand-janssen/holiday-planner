@@ -1,0 +1,21 @@
+meta {
+  name: The stays with dates come first then those without as added
+  type: http
+  seq: 34
+}
+
+get {
+  url: {{apiUrl}}/trips/{{looseTripId}}/stays
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("by date, then as added", function () {
+    expect(res.getBody().map(({ place, arrivalDate, departureDate }) => [place.name, arrivalDate, departureDate])).to.eql([["Camping A", "2026-07-05", "2026-07-08"], ["Camping B", "2026-07-10", "2026-07-12"], ["Los, changed", null, null], ["Vrij", null, null]]);
+  });
+}

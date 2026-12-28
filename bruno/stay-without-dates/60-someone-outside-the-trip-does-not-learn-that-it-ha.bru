@@ -1,0 +1,21 @@
+meta {
+  name: Someone outside the trip does not learn that it has such stays
+  type: http
+  seq: 60
+}
+
+get {
+  url: {{apiUrl}}/trips/{{looseTripId}}/stays
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 404
+}
+
+tests {
+  test("the refusal says why", function () {
+    expect(res.getBody()).to.eql({ code: "not_found" });
+  });
+}

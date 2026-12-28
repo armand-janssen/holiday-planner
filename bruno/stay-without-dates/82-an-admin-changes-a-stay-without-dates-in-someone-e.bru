@@ -1,0 +1,19 @@
+meta {
+  name: An admin changes a stay without dates in someone elses trip
+  type: http
+  seq: 82
+}
+
+put {
+  url: {{apiUrl}}/trips/{{looseTripId}}/stays/{{looseOtherId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {"type": "camping", "place": {"name": "Vrij", "lat": {{looseLoose}}, "lon": 5}, "arrivalDate": null, "departureDate": null}
+}
+
+assert {
+  res.status: eq 200
+}

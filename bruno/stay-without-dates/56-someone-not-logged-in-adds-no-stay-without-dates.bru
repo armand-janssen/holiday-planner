@@ -1,0 +1,25 @@
+meta {
+  name: Someone not logged in adds no stay without dates
+  type: http
+  seq: 56
+}
+
+post {
+  url: {{apiUrl}}/trips/{{looseTripId}}/stays
+  body: json
+  auth: none
+}
+
+body:json {
+  {"type": "camping", "place": {"name": "Van een ander", "lat": {{looseLoose}}, "lon": 5}, "arrivalDate": null, "departureDate": null}
+}
+
+assert {
+  res.status: eq 401
+}
+
+tests {
+  test("the refusal says why", function () {
+    expect(res.getBody()).to.eql({ code: "not_authenticated" });
+  });
+}

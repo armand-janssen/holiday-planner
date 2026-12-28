@@ -1,0 +1,25 @@
+meta {
+  name: A trip cannot lose its dates
+  type: http
+  seq: 24
+}
+
+put {
+  url: {{apiUrl}}/trips/{{looseTripId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {"name": "Loose", "startDate": "2026-07-04", "endDate": null, "travelMode": "car"}
+}
+
+assert {
+  res.status: eq 400
+}
+
+tests {
+  test("the refusal names the field and why", function () {
+    expect(res.getBody()).to.eql({ code: "validation_failed", field: "endDate", reason: "invalid" });
+  });
+}

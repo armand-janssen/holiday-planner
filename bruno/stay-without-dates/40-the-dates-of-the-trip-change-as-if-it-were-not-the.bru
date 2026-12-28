@@ -1,0 +1,19 @@
+meta {
+  name: The dates of the trip change as if it were not there
+  type: http
+  seq: 40
+}
+
+put {
+  url: {{apiUrl}}/trips/{{looseTripId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {"name": "Loose", "startDate": "2026-07-05", "endDate": "2026-07-16", "travelMode": "car"}
+}
+
+assert {
+  res.status: eq 200
+}

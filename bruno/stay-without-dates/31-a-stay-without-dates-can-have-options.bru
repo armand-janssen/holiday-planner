@@ -1,0 +1,23 @@
+meta {
+  name: A stay without dates can have options
+  type: http
+  seq: 31
+}
+
+post {
+  url: {{apiUrl}}/trips/{{looseTripId}}/stays/{{looseStayId}}/options
+  body: json
+  auth: none
+}
+
+body:json {
+  {"type": "hotel", "place": {"name": "Hotel Los", "lat": {{looseOption}}, "lon": 5}}
+}
+
+assert {
+  res.status: eq 201
+}
+
+script:post-response {
+  bru.setVar("looseHotelId", res.getBody().id);
+}

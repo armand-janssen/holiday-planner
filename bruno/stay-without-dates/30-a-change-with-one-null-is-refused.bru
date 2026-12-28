@@ -1,0 +1,25 @@
+meta {
+  name: A change with one null is refused
+  type: http
+  seq: 30
+}
+
+put {
+  url: {{apiUrl}}/trips/{{looseTripId}}/stays/{{looseStayId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {"type": "camping", "place": {"name": "Los", "lat": {{looseLoose}}, "lon": 5}, "arrivalDate": "2026-07-14", "departureDate": null}
+}
+
+assert {
+  res.status: eq 400
+}
+
+tests {
+  test("the refusal names the field and why", function () {
+    expect(res.getBody()).to.eql({ code: "validation_failed", field: "departureDate", reason: "required" });
+  });
+}

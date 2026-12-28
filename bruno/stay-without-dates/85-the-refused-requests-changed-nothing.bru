@@ -1,0 +1,21 @@
+meta {
+  name: The refused requests changed nothing
+  type: http
+  seq: 85
+}
+
+get {
+  url: {{apiUrl}}/trips/{{looseTripId}}/stays
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("the four stays", function () {
+    expect(res.getBody().map(({ place }) => place.name)).to.eql(["Camping A", "Camping B", "Los", "Vrij"]);
+  });
+}
