@@ -5,13 +5,17 @@
 # container has no systemd: services are not started, and the script prints each systemctl call it
 # skips, which is what this checks. Nor can it turn swap on: a stand-in swapon records what the
 # script turns on (and hides the host's swap), so this checks the swap file the script makes, its
-# fstab line and swappiness, not that the kernel uses it. Needs Docker; removes its container when done.
+# fstab line and swappiness, not that the kernel uses it. A local Loki stands in for Grafana Cloud.
+# Needs Docker; removes its containers and network when done.
 set -euo pipefail
 
 here=$(cd "$(dirname "$0")" && pwd)
 name="holiday-planner-test-setup-server-run-$$"
-trap 'docker rm -f "$name" >/dev/null 2>&1 || true' EXIT
-docker run -d --name "$name" ubuntu:24.04 sleep infinity >/dev/null
+trap 'docker rm -f "$name" "$name-loki" >/dev/null 2>&1 || true; docker network rm "$name" >/dev/null 2>&1 || true' EXIT
+docker network create "$name" >/dev/null
+docker run -d --name "$name-loki" --network "$name" grafana/loki:3.4.2 >/dev/null
+# The capability is the one the unit gives Alloy; only step 12 hands it on.
+docker run -d --name "$name" --network "$name" --cap-add DAC_READ_SEARCH -e "LOKI=http://$name-loki:3100" ubuntu:24.04 sleep infinity >/dev/null
 docker cp "$here/setup-server.sh" "$name:/root/setup-server.sh"
 docker cp "$here/setup-server.alloy" "$name:/root/setup-server.alloy"
 docker cp "$here/deploy.sh" "$name:/root/deploy.sh"
@@ -149,5 +153,94 @@ grep -qF '"X-Middleware-Rewrite":["app:///auth/login"]' /var/log/caddy/planner.e
 found=$(fail2ban-regex /var/log/caddy/planner.example.test.access.log /etc/fail2ban/filter.d/holiday-planner-login.conf)
 grep -q '^Lines: 1 lines, 0 ignored, 1 matched' <<<"$found" ||
   fail "fail2ban does not find the failed login: $(cat /var/log/caddy/planner.example.test.access.log)"
-echo "container-test: all eleven right"
+echo "12. the whole chain, with the installed fail2ban, Caddy and Alloy (those two as their own users) and a local Loki: Alloy starts without any"
+echo "    access log; then every request arrives once, across a rotation, at its own time and without a secret"
+cat >/root/live.caddyfile <<'CADDY'
+{
+	local_certs
+	skip_install_trust
+	admin off
+}
+import /root/live-site.caddy
+http://:3711 {
+	@slash path_regexp invite ^((?:/api)?/invites?/[^/]+)/$
+	header @slash Location {re.invite.1}
+	header @slash Refresh "0;url={re.invite.1}"
+	header Set-Cookie "session=S3cretCookie193"
+	header /api/auth/login X-Middleware-Rewrite http://api:3001/auth/login
+	respond @slash 308
+	respond /api/auth/login 401
+	respond /broken 500
+	respond 200
+}
+CADDY
+site=/etc/caddy/sites/planner.example.test.caddy log=/var/log/caddy/planner.example.test.access.log
+sed 's|^\(\t\toutput file .*\)$|\1 {\n\t\t\troll_size 1MiB\n\t\t}|' "$site" >/root/live-site.caddy
+grep -q roll_size /root/live-site.caddy || fail "the site block has no log line to add a small rotation to"
+cp /root/live*.caddy* /var/lib/caddy/ && sed -i 's|/root/|/var/lib/caddy/|' /var/lib/caddy/live.caddyfile
+as() { local user=$1; shift; setpriv --reuid "$user" --regid "$user" --init-groups "$@"; }
+loki() { curl -sfG "$LOKI/loki/api/v1/$1" "${@:2}"; }
+count() { loki query --data-urlencode "query=sum(count_over_time({service=\"caddy\"} $1 [1h]))" | python3 -c 'import json,sys; r=json.load(sys.stdin)["data"]["result"]; print(r[0]["value"][1] if r else 0)'; }
+until_is() { local want=$1 got; for _ in {1..60}; do got=$("${@:2}" || true); [[ $got == "$want" ]] && return; sleep 1; done; fail "'${*:2}' gives '$got', not '$want': $(tail -5 /root/alloy.log)"; }
+
+mv /var/log/caddy /root/caddy-logs
+(set -a; . /etc/grafana-cloud.env; GCLOUD_HOSTED_LOGS_URL=$LOKI/loki/api/v1/push; cd /var/lib/alloy
+  as alloy --inh-caps +dac_read_search --ambient-caps +dac_read_search alloy run --storage.path=/var/lib/alloy/data /etc/alloy/config.alloy) >/root/alloy.log 2>&1 &
+until_is "Alloy is ready." curl -s 127.0.0.1:12345/-/ready
+mv /root/caddy-logs /var/log/caddy
+[[ $(stat -c '%a %U' "$log") == "600 caddy" ]] || fail "the access log is not the caddy user's only"
+if as alloy cat "$log" >/dev/null 2>&1; then fail "the alloy user can read the access log without the unit's right"; fi
+
+# A line of before the site block's redaction, and one that Grafana Cloud would refuse as too old.
+now=$(date +%s)
+printf '{"ts":%s.25,"request":{"uri":"/x"},"resp_headers":{"Location":["/invite/Tok3nSecret193"]},"duration":0.1,"status":308}\n' "$((now - 60))" >"$log"
+printf '{"ts":%s.25,"request":{"uri":"/too-old"},"status":200}\n' "$((now - 8 * 86400))" >>"$log"
+
+# The address of this machine itself counts here, and the ban is only written to a file.
+printf '%s\n' '[sshd]' 'enabled = false' '[holiday-planner-login]' 'ignoreself = false' 'action = dummy' >/etc/fail2ban/jail.d/zz-test.local
+mkdir -p /run/fail2ban && fail2ban-client start >/dev/null
+(cd /var/lib/caddy; HOME=/var/lib/caddy as caddy caddy run --config /var/lib/caddy/live.caddyfile --adapter caddyfile) >/root/live.log 2>&1 &
+get() { curl -sk --path-as-is --resolve planner.example.test:443:127.0.0.1 -o /dev/null "${@:2}" "https://planner.example.test$1"; }
+until_is 200 curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3711/   # not through the site: not logged
+t=Tok3nSecret193
+get "/invite/$t" -H "Referer: https://planner.example.test/invite/$t" -H "Next-Url: /invite/$t" -H "Next-Router-State-Tree: %5B%22$t%22%5D"
+get "/invite/$t/"
+get "/api/invites/$t/"
+get "/invite//$t"
+get "/?u=https%3A%2F%2Fplanner.example.test%2Finvite%2F$t" -A "Bot (https://planner.example.test/invite/$t)" -H "X-Any: \"/invite/$t\""
+get /cookies -H 'Cookie: session=S3cretCookie193' -H 'Authorization: Bearer S3cretCookie193' -H 'Proxy-Authorization: Basic S3cretCookie193'
+get /api/auth/login --data 'username=test&password=S3cretPassw0rd193'
+get /broken
+until_is 9 count ''   # with the line of before
+for header in '"Location":["/invite/REDACTED"]' '"Refresh":["0;url=/invite/REDACTED"]' '"Location":["/api/invites/REDACTED"]'; do
+  grep -qF "$header" "$log" || fail "Caddy does not log $header"
+done
+grep -q "$t" "$log" || fail "nothing left for Alloy to redact, so this no longer tests that"
+
+# One rotation, as at 100 MB: Alloy misses a file that comes and goes between two of its looks.
+pad=$(printf '%02000d' 0)
+get "/fill/[1-500]" -H "X-Pad: $pad" -w ''
+for _ in 1 2 3; do get /api/auth/login --data x; done
+ls /var/log/caddy/planner.example.test.access-*.log* >/dev/null || fail "Caddy did not rotate: $(ls -l /var/log/caddy)"
+[[ $(stat -c '%a %U' "$log") == "600 caddy" ]] || fail "the new access log is not the caddy user's only"
+until_is 512 count ''
+# The README's queries: failed logins, 5xx, slow requests.
+until_is 4 count '|~ "\"X-Middleware-Rewrite\":\\[\"[a-z]+://[^\"]*/auth/login" | json status="status", method="request.method" | method="POST" | status=~"401|429"'
+until_is 1 count '| json status="status" | status >= 500'
+until_is 0 count '| json seconds="duration" | seconds > 2'
+until_is 512 count '| json seconds="duration" | seconds < 2'
+until_is 4 bash -c "fail2ban-client status holiday-planner-login | sed -n 's/.*Total failed:[[:space:]]*//p'"
+loki query_range --data-urlencode 'query={service="caddy"} != "/fill/"' --data-urlencode limit=100 >/root/sent.json
+if grep -iE 'Tok3nSecret|S3cret' /root/sent.json; then fail "a secret was sent"; fi
+if grep -q too-old /root/sent.json; then fail "a line older than a week was sent"; fi
+python3 - <<'PY' || fail "the lines sent are not right"
+import json
+streams = json.load(open("/root/sent.json"))["data"]["result"]
+extra = set().union(*(s["stream"] for s in streams)) - {"service", "service_name", "filename", "detected_level"}
+assert not extra, extra
+for stream in streams:
+    for ns, line in stream["values"]:
+        assert abs(int(ns) / 1e9 - json.loads(line)["ts"]) < 0.001, (ns, line)
+PY
+echo "container-test: all twelve right"
 CHECKS

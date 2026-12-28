@@ -259,6 +259,8 @@ $domain {
 			request>headers>Referer delete
 			request>headers>Next-Url delete
 			request>headers>Next-Router-State-Tree delete
+			resp_headers>Location regexp (/invites?/)[^/?]+ \${1}REDACTED
+			resp_headers>Refresh regexp (/invites?/)[^/?]+ \${1}REDACTED
 			resp_headers>X-Middleware-Rewrite regexp (/invites?/)[^/?]+ \${1}REDACTED
 			wrap json
 		}
@@ -380,7 +382,7 @@ backup_reader() {
   say "uid 1000, which can read the backups: $(getent passwd 1000 | cut -d: -f1 || echo 'no account')"
 }
 
-# Grafana Alloy sends the app's container logs and the server's figures to Grafana Cloud (NFR-31),
+# Grafana Alloy sends the app's container logs, Caddy's access logs and the server's figures to Grafana Cloud (NFR-31),
 # only when the keys file is there. Updated by hand, like Docker (see the README).
 monitoring() {
   local name
@@ -406,7 +408,7 @@ EOF
   alloy validate "$ALLOY_CONFIG"
   put /etc/alloy/config.alloy 644 <"$ALLOY_CONFIG"
   # systemd reads the keys as root, so the alloy user needs no access to the file. Alloy reads
-  # Docker's json-file logs (root's) with read access to files only, not with the Docker socket,
+  # Docker's json-file logs (root's) and Caddy's access logs (caddy's, 0600) with read access to files only, not with the Docker socket,
   # which would make it root; homes, the app's folder (.env, backups) and Docker's volumes (the
   # database) stay out of its reach.
   put /etc/systemd/system/alloy.service.d/holiday-planner.conf 644 <<EOF

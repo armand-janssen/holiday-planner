@@ -696,10 +696,15 @@ points of interest (museum, other city, village, winery etc.), and by assigning 
 - NFR-31: In production the logs and the server's figures go to one monitoring service; the keys
   for it live on the server only. Grafana Alloy, installed by the set-up script with a
   configuration in the repository, sends the logs of the app's containers (labelled with their
-  service), the log of the deploy button's updates (NFR-28) and the server's processor, memory and disk figures to Grafana Cloud; it reads the keys
+  service), the log of the deploy button's updates (NFR-28), Caddy's access log of every site and the server's processor, memory and disk figures to Grafana Cloud; it reads the keys
   from a file only root can read, and without that file the script skips it and says so. Grafana
   Cloud also checks `/api/health` (NFR-30) from outside and alerts when the app is down or the disk is over 80%
   full (see "Monitoring" in the README).
+  The access log is sent whole, with the visitor's IP address, user agent and request path in each
+  line (chosen in December 2026, over shortening the address or sending selected fields), because
+  Grafana Cloud keeps it only briefly: 14 days, fixed on the free plan. Only secrets are left out:
+  invitation tokens, cookies and authorization headers are redacted before a line leaves the
+  server. Address, path and status are never labels.
 
 ### 5.1 Testing
 - NFR-20: Unit tests cover the logic in frontend and backend (e.g. coordinate helper,
