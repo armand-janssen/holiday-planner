@@ -137,6 +137,8 @@ answer=$(curl -sk --retry 10 --retry-all-errors --retry-delay 1 --resolve planne
 kill "$caddy_pid" && wait "$caddy_pid" || true
 grep -qi '^x-middleware-rewrite: app:///auth/login' <<<"$answer" || fail "the rewrite header is not masked: $answer"
 if grep -q 'api:3001' <<<"$answer"; then fail "the answer names the API's address: $answer"; fi
+grep -qF '"X-Middleware-Rewrite":["app:///auth/login"]' /var/log/caddy/planner.example.test.access.log ||
+  fail "the access log does not hold the masked header: $(cat /var/log/caddy/planner.example.test.access.log)"
 found=$(fail2ban-regex /var/log/caddy/planner.example.test.access.log /etc/fail2ban/filter.d/holiday-planner-login.conf)
 grep -q '^Lines: 1 lines, 0 ignored, 1 matched' <<<"$found" ||
   fail "fail2ban does not find the failed login: $(cat /var/log/caddy/planner.example.test.access.log)"
