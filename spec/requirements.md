@@ -135,6 +135,10 @@ points of interest (museum, other city, village, winery etc.), and by assigning 
   The stay's page shows what is filled in to everyone who may see the trip: price and availability as chips, the
   notes with their line breaks, the website as a link. With one option they are with the stay's facts and nothing
   is said about options; with more they are in the row of each option (FR-81).
+  On the timeline (FR-83) and the Stays tab (FR-80) each stay shows, to everyone who sees the trip, a chip with the
+  availability of its chosen option when it has one, and with two or more options a chip with their number. There the
+  chip "full" has a warning sign and is the notice itself; that another option is booked and the chosen one is not is a
+  short notice under the chips. The trip's map, the strips and the trip list show nothing about options.
 - FR-06: Each trip has a travel mode for the legs between home, stays and crossings: car, caravan or camper.
   Caravan and camper use the car route and its distance. Each has a highest average speed (settings,
   defaults: caravan 80 km/h, camper 100 km/h): a leg takes the larger of the car's time and its distance
@@ -290,10 +294,12 @@ points of interest (museum, other city, village, winery etc.), and by assigning 
   Opening the tab asks no outside service anything.
 - FR-43: From 6 POIs in the trip the POIs tab has a search field and filters above its list, and from 6 stays
   so has the Stays tab; a shorter list has neither. Everyone who sees the trip can use them. The search finds
-  parts of the name, the address and, of a POI, the notes: capitals and accents make no difference
+  parts of the name, the address and the notes: capitals and accents make no difference
   ("goteborg" finds "Göteborg", "tromso" finds "Tromsø"), and of several words each must be found, wherever.
+  A stay is found by any of its options (FR-09), chosen or not; of several words each must be found in the same option. A
+  stay found only by options that are not chosen names the one that matches, the first one added when several do ("also: Camping B").
   POIs are filtered by category (one or more, of those the trip's POIs have, disabled ones too) and by stay (all, one, or "Not
-  assigned to a stay"), stays by type (one or more, of those the trip's stays have). The list shows, while
+  assigned to a stay"), stays by the type of their chosen option (one or more, of those the trip's stays have). The list shows, while
   typing, what matches the search and all filters; a group without a match is hidden, and without any match a
   message says so, not the one of an empty trip. While something is typed or chosen it says how many match ("8 of 43 POIs"),
   to a screen reader once the typing stops, and one button clears the search and all filters. A chosen category,
@@ -459,6 +465,7 @@ points of interest (museum, other city, village, winery etc.), and by assigning 
   the journey (FR-08): each with its harbours ("Kiel → Göteborg") as the link to its page, its dates, the times when known and
   the nights on board, with "add a crossing" for someone who may edit; a reader of a trip without
   crossings does not see that card.
+  A stay's row has its type and dates as chips, then those about its options, with the notice under them (FR-09).
   Each stay on the Stays tab and each POI on the POIs tab has a "show on map" button for everyone who sees the trip: it
   shows the place on the map as FR-33 says, and on a phone scrolls the page to the map. The open tab stays open, on a wide
   screen the list stays where it is, and while selecting POIs (FR-12) it does not select the row.
@@ -542,7 +549,8 @@ points of interest (museum, other city, village, winery etc.), and by assigning 
   stay and crossing in the order of the journey (FR-21), back home, from top to bottom, as an ordered list in reading order.
   Home is the first step; then for each leg a connector with the travel mode's icon and the leg's
   distance and travel time as chips (FR-25), then the stay or crossing it leads to as a card. A stay's card: the icon of its
-  type, its name as the link to its page, its type, dates and number of nights as chips, its
+  type, its name as the link to its page, its type, dates and number of nights as chips, then
+  those about its options, with the notice under them (FR-09), its
   picture when one is stored (its place's own of FR-18, else its example photo of FR-19), and its
   POIs grouped per day of the stay in their order (FR-50 to FR-52), then those without a day
   under "no day"; POIs without a stay are not on the timeline. A crossing's card: a ship as its icon,

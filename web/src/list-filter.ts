@@ -1,3 +1,5 @@
+import { chosenOption, type Stay, type StayOption } from "@holiday-planner/shared";
+
 /** From how many POIs or stays the trip's page offers to search and filter them: a shorter list stays calm. */
 export const FILTER_FROM = 6;
 
@@ -41,3 +43,10 @@ export function matches(
   const text = fold([item.place.name, item.place.address ?? "", item.notes ?? ""].join("\n"));
   return fold(search).split(/\s+/).every((word) => text.includes(word));
 }
+
+/**
+ * The option by which a stay matches all the filters, undefined when it does not: the chosen one when that has every word of the
+ * search, else the first one added that has them all. A filter on type is about the chosen one, which gives the stay its type.
+ */
+export const foundOption = (filters: Filters, stay: Pick<Stay, "type" | "options">): StayOption | undefined =>
+  [chosenOption(stay), ...stay.options].find(({ place, notes }) => matches(filters, { place, notes, kind: stay.type }));
