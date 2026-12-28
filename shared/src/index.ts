@@ -89,7 +89,7 @@ export type TripWithRole = Trip & { role: TripRole };
 
 /**
  * A trip in the trip list: with whether it has a header photo of its own (FR-82), the dates of its
- * stays and of its crossings in date order for its timeline strip (FR-83), and its owner's name in an admin's list of all trips.
+ * stays that have them and of its crossings in date order for its timeline strip (FR-83), and its owner's name in an admin's list of all trips.
  */
 export type ListedTrip = TripWithRole & { headerPhoto: boolean; stays: StayDates[]; crossings: CrossingDates[]; ownerName?: string };
 

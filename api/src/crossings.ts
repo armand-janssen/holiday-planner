@@ -1,5 +1,6 @@
 import {
   crossingDatesProblem,
+  hasDates,
   inJourneyOrder,
   type ApiError,
   type Crossing,
@@ -83,7 +84,7 @@ export function saveCrossing(
     // A crossing the trip does not have is not found, whatever its new dates would be.
     if (crossingId !== undefined && !steps.crossings.some((crossing) => crossing.id === crossingId)) return "not_found";
     // The other crossings: a crossing that is changed does not conflict with itself.
-    const problem = crossingDatesProblem(input, steps.trip, steps.stays, steps.crossings.filter((crossing) => crossing.id !== crossingId));
+    const problem = crossingDatesProblem(input, steps.trip, steps.stays.filter(hasDates), steps.crossings.filter((crossing) => crossing.id !== crossingId));
     if (problem) return problem;
     const place = ({ name, lat, lon, osm, address, mapsQuery }: MappedPlace) => [name, lat, lon, osm?.type ?? null, osm?.id ?? null, address, mapsQuery];
     const values = [...place(input.from), ...place(input.to), input.departureDate, input.arrivalDate, input.departureTime, input.arrivalTime, tripId];

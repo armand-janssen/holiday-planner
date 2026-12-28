@@ -11,6 +11,18 @@ export type StayType = (typeof STAY_TYPES)[number];
 /** The nights of a stay: calendar dates (`2026-07-04`), without time or time zone. */
 export type StayDates = { arrivalDate: string; departureDate: string };
 
+/** The dates of a stay without dates: a place that is kept before it is known when, and no step of the journey. It has neither date. */
+export type NoStayDates = { arrivalDate: null; departureDate: null };
+
+/** The stays among `S` that have dates. */
+export type WithDates<S extends StayDates | NoStayDates> = Extract<S, StayDates>;
+
+/**
+ * Whether a stay has dates. Only then it is a step of the journey: the date rules, the legs, the timeline, the strip and
+ * the start dates of a form take stays with dates, so whoever has all stays of a trip filters them with this first.
+ */
+export const hasDates = <S extends StayDates | NoStayDates>(stay: S): stay is WithDates<S> => stay.arrivalDate !== null;
+
 /** The codes of how it stands with an option: we asked, it has room, it is full, we booked it. */
 export const AVAILABILITIES = ["asked", "available", "full", "booked"] as const;
 
@@ -33,8 +45,8 @@ export type StayOption = {
   availability: Availability | null;
 };
 
-/** A stay as the API gives it: where you sleep, and from when to when. `type` and `place` are those of its chosen option. */
-export type Stay = StayDates & { id: string; type: StayType; place: MappedPlace; options: StayOption[] };
+/** A stay as the API gives it: where you sleep, and from when to when, both null when it has no dates. `type` and `place` are those of its chosen option. */
+export type Stay = (StayDates | NoStayDates) & { id: string; type: StayType; place: MappedPlace; options: StayOption[] };
 
 /** The option of a stay the trip is planned with. */
 export const chosenOption = (stay: Pick<Stay, "options">) => stay.options.find(({ chosen }) => chosen)!;

@@ -1,10 +1,10 @@
-import type { Coordinates, Crossing, Stay } from "@holiday-planner/shared";
+import type { Coordinates, Crossing, Stay, WithDates } from "@holiday-planner/shared";
 import { expect, test } from "vitest";
 import { optionDrives, travelSpeeds, tripLegs } from "./legs.ts";
 import type { Router } from "./routing.ts";
 
 const home = { name: "Thuis", lat: 52.08, lon: 4.3 };
-const stayAt = (id: string, name: string, lat: number, lon: number): Stay => {
+const stayAt = (id: string, name: string, lat: number, lon: number): WithDates<Stay> => {
   // With an OpenStreetMap object, which a leg's ends leave out.
   const kind = { type: "camping" as const, place: { name, lat, lon, osm: { type: "N" as const, id: 1 }, address: null, mapsQuery: null } };
   return {
@@ -208,7 +208,7 @@ test("a crossing gives the drives to and from its harbours, for the travel mode;
 });
 
 /** A stay at `latitudes`, an option at each; the one at `chosen` is the chosen one. */
-const stayWithOptions = (id: string, latitudes: number[], chosen: number): Stay => {
+const stayWithOptions = (id: string, latitudes: number[], chosen: number): WithDates<Stay> => {
   const options = latitudes.map((lat) => ({ ...stayAt(id, `At ${lat}`, lat, 5).options[0]!, id: `at-${lat}`, chosen: lat === chosen }));
   return { ...stayAt(id, `At ${chosen}`, chosen, 5), options };
 };
@@ -249,4 +249,14 @@ test("after the first unavailable drive no further ones are asked for; the cache
   ]);
   expect(asked).toEqual(["driving-car 45,5 > 50,5"]);
   expect(users).toEqual(["7", "7", "7"]);
+});
+
+test("the options of a stay without dates, no step of the journey, have no drives and nothing is asked for", async () => {
+  const { router, asked } = fakeRouter();
+  const stay: Stay = { ...stayWithOptions("9", [45, 44], 44), arrivalDate: null, departureDate: null };
+  expect(await optionDrives({ home, travelMode: "car" }, [berk, maas], stay, router)).toEqual([
+    { optionId: "at-45", before: null, after: null },
+    { optionId: "at-44", before: null, after: null },
+  ]);
+  expect(asked).toEqual([]);
 });

@@ -5,6 +5,7 @@ import {
   HEALTH_PATH,
   LANGUAGES,
   MAX_PHOTO_WORDS,
+  hasDates,
   journey,
   NO_DETAILS,
   parseCoordinates,
@@ -625,7 +626,7 @@ export function createApp(
         if (!trip) return;
         // Always an answer: a leg whose route cannot be had says so itself.
         const [stays, crossings] = await Promise.all([listStays(db, tripId), listCrossings(db, tripId)]);
-        return sendJson(response, 200, await tripLegs(trip, journey(stays, crossings), router, travelSpeeds, session.id));
+        return sendJson(response, 200, await tripLegs(trip, journey(stays.filter(hasDates), crossings), router, travelSpeeds, session.id));
       }
       // The drives of a stay's options, each from the step before and to the step after: only asked for to compare them.
       const comparedStay = new RegExp(`^/stays/(${idRule})/options/drives$`).exec(inTrip)?.[1];
@@ -635,7 +636,7 @@ export function createApp(
         const [stays, crossings] = await Promise.all([listStays(db, tripId), listCrossings(db, tripId)]);
         const stay = stays.find(({ id }) => id === comparedStay);
         if (!stay) return notFound();
-        return sendJson(response, 200, await optionDrives(trip, journey(stays, crossings), stay, router, travelSpeeds, session.id));
+        return sendJson(response, 200, await optionDrives(trip, journey(stays.filter(hasDates), crossings), stay, router, travelSpeeds, session.id));
       }
       // The travel times from a stay to its POIs, by car, by bike and on foot.
       const travelStay = /^\/stays\/([1-9]\d{0,17})\/travel-times$/.exec(inTrip)?.[1];
@@ -643,6 +644,8 @@ export function createApp(
         if (!(await tripFor("view"))) return;
         const stay = (await listStays(db, tripId)).find(({ id }) => id === travelStay);
         if (!stay) return notFound();
+        // A stay without dates is no step of the journey: nothing is calculated from it.
+        if (!hasDates(stay)) return sendJson(response, 200, []);
         const pois = (await listPois(db, tripId)).filter((poi) => poi.stayId === stay.id);
         // Always an answer: a pair whose travel time cannot be had says so itself.
         return sendJson(response, 200, await stayTravelTimes(stay, pois, router, limits, session.id));

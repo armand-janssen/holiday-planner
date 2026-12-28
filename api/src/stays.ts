@@ -3,11 +3,13 @@ import {
   MAX_OPTIONS,
   MAX_PRICE_CENTS,
   STAY_TYPES,
+  hasDates,
   poisOutsideStay,
   stayDatesProblem,
   stayHasNight,
   type ApiError,
   type ListedStay,
+  type NoStayDates,
   type Stay,
   type StayDates,
   type StayOption,
@@ -27,8 +29,8 @@ export type OptionInput = Omit<StayOption, "id" | "chosen">;
 /** What a user may fill in about an option of a stay, besides its type and place. */
 type OptionFacts = Omit<OptionInput, "type" | "place">;
 
-/** What a user fills in for a stay: its dates, and its chosen option. */
-export type StayInput = StayDates & OptionInput;
+/** What a user fills in for a stay: its dates, or none, and its chosen option. */
+export type StayInput = (StayDates | NoStayDates) & OptionInput;
 
 /** The facts of an option in a request body, or the error to answer with. Left out, null and empty all mean none. */
 function optionFactsInput(body: Record<string, unknown>): OptionFacts | ApiError {
@@ -71,17 +73,26 @@ export function optionInput(body: Record<string, unknown>): OptionInput | ApiErr
 export const optionIdInput = ({ optionId }: Record<string, unknown>) =>
   optionId === undefined ? undefined : typeof optionId === "string" && idPattern.test(optionId) ? optionId : "0";
 
+/** The dates of a stay in a request body, or the error to answer with: null for both is a stay without dates, a date that is left out is not. */
+function stayDatesInput(body: Record<string, unknown>): StayDates | NoStayDates | ApiError {
+  if (body.arrivalDate === null && body.departureDate === null) return { arrivalDate: null, departureDate: null };
+  // One of the two null: that one is missing.
+  const dates = datesInput({ arrivalDate: body.arrivalDate ?? "", departureDate: body.departureDate ?? "" }, "arrivalDate", "departureDate");
+  if ("reason" in dates) return { code: "validation_failed", ...dates };
+  const [arrivalDate, departureDate] = dates;
+  if (!stayHasNight({ arrivalDate, departureDate })) return { code: "validation_failed", field: "departureDate", reason: "not_after_arrival" };
+  return { arrivalDate, departureDate };
+}
+
 /** The stay in a request body, or the error to answer with. */
 export function stayInput(body: Record<string, unknown>): StayInput | ApiError {
   const typeAndPlace = typeAndPlaceInput(body);
   if ("code" in typeAndPlace) return typeAndPlace;
-  const dates = datesInput(body, "arrivalDate", "departureDate");
-  if ("reason" in dates) return { code: "validation_failed", ...dates };
-  const [arrivalDate, departureDate] = dates;
-  if (!stayHasNight({ arrivalDate, departureDate })) return { code: "validation_failed", field: "departureDate", reason: "not_after_arrival" };
+  const dates = stayDatesInput(body);
+  if ("code" in dates) return dates;
   const facts = optionFactsInput(body);
   if ("code" in facts) return facts;
-  return { ...typeAndPlace, arrivalDate, departureDate, ...facts };
+  return { ...typeAndPlace, ...dates, ...facts };
 }
 
 type OptionRow = PlaceColumns & {
@@ -93,11 +104,11 @@ type OptionRow = PlaceColumns & {
   url: string | null;
   availability: StayOption["availability"];
 };
-type Row = OptionRow & { id: string; arrival_date: string; departure_date: string };
+type Row = OptionRow & { id: string; dates: StayDates | NoStayDates };
 
 const optionColumns = `stay_options.id as option_id, stay_options.id = chosen_option_id as chosen, type, price_cents, notes, url, availability, ${placeColumns}`;
 // The dates as text, as for trips: a calendar date must not become a moment in the API's time zone.
-const columns = `stays.id, arrival_date::text, departure_date::text, ${optionColumns}`;
+const columns = `stays.id, json_build_object('arrivalDate', arrival_date::text, 'departureDate', departure_date::text) as dates, ${optionColumns}`;
 /** Every option of every stay: to select from, ordered by the option's id, which is the order they were added in. */
 const allOptions = "stays join stay_options on stay_options.stay_id = stays.id";
 
@@ -115,7 +126,7 @@ const toOption = (row: OptionRow): StayOption => ({
 /** A stay from its `rows`, one for each of its options. */
 function toStay(rows: Row[]): Stay {
   const chosen = rows.find((row) => row.chosen)!;
-  return { id: chosen.id, type: chosen.type, place: toPlace(chosen), arrivalDate: chosen.arrival_date, departureDate: chosen.departure_date, options: rows.map(toOption) };
+  return { id: chosen.id, type: chosen.type, place: toPlace(chosen), ...chosen.dates, options: rows.map(toOption) };
 }
 
 // What a user fills in for an option: its columns, and their values as the parameters $1 to $12.
@@ -125,7 +136,7 @@ const inputValues = ({ type, place, priceCents, notes, url, availability }: Opti
   [type, place.name, place.lat, place.lon, place.osm?.type ?? null, place.osm?.id ?? null, place.address, place.mapsQuery, priceCents, notes, url, availability];
 
 /**
- * The stays of a trip that `accessTrip` allowed, in order of arrival: there is no other order. Each
+ * The stays of a trip that `accessTrip` allowed, in order of arrival, then those without dates in the order they were added. Each
  * says which picture is stored for it, from the database alone: nothing is fetched for it.
  */
 export async function listStays(db: Db, tripId: string): Promise<ListedStay[]> {
@@ -135,7 +146,7 @@ export async function listStays(db: Db, tripId: string): Promise<ListedStay[]> {
          when exists (select from place_details d where d.osm_type = stay_options.osm_type and d.osm_id = stay_options.osm_id and d.picture is not null) then 'place'
          when exists (select from example_photos e where e.option_id = stay_options.id) then 'example'
        end as picture
-     from ${allOptions} where trip_id = $1 order by arrival_date, stay_options.id`,
+     from ${allOptions} where trip_id = $1 order by arrival_date nulls last, stays.id, stay_options.id`,
     [tripId],
   );
   return [...new Set(found.rows.map(({ id }) => id))].map((stayId) => {
@@ -173,8 +184,8 @@ export function saveStay(
     if (stayId !== undefined && !steps.stays.some((stay) => stay.id === stayId)) return "not_found";
     // Nor is an option the stay does not have. The trip is held, so the option is there until the end, unless its stay goes.
     if (optionId !== undefined && (await transaction.query("select from stay_options where stay_id = $1 and id = $2", [stayId, optionId])).rowCount === 0) return "not_found";
-    // The other stays: a stay that is changed does not overlap itself.
-    const problem = stayDatesProblem(input, steps.trip, steps.stays.filter((stay) => stay.id !== stayId), steps.crossings);
+    // Without dates there is no date rule. The other stays: a stay that is changed does not overlap itself.
+    const problem = hasDates(input) && stayDatesProblem(input, steps.trip, steps.stays.filter(hasDates).filter((stay) => stay.id !== stayId), steps.crossings);
     if (problem) return problem;
     // The stay before its option, as removing a stay locks them.
     const saved = await transaction.query<{ stay_id: string }>(
@@ -188,9 +199,9 @@ export function saveStay(
     );
     const id = saved.rows.at(0)?.stay_id;
     if (!id) return "not_found";
-    // POIs planned on a day the stay no longer has go to no day.
+    // POIs planned on a day the stay no longer has go to no day: all of them when it has no dates.
     const planned = await transaction.query<{ id: string; day: string }>("select id, day::text from pois where stay_id = $1 and day is not null", [id]);
-    const outside = poisOutsideStay(planned.rows, input).map(({ id }) => id);
+    const outside = (hasDates(input) ? poisOutsideStay(planned.rows, input) : planned.rows).map(({ id }) => id);
     if (outside.length > 0) await transaction.query("update pois set day = null, day_order = null where id = any($1::bigint[])", [outside]);
     return readStay(transaction, id);
   }).catch((error: unknown) => {

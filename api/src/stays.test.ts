@@ -40,9 +40,22 @@ test("the place is an object with coordinates on earth and a name of 1 to 100 ch
 test.each(["arrivalDate", "departureDate"])("%s is a real calendar date, written as 2026-07-04", (field) => {
   expect(stayInput({ ...berk, [field]: undefined })).toEqual(refused(field, "required"));
   expect(stayInput({ ...berk, [field]: "" })).toEqual(refused(field, "required"));
-  for (const value of ["2026-02-30", "2026-13-01", "2026-7-4", "04-07-2026", "2026-07-04T00:00:00Z", " 2026-07-04", 20260704, null]) {
+  // One date without the other.
+  expect(stayInput({ ...berk, [field]: null })).toEqual(refused(field, "required"));
+  for (const value of ["2026-02-30", "2026-13-01", "2026-7-4", "04-07-2026", "2026-07-04T00:00:00Z", " 2026-07-04", 20260704]) {
     expect(stayInput({ ...berk, [field]: value })).toEqual(refused(field, "invalid"));
   }
+});
+
+test("a stay is without dates only when both are null; the refusals keep their order", () => {
+  const none = { arrivalDate: null, departureDate: null };
+  expect(stayInput({ ...berk, ...none })).toMatchObject({ type: "camping", ...none });
+  expect(stayInput({ ...berk, arrivalDate: undefined, departureDate: undefined })).toEqual(refused("arrivalDate", "required"));
+  expect(stayInput({ ...berk, arrivalDate: null, departureDate: undefined })).toEqual(refused("arrivalDate", "required"));
+  expect(stayInput({ ...berk, arrivalDate: undefined, departureDate: null })).toEqual(refused("arrivalDate", "required"));
+  expect(stayInput({ ...berk, arrivalDate: "2026-02-30", departureDate: null })).toEqual(refused("arrivalDate", "invalid"));
+  expect(stayInput({ ...berk, ...none, type: "tent" })).toEqual(refused("type", "invalid"));
+  expect(stayInput({ ...berk, ...none, priceCents: -1 })).toEqual(refused("priceCents", "invalid"));
 });
 
 test("a stay is at least one night: the departure date is after the arrival date", () => {
