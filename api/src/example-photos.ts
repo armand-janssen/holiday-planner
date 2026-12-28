@@ -11,6 +11,7 @@ import {
 import type { Db } from "./auth.ts";
 import { plainText } from "./commons.ts";
 import { fetchHeld, HttpError, under, Unusable } from "./held-download.ts";
+import { chosenStays } from "./osm-columns.ts";
 import { pictureType, type PictureType } from "./pictures.ts";
 
 // Example photos from Pixabay (FR-19, NFR-18): the search, the thumbnails and the download of the
@@ -313,9 +314,9 @@ export function createPhotoSearch({
   };
 }
 
-/** What has an example photo (a stay or POI) or a header photo (a trip), and the column of `example_photos` that names it. */
+/** What has an example photo (a stay, by its option, or a POI) or a header photo (a trip), and the column of `example_photos` that names it. */
 export type PhotoOwner = "stays" | "pois" | "trips";
-const ownerColumn = { stays: "stay_id", pois: "poi_id", trips: "trip_id" } as const;
+const ownerColumn = { stays: "option_id", pois: "poi_id", trips: "trip_id" } as const;
 
 // The English words for a stay's type: "other" says nothing. A POI's category has its own (`poi_categories`).
 const STAY_WORDS: Record<string, string> = { camping: "campsite", hotel: "hotel", bnb: "bed and breakfast" };
@@ -355,8 +356,12 @@ export function townFinder(town: (spot: Coordinates, timeoutMs: number) => Promi
   };
 }
 
-/** The place `id` of `owner` in the trip: the search words of its category or type and where it is; undefined when the trip has no such place. */
-export async function photoPlace(db: Db, owner: Exclude<PhotoOwner, "trips">, tripId: string, id: string): Promise<({ words: string } & Coordinates) | undefined> {
+/**
+ * The place `id` of `owner` in the trip: the search words of its category or type, where it is and
+ * whose example photo it has (the POI's id, or that of the stay's chosen option); undefined when the
+ * trip has no such place.
+ */
+export async function photoPlace(db: Db, owner: Exclude<PhotoOwner, "trips">, tripId: string, id: string): Promise<({ ownerId: string; words: string } & Coordinates) | undefined> {
   if (owner === "pois") {
     // A category without words of its own is searched for by its English name; "other" says nothing.
     const found = await db.query<{ words: string } & Coordinates>(
@@ -364,23 +369,27 @@ export async function photoPlace(db: Db, owner: Exclude<PhotoOwner, "trips">, tr
          as words, lat, lon from pois join poi_categories on code = category where trip_id = $1 and id = $2`,
       [tripId, id, OTHER_CATEGORY],
     );
-    return found.rows.at(0);
+    const poi = found.rows.at(0);
+    return poi && { ...poi, ownerId: id };
   }
-  const found = await db.query<{ type: string } & Coordinates>("select type, lat, lon from stays where trip_id = $1 and id = $2", [tripId, id]);
+  const found = await db.query<{ option_id: string; type: string } & Coordinates>(
+    `select chosen_option_id as option_id, type, lat, lon from ${chosenStays} where trip_id = $1 and stays.id = $2`,
+    [tripId, id],
+  );
   const stay = found.rows.at(0);
-  return stay && { words: STAY_WORDS[stay.type] ?? "", lat: stay.lat, lon: stay.lon };
+  return stay && { ownerId: stay.option_id, words: STAY_WORDS[stay.type] ?? "", lat: stay.lat, lon: stay.lon };
 }
 
 /** A place's example photo as kept: its credit, and the file in the picture store with its type. */
 export type StoredExamplePhoto = ExamplePhoto & { file: string; type: PictureType };
 
-/** The example photo of the place `id` of `owner`, which `photoPlace` found in the trip; null when it has none. */
+/** The example photo of `id` of `owner`, the `ownerId` that `photoPlace` found in the trip; null when it has none. */
 export async function storedPhoto(db: Db, owner: PhotoOwner, id: string): Promise<StoredExamplePhoto | null> {
   const found = await db.query<StoredExamplePhoto>(`select file, type, photographer, page from example_photos where ${ownerColumn[owner]} = $1`, [id]);
   return found.rows.at(0) ?? null;
 }
 
-/** Keeps `photo` as the example photo of the place `id` of `owner`, and answers the file it replaced, if any. */
+/** Keeps `photo` as the example photo of `id` of `owner` (as `storedPhoto`), and answers the file it replaced, if any. */
 export async function keepPhoto(db: Db, owner: PhotoOwner, id: string, photo: StoredExamplePhoto & { pixabayId: number }): Promise<string | null> {
   const column = ownerColumn[owner];
   // The old row's file comes back in the same statement, so no other change can come in between.
@@ -394,7 +403,7 @@ export async function keepPhoto(db: Db, owner: PhotoOwner, id: string, photo: St
   return replaced.rows[0]?.file ?? null;
 }
 
-/** Removes the example photo of the place `id` of `owner`, and answers its file, if it had one. */
+/** Removes the example photo of `id` of `owner` (as `storedPhoto`), and answers its file, if it had one. */
 export async function dropPhoto(db: Db, owner: PhotoOwner, id: string): Promise<string | null> {
   const removed = await db.query<{ file: string }>(`delete from example_photos where ${ownerColumn[owner]} = $1 returning file`, [id]);
   return removed.rows[0]?.file ?? null;
@@ -402,6 +411,6 @@ export async function dropPhoto(db: Db, owner: PhotoOwner, id: string): Promise<
 
 /** Removes the example and header photos whose place or trip is gone, and answers their files. */
 export async function dropUnusedPhotos(db: Db): Promise<string[]> {
-  const removed = await db.query<{ file: string }>("delete from example_photos where stay_id is null and poi_id is null and trip_id is null returning file");
+  const removed = await db.query<{ file: string }>("delete from example_photos where option_id is null and poi_id is null and trip_id is null returning file");
   return removed.rows.map(({ file }) => file);
 }

@@ -340,6 +340,31 @@ test("assigning waits for a stay or a POI that is being removed, and is then ref
   }
 });
 
+test("removing a stay while its POIs are being assigned waits for that, and neither ends in a deadlock", async () => {
+  const { owner, path } = await ownerWithTrip();
+  const stayId = (await owner("POST", `${path}/stays`, berk)).body.id;
+  const poi = (await owner("POST", `${path}/pois`, { ...museum, stayId })).body;
+  const waiting = (count: number) =>
+    vi.waitFor(async () => expect((await db.query("select 1 from pg_stat_activity where datname = $1 and wait_event_type = 'Lock'", [name])).rowCount).toBe(count));
+  const other = await db.connect();
+  let answers: Promise<{ status: number }[]>;
+  try {
+    // The POI is held, so the assignment stops halfway, and the removal starts while it has what it locked first.
+    await other.query("begin");
+    await other.query("select from pois where id = $1 for update", [poi.id]);
+    const assigning = owner("PUT", `${path}/pois/stay`, { poiIds: [poi.id], stayId });
+    await waiting(1);
+    answers = Promise.all([assigning, owner("DELETE", `${path}/stays/${stayId}`)]);
+    await waiting(2);
+    await other.query("commit");
+  } finally {
+    other.release();
+  }
+  expect((await answers).map(({ status }) => status)).toEqual([204, 204]);
+  expect((await owner("GET", `${path}/pois`)).body).toEqual([{ ...poi, stayId: null }]);
+  expect((await db.query("select from stay_options")).rowCount).toBe(0);
+});
+
 test("deleting a trip removes its POIs and stays, and leaves those of other trips", async () => {
   const { owner, path } = await ownerWithTrip();
   const otherPath = `/trips/${(await owner("POST", "/trips", summer)).body.id}`;

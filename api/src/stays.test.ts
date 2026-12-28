@@ -80,6 +80,6 @@ test("a stay that the database's own overlap rule refuses is an overlap, not a f
 });
 
 test("anything else the database refuses is still a failure", async () => {
-  const { db } = databaseRefusing(Object.assign(new Error("stays_on_earth"), { constraint: "stays_on_earth" }));
-  await expect(saveStay(db, "5", berk as Parameters<typeof saveStay>[2])).rejects.toThrow("stays_on_earth");
+  const { db } = databaseRefusing(Object.assign(new Error("stay_options_on_earth"), { constraint: "stay_options_on_earth" }));
+  await expect(saveStay(db, "5", berk as Parameters<typeof saveStay>[2])).rejects.toThrow("stay_options_on_earth");
 });

@@ -642,9 +642,9 @@ export function createApp(
         const trip = await tripFor(action);
         if (!trip) return;
         const owner = (photoTable ?? "trips") as PhotoOwner;
-        const ownerId = photoPlaceId ?? tripId;
         const place = photoTable ? await photoPlace(db, photoTable as "stays" | "pois", tripId, photoPlaceId) : undefined;
         if (photoTable && !place) return notFound();
+        const ownerId = place?.ownerId ?? tripId;
         const refuse = (failure: keyof typeof photoRefusals) => sendError(response, photoRefusals[failure][0], { code: photoRefusals[failure][1] });
         if (method === "GET") {
           const stored = await storedPhoto(db, owner, ownerId);

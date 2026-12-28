@@ -96,6 +96,12 @@ points of interest (museum, other city, village, winery etc.), and by assigning 
   it and remove it. Changing it opens the same form with everything filled in; only what the user
   changed changes, so a harbour left alone keeps its location, address, OpenStreetMap reference and Google
   Maps text. The date rule applies as for a new one, and a crossing does not conflict with itself.
+- FR-09: The place of a stay is an option (Dutch: "optie") of that stay. The stay is the period: its
+  trip, its dates, its POIs and their day plan. The option is the place: its type, its place (name,
+  coordinates, OpenStreetMap reference, address, Google Maps text) and its example photo (FR-19).
+  Every stay has one option, the chosen one, and the database refuses a stay without a chosen option or
+  with two. Everything that uses a stay's place, name or type uses the chosen option's, and changing
+  the stay's type or place changes that option. An option goes with its stay.
 - FR-06: Each trip has a travel mode for the legs between home, stays and crossings: car, caravan or camper.
   Caravan and camper use the car route; the travel time is multiplied by a fixed factor
   (configurable, defaults: caravan 1.3, camper 1.15). The distance is unchanged.
@@ -764,11 +770,12 @@ Fallback (future): self-host OpenRouteService or Valhalla in Docker for unlimite
 - Invite: id, token, tripId, permission (writer | reader), createdBy, expiresAt, revokedAt
   (only the token's hash is stored; the id names a link in the owner's list and when revoking it)
 - Session: id, userId, expiresAt
-- Stay: id, tripId, type (camping | hotel | b&b | other), place (Place), arrive, depart,
+- Stay: id, tripId, arrive, depart, chosenOptionId (always one of its own options, FR-09)
+- StayOption: id, stayId, type (camping | hotel | b&b | other), place (Place),
   osmType (N | W | R, optional), osmId (optional; both or neither), address (optional),
-  mapsQuery (optional; only with osmType and osmId)
+  mapsQuery (optional; only with osmType and osmId); removed with its stay
 - Crossing: id, tripId, from (Place) and to (Place), each with osmType, osmId, address and mapsQuery
-  as a stay's, departureDate, arrivalDate, departureTime (optional), arrivalTime (optional); removed
+  as a stay option's, departureDate, arrivalDate, departureTime (optional), arrivalTime (optional); removed
   with its trip
 - Poi: id, tripId, stayId (optional), day (date, optional), dayOrder, name, lat, lon,
   category (the code of a PoiCategory), url, notes, source (search | map-click | coordinates),
@@ -779,7 +786,7 @@ Fallback (future): self-host OpenRouteService or Valhalla in Docker for unlimite
   cannot be removed
 - PlaceDetails (cache): osmType, osmId, descriptions (per UI language), website, openingHours,
   picture (optional: file, type, author, licence, licenceUrl, page), fetchedAt
-- ExamplePhoto: stayId, poiId or tripId (one place, or a trip for its header photo of FR-82; all
+- ExamplePhoto: optionId (of a stay), poiId or tripId (one place, or a trip for its header photo of FR-82; all
   null once it is gone, then removed with its file), file, type, photographer, page (optional), pixabayId
 - Leg (cache): fromLat, fromLon, toLat, toLon,
   profile (driving-car | cycling-regular | foot-walking),
