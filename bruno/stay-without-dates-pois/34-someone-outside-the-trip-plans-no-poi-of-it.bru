@@ -1,0 +1,25 @@
+meta {
+  name: Someone outside the trip plans no POI of it
+  type: http
+  seq: 34
+}
+
+put {
+  url: {{apiUrl}}/trips/{{loosePoisTripId}}/pois/{{loosePoisOneId}}/day
+  body: json
+  auth: none
+}
+
+body:json {
+  {"day": "2026-07-06"}
+}
+
+assert {
+  res.status: eq 404
+}
+
+tests {
+  test("the refusal says why", function () {
+    expect(res.getBody()).to.eql({ code: "not_found" });
+  });
+}

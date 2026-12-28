@@ -1,0 +1,25 @@
+meta {
+  name: The owner moves the planned POI to the stay without dates
+  type: http
+  seq: 15
+}
+
+put {
+  url: {{apiUrl}}/trips/{{loosePoisTripId}}/pois/{{loosePoisOneId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {"place": {"name": "Een", "lat": {{loosePoisPoi}}, "lon": 5}, "category": "museum", "source": "map-click", "stayId": "{{loosePoisStayId}}"}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("assigned, without a day or order", function () {
+    expect(res.getBody()).to.include({ stayId: bru.getVar("loosePoisStayId"), day: null, dayOrder: null });
+  });
+}

@@ -1,0 +1,25 @@
+meta {
+  name: Someone outside the trip assigns no POIs to it together
+  type: http
+  seq: 33
+}
+
+put {
+  url: {{apiUrl}}/trips/{{loosePoisTripId}}/pois/stay
+  body: json
+  auth: none
+}
+
+body:json {
+  {"poiIds": ["{{loosePoisOneId}}", "{{loosePoisTwoId}}"], "stayId": "{{loosePoisStayId}}"}
+}
+
+assert {
+  res.status: eq 404
+}
+
+tests {
+  test("the refusal says why", function () {
+    expect(res.getBody()).to.eql({ code: "not_found" });
+  });
+}

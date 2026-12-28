@@ -1,0 +1,25 @@
+meta {
+  name: Someone not logged in assigns no POI to it
+  type: http
+  seq: 27
+}
+
+put {
+  url: {{apiUrl}}/trips/{{loosePoisTripId}}/pois/{{loosePoisOneId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {"place": {"name": "Een", "lat": {{loosePoisPoi}}, "lon": 5}, "category": "museum", "source": "map-click", "stayId": "{{loosePoisStayId}}"}
+}
+
+assert {
+  res.status: eq 401
+}
+
+tests {
+  test("the refusal says why", function () {
+    expect(res.getBody()).to.eql({ code: "not_authenticated" });
+  });
+}

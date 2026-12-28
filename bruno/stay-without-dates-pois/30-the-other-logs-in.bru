@@ -1,0 +1,23 @@
+meta {
+  name: The other logs in
+  type: http
+  seq: 30
+}
+
+post {
+  url: {{apiUrl}}/auth/login
+  body: json
+  auth: none
+}
+
+headers {
+  X-Forwarded-For: 203.0.113.115
+}
+
+body:json {
+  {"username": "loose-poi-other-{{runId}}", "password": "other-password-1"}
+}
+
+assert {
+  res.status: eq 200
+}

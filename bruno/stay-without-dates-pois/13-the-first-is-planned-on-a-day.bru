@@ -1,0 +1,19 @@
+meta {
+  name: The first is planned on a day
+  type: http
+  seq: 13
+}
+
+put {
+  url: {{apiUrl}}/trips/{{loosePoisTripId}}/pois/{{loosePoisOneId}}/day
+  body: json
+  auth: none
+}
+
+body:json {
+  {"day": "2026-07-06"}
+}
+
+assert {
+  res.status: eq 200
+}

@@ -1,0 +1,30 @@
+meta {
+  name: The owner creates a trip
+  type: http
+  seq: 8
+}
+
+post {
+  url: {{apiUrl}}/trips
+  body: json
+  auth: none
+}
+
+body:json {
+  {"name": "Loose", "startDate": "2026-07-04", "endDate": "2026-07-18", "travelMode": "car"}
+}
+
+assert {
+  res.status: eq 201
+}
+
+script:pre-request {
+  // Places of this run only, so no route is in the cache yet.
+  const lat = 30 + Math.floor(Math.random() * 1000000) / 100000;
+  const places = { A: 0.1, Loose: 1, Poi: 1.2 };
+  for (const [name, further] of Object.entries(places)) bru.setVar(`loosePois${name}`, Number((lat + further).toFixed(5)));
+}
+
+script:post-response {
+  bru.setVar("loosePoisTripId", res.getBody().id);
+}
