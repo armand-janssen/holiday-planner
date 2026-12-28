@@ -143,5 +143,5 @@ test("the database keeps the object whole: both type and id, or neither, and onl
   for (const [type, id] of [["W", null], [null, 5], ["X", 5], ["W", 0]]) {
     await expect(db.query("update pois set osm_type = $1, osm_id = $2 where trip_id = $3 and id = $4", [type, id, tripId, poi.id]), `${type} ${id}`).rejects.toThrow(/pois_osm/);
   }
-  await expect(db.query("update stays set osm_type = 'W', osm_id = null where trip_id = $1", [tripId])).rejects.toThrow(/stays_osm/);
+  await expect(db.query("update stay_options set osm_type = 'W', osm_id = null")).rejects.toThrow(/stay_options_osm/);
 });

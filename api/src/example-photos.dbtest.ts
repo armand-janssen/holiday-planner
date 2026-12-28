@@ -124,7 +124,7 @@ test("another photo replaces the first, whose file goes; removing it removes its
   await owner("PUT", `${poi}/example-photo`, { id: 1 });
   await owner("PUT", `${stay}/example-photo`, { id: 1 });
   const fileOf = async (column: string) => (await db.query(`select file from example_photos where ${column} is not null`)).rows[0]?.file;
-  const [first, stays] = [await fileOf("poi_id"), await fileOf("stay_id")];
+  const [first, stays] = [await fileOf("poi_id"), await fileOf("option_id")];
   await owner("PUT", `${poi}/example-photo`, { id: 2 });
   expect(readdirSync(dir).sort()).toEqual([await fileOf("poi_id"), stays].sort());
   expect(readdirSync(dir)).not.toContain(first);

@@ -93,7 +93,8 @@ have acceptance criteria as a checklist.
 
 ## Rules
 - **Terminology:** a place where you sleep is a `stay` (never "camping" as the
-  generic term); camping/hotel/b&b are stay types.
+  generic term); camping/hotel/b&b are stay types. An `option` is one of the places a stay can
+  be, the `chosen` one is the one that counts (never "alternative" or "sub-stay").
 - **i18n:** never hardcode user-facing text. Add the key to both `nl.json` and
   `en.json` in `/locales` and use the key. Fixed lists (stay types, travel
   modes, permissions) are stored as codes and translated in the UI. The POI categories are the

@@ -102,7 +102,7 @@ test("a stay keeps its address and its text for Google Maps through a save, and 
   const address = `${path}/stays/${added.body.id}`;
   expect(await owner("PUT", address, { ...found, place: { ...found.place, osm: null } })).toEqual({ status: 400, body: { code: "validation_failed", field: "mapsQuery", reason: "invalid" } });
   expect(await owner("PUT", address, plain)).toEqual({ status: 200, body: { id: added.body.id, ...plain } });
-  await expect(db.query("update stays set maps_query = 'x'")).rejects.toMatchObject({ constraint: "stays_maps_query_found" });
+  await expect(db.query("update stay_options set maps_query = 'x'")).rejects.toMatchObject({ constraint: "stay_options_maps_query_found" });
 });
 
 test("a listed stay says which picture is stored for it: its place's own, else an example photo, else none", async () => {
@@ -115,7 +115,7 @@ test("a listed stay says which picture is stored for it: its place's own, else a
   // What a view of the places stored: a picture for the first, details without one for the third.
   const picture = JSON.stringify({ file: "a.jpg", type: "image/jpeg", author: "A", licence: "CC0", licenceUrl: null, page: null });
   await db.query("insert into place_details (osm_type, osm_id, picture) values ('W', 1, $1), ('W', 3, null)", [picture]);
-  await db.query("insert into example_photos (stay_id, file, type, photographer, page, pixabay_id) values ($1, 'b.jpg', 'image/jpeg', 'B', null, 1), ($2, 'c.jpg', 'image/jpeg', 'C', null, 2)", [
+  await db.query("insert into example_photos (option_id, file, type, photographer, page, pixabay_id) select chosen_option_id, 'x.jpg', 'image/jpeg', 'B', null, 1 from stays where id in ($1, $2)", [
     both.body.id,
     example.body.id,
   ]);
@@ -272,12 +272,13 @@ test("the database itself refuses a stay without a night, one that is not on ear
   await owner("POST", "/trips", summer);
   const insert = (trip: number, arrivalDate: string, departureDate: string, lat = 52.36) =>
     db.query(
-      `insert into stays (trip_id, type, name, lat, lon, arrival_date, departure_date)
-       select id, 'hotel', 'De Berk', $2, 4.8852, $3, $4 from trips order by id offset $1 limit 1`,
+      `with stay as (insert into stays (trip_id, arrival_date, departure_date)
+         select id, $3, $4 from trips order by id offset $1 limit 1 returning id, chosen_option_id)
+       insert into stay_options (id, stay_id, type, name, lat, lon) select chosen_option_id, id, 'hotel', 'De Berk', $2, 4.8852 from stay`,
       [trip, lat, arrivalDate, departureDate],
     );
   await expect(insert(0, "2026-07-06", "2026-07-06")).rejects.toThrow("stays_at_least_one_night");
-  await expect(insert(0, "2026-07-06", "2026-07-08", 90.5)).rejects.toThrow("stays_on_earth");
+  await expect(insert(0, "2026-07-06", "2026-07-08", 90.5)).rejects.toThrow("stay_options_on_earth");
   await insert(0, "2026-07-06", "2026-07-08");
   await expect(insert(0, "2026-07-07", "2026-07-09")).rejects.toThrow("stays_no_overlap");
   await expect(insert(0, "2026-07-05", "2026-07-07")).rejects.toThrow("stays_no_overlap");
