@@ -1,0 +1,21 @@
+meta {
+  name: Its POIs are kept without a stay
+  type: http
+  seq: 60
+}
+
+get {
+  url: {{apiUrl}}/trips/{{loosePoisTripId}}/pois
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("where each is", function () {
+    expect(res.getBody().map(({ stayId, day }) => [stayId, day])).to.eql([[null, null], [null, null]]);
+  });
+}

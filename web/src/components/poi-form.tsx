@@ -1,7 +1,7 @@
 "use client";
 
 import { Field } from "@chakra-ui/react";
-import { hasDates, type ApiError, type MappedPlace, type Place, type Poi, type PoiSource, type Stay } from "@holiday-planner/shared";
+import type { ApiError, MappedPlace, Place, Poi, PoiSource, Stay } from "@holiday-planner/shared";
 import { useState } from "react";
 import { formatStayDates } from "../format.ts";
 import type { Locale, Messages } from "../messages.ts";
@@ -21,7 +21,7 @@ import { tabAddress } from "../trip-tabs.ts";
  */
 export function PoiForm({
   tripId,
-  stays: allStays,
+  stays,
   poi,
   stayId,
   tileUrl,
@@ -30,7 +30,7 @@ export function PoiForm({
   onCancel = () => loadPage(tabAddress(tripId, "pois")),
 }: {
   tripId: string;
-  /** The stays of the trip: what the POI can be assigned to when they have dates. */
+  /** The stays of the trip: what the POI can be assigned to. */
   stays: Stay[];
   poi?: Poi;
   /** The stay a new POI starts assigned to. */
@@ -44,8 +44,6 @@ export function PoiForm({
   const t = messages.pois;
   // A disabled category only for the POI that has it.
   const categories = usePoiCategories().filter(({ code, disabled }) => !disabled || code === poi?.category);
-  // One without dates only for the POI that is assigned to it, so that saving keeps it there.
-  const stays = allStays.filter((stay) => hasDates(stay) || stay.id === poi?.stayId);
   const [values, setValues] = useState({
     category: poi?.category ?? categories[0]?.code ?? "",
     // Empty: not assigned. A stay the trip does not have (an old address) is not offered either.

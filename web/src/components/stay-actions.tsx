@@ -65,7 +65,7 @@ export function StayActions({
   const chosenId = chosenOption(stay).id;
   // With the option it is the area of: it is not shown for another one.
   const [area, setArea] = useState<{ of: string; rings: Coordinates[][] } | null>(null);
-  const { markers, moveFailed } = usePoiMarkers(tripId, pois, messages, locale, !readOnly);
+  const { markers, moveFailed } = usePoiMarkers(tripId, pois, [stay], messages, locale, !readOnly);
   // Removing the stay keeps its POIs: the question says how many become unassigned.
   const question = pois.length === 0 ? t.removeConfirm : pois.length === 1 ? t.removeConfirmPoi : t.removeConfirmPois;
   const others = stay.options.filter((option) => !option.chosen);

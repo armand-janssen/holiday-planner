@@ -130,6 +130,26 @@ test("the trip's stays are on the map next to home, each with the marker of its 
   expect(markers()).toEqual([`place marker “${home.name}” at 52.36, 4.8852`]);
 });
 
+test.each([
+  ["en", en, "Without dates"],
+  ["nl", nl, "Zonder datum"],
+] as const)("a stay without dates is on the map with the marker of an option that is not chosen and says so; its other options are not there (%s)", (_, messages, label) => {
+  const at = (name: string) => ({ name, lat: 50.9, lon: 5.7, osm: null, address: null, mapsQuery: null });
+  const loose: Stay = withOption({ id: "9", type: "bnb", place: at("Los"), arrivalDate: null, departureDate: null });
+  loose.options.push({ ...loose.options[0]!, id: "99", chosen: false, type: "hotel", place: at("Andere plek") });
+  open({ ...summer, home }, undefined, messages, [berk, loose]);
+  expect(markers()).toEqual([
+    `home marker “${home.name}” at 52.36, 4.8852`,
+    // Under the stays with dates: at one place the planned one is on top.
+    `option-bnb marker “Los” at 50.9, 5.7 to /trips/7/stays/9 showing {"label":"${label}","notes":null,"url":null}`,
+    "camping marker “De Berk” at 52.4, 4.9 to /trips/7/stays/3",
+  ]);
+  cleanup();
+  // The only stay of the trip: home and that stay.
+  open({ ...summer, home }, undefined, messages, [loose]);
+  expect(markers().map((marker) => marker?.split(" ")[0])).toEqual(["home", "option-bnb"]);
+});
+
 test("the same place twice in a trip, on the way out and on the way back, is two markers, each to its own stay", () => {
   const berk = { type: "camping" as const, place: { name: "De Berk", lat: 50.9, lon: 5.7, osm: null, address: null, mapsQuery: null } };
   open(summer, undefined, en, [

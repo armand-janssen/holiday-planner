@@ -1,0 +1,23 @@
+meta {
+  name: The owner adds a POI without a stay
+  type: http
+  seq: 12
+}
+
+post {
+  url: {{apiUrl}}/trips/{{loosePoisTripId}}/pois
+  body: json
+  auth: none
+}
+
+body:json {
+  {"place": {"name": "Twee", "lat": {{loosePoisPoi}}, "lon": 5}, "category": "museum", "source": "map-click", "stayId": null}
+}
+
+assert {
+  res.status: eq 201
+}
+
+script:post-response {
+  bru.setVar("loosePoisTwoId", res.getBody().id);
+}

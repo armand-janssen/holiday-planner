@@ -39,7 +39,7 @@ export function PoiActions({
   const t = messages.pois;
   const [doing, setDoing] = useState<"edit" | "delete" | null>(null);
   const { busy, failed, remove, clearFailed } = useRemoval(`/api/trips/${tripId}/pois/${poi.id}`, tabAddress(tripId, "pois"), messages.errors);
-  const { markers, moveFailed } = usePoiMarkers(tripId, [poi], messages, locale, !readOnly);
+  const { markers, moveFailed } = usePoiMarkers(tripId, [poi], stays, messages, locale, !readOnly);
   const stop = () => {
     setDoing(null);
     clearFailed();

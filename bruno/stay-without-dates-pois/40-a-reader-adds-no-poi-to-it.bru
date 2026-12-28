@@ -1,0 +1,25 @@
+meta {
+  name: A reader adds no POI to it
+  type: http
+  seq: 40
+}
+
+post {
+  url: {{apiUrl}}/trips/{{loosePoisTripId}}/pois
+  body: json
+  auth: none
+}
+
+body:json {
+  {"place": {"name": "Drie", "lat": {{loosePoisPoi}}, "lon": 5}, "category": "museum", "source": "map-click", "stayId": "{{loosePoisStayId}}"}
+}
+
+assert {
+  res.status: eq 403
+}
+
+tests {
+  test("the refusal says why", function () {
+    expect(res.getBody()).to.eql({ code: "forbidden" });
+  });
+}

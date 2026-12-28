@@ -179,14 +179,14 @@ test("a stay with one option has no card of options", async () => {
 test.each([
   ["nl", nl, "owner", ["Camping", "Zonder datum", "Vol", "€\u00a01.234,50"], "Deze plek is vol. Zoek een andere plek."],
   ["en", en, "reader", ["Camping", "Without dates", "Full", "€1,234.50"], "This place is full. Find another place."],
-] as const)("a stay without dates says so, with its price alone and no word about nights; it has the place card and no cards for POIs and days (%s, %s)", async (locale, messages, role, texts, notice) => {
+] as const)("a stay without dates says so, with its price alone and no word about nights; it has the place card and the POIs, and no card for days (%s, %s)", async (locale, messages, role, texts, notice) => {
   api.dates = { arrivalDate: null, departureDate: null };
   api.home = { name: "Thuis", lat: 52, lon: 4 };
   const card = await factsCard(locale, role, { priceCents: 123450, availability: "full" });
   expect(chips(card)).toEqual(texts);
   expect(card.querySelector('[data-block="notice"]')?.textContent).toBe(notice);
   const titles = screen.getAllByRole("heading", { level: 2 }).map((heading) => heading.textContent);
-  expect(titles).not.toContain(messages.pois.title);
+  expect(titles).toContain(messages.pois.title);
   expect(titles).not.toContain(messages.days.title);
   expect(titles).toContain(messages.reachability.title);
   // Travel times are not asked for.

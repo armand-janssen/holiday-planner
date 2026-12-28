@@ -83,7 +83,7 @@ points of interest (museum, other city, village, winery etc.), and by assigning 
   (FR-83). While it is on, the date fields are hidden and the stay is saved without dates; taken off, the dates that were in the
   form come back. The form of an existing stay without dates has no date fields and keeps it without dates; only the API
   gives a stay dates later, by the rules of FR-07 and FR-08, or takes them away. Then its POIs stay assigned and lose their day and order.
-  Not there yet: these stays on the trip's map, and assigning POIs to them in the app (the API accepts it).
+  It is on the trip's map with a marker of its own (FR-30), and POIs can be assigned to it (FR-12).
 - FR-05: The user can add, edit and remove stays, and the options of a stay (FR-09). The order follows the
   arrival dates, with the stays without dates (FR-04) last; there is no separate manual reorder. The confirmation for removing a stay says how many
   POIs lose their stay and how many other options go with it.
@@ -190,7 +190,7 @@ points of interest (museum, other city, village, winery etc.), and by assigning 
   has POIs and a stay. Each POI then has a checkbox, which a tap on its row also changes, and each group
   one for all its POIs, which shows when only a part is selected. With a filter (FR-43) a group's checkbox is about the
   POIs that show; what the filter hides stays selected and is assigned too. A bar that stays in view has the
-  number selected, and how many of them are hidden, the choice of a stay (in date order) or "Not assigned to a stay", "Assign" and
+  number selected, and how many of them are hidden, the choice of a stay (in the order of FR-03) or "Not assigned to a stay", "Assign" and
   "Cancel". It is all or nothing: when one of the POIs or the stay is gone, nothing changes, a message
   says so and the selection is kept. A POI that gets another stay loses its day (FR-50), as when its stay
   is changed in its own form; one that has that stay already keeps its day and place. Afterwards a
@@ -261,7 +261,8 @@ points of interest (museum, other city, village, winery etc.), and by assigning 
   no distance or travel time. Without a home the journey runs from its first to its last step; a
   trip with crossings and no stays has legs too.
 - FR-22: For each stay, the app shows distance (km) and travel time to its assigned POIs
-  for car, bike and walking. A stay without dates (FR-04) has none.
+  for car, bike and walking. A stay without dates (FR-04) has none: its page lists its POIs by name, without a choice of mode or
+  order, and neither the page nor a POI's popup asks for travel times.
   A POI more than 10 km from the stay by car gets no walking result, and one more than
   40 km no cycling result: the routing service is not asked for them, also when a result
   is cached, and the app shows "Too far to walk" or "Too far to cycle" instead. Both limits
@@ -300,11 +301,14 @@ points of interest (museum, other city, village, winery etc.), and by assigning 
   The map of a stay's page also shows the stay's other options (FR-09), all in view: each the shape of its type, smaller, in a
   round white sign, so it is told from the chosen one by more than its colour, with its name in the popup and, for who may
   edit the trip, "Choose". The trip's map shows the chosen option only.
+  A stay without dates (FR-04) has that smaller marker in a round sign on the trip's map, so it is told from the stays that are planned;
+  on its own page the chosen option has the normal marker. No route goes to it.
 - FR-31: Show routes as lines on the map; the selected route is highlighted. A crossing is a straight dashed
   line between its harbours, told from a route by more than its colour; it cannot be selected.
 - FR-32: Clicking a marker shows details (name, category, notes, travel times); of a harbour its name as the link to the
-  crossing's page (no link on that page itself), its date, and its time when known.
-- FR-33: The map can zoom to the full trip, harbours included, or to a single stay. A crossing chosen to be shown on
+  crossing's page (no link on that page itself), its date, and its time when known; of a stay without dates (FR-04), on the trip's map, also "Without dates".
+  A POI assigned to such a stay has no travel times there, nor a place for them.
+- FR-33: The map can zoom to the full trip, harbours and stays without dates (FR-04) included, or to a single stay. A crossing chosen to be shown on
   the map has both harbours in view, with the popup of its departure harbour open. A stay or POI chosen that way (from
   the timeline, FR-83, or its row on the Stays or POIs tab, FR-80 and FR-42) is zoomed in on, with its marker in the middle
   (lower where its popup needs the room) and its popup open; a map that is already closer keeps its zoom. One place is
@@ -331,9 +335,9 @@ points of interest (museum, other city, village, winery etc.), and by assigning 
 ### 4.5 Overview
 - FR-40: A trip overview lists all legs with distance and duration and the total trip distance: the
   drives only, a crossing is not in the list or the total. A trip with only stays without dates (FR-04) and no crossings has no legs.
-- FR-41: A stay overview lists its POIs, sortable by distance or travel time.
+- FR-41: A stay overview lists its POIs, sortable by distance or travel time; of a stay without dates (FR-04) by name only.
 - FR-42: The trip's POIs tab lists every POI of the trip, grouped per stay. Each stay that has POIs
-  is a group, in date order, with its name as the link to its page and its dates; the POIs without
+  is a group, in the order of FR-03, with its name as the link to its page and its dates, or "Without dates"; the POIs without
   a stay are the last group, there only when there are any. Each POI shows its category's icon, its
   name as the link to its page, its category, its "show on map" button (FR-80), its link to Google Maps, and its day when it has one
   (FR-50); one without a stay also its distances of FR-23. Within a stay the POIs are by day in the
@@ -351,7 +355,7 @@ points of interest (museum, other city, village, winery etc.), and by assigning 
   message says so, not the one of an empty trip. While something is typed or chosen it says how many match ("8 of 43 POIs"),
   to a screen reader once the typing stops, and one button clears the search and all filters. A chosen category,
   type or stay that is gone from the trip no longer filters. On the Stays tab all of this, the 6 stays, the count and the types
-  included, is about the stays with and without dates (FR-04) together; the filter of POIs by stay offers those with dates. The search and filters are kept
+  included, is about the stays with and without dates (FR-04) together. The filter of POIs by stay offers both too. The search and filters are kept
   while another tab is open and are gone when the trip is opened again. They ask the API and outside services nothing, and
   leave the map, the timeline and the crossings as they are.
 
@@ -514,10 +518,10 @@ points of interest (museum, other city, village, winery etc.), and by assigning 
   the nights on board, with "add a crossing" for someone who may edit; a reader of a trip without
   crossings does not see that card.
   The stays without dates (FR-04) are a group with the heading "Without dates" in the stays' card, under the stays with dates; the heading is
-  there only while the group shows a stay. A row has "Without dates" as the chip in place of the dates and no "show on
-  map". Such a stay's page has the same chip, and no card for POIs or the day plan.
+  there only while the group shows a stay. A row has "Without dates" as the chip in place of the dates. Such a stay's page has
+  the same chip, its POIs as a plain list (FR-22), and no card for the day plan.
   A stay's row has its type and dates as chips, then those about its options, with the notice under them (FR-09).
-  Each stay with dates on the Stays tab and each POI on the POIs tab has a "show on map" button for everyone who sees the trip: it
+  Each stay on the Stays tab and each POI on the POIs tab has a "show on map" button for everyone who sees the trip: it
   shows the place on the map as FR-33 says, and on a phone scrolls the page to the map. The open tab stays open, on a wide
   screen the list stays where it is, and while selecting POIs (FR-12) it does not select the row.
   Both lists can be searched and filtered (FR-43).

@@ -22,7 +22,7 @@ import { tileUrl } from "../../../../../tile-url.ts";
 import { tabAddress } from "../../../../../trip-tabs.ts";
 
 // A stay's own page: what it is, where and when, what was written down about it, on a map with the POIs assigned to it, and those
-// POIs as a list with their travel times from the stay, and under it the day planning of those POIs; without dates it has neither list nor planning.
+// POIs as a list with their travel times from the stay, and under it the day planning of those POIs; without dates the list is plain and there is no planning.
 export default async function StayPage({ params }: { params: Promise<{ id: string; stayId: string }> }) {
   const locale = await requestLocale();
   const messages = messagesFor(locale);
@@ -92,20 +92,16 @@ export default async function StayPage({ params }: { params: Promise<{ id: strin
           // Only the texts the map and the forms show go to the browser.
           messages={{ stays: messages.stays, legs: messages.legs, pois: messages.pois, travelTimes: messages.travelTimes, reachability: messages.reachability, places: messages.places, map: messages.map, errors: messages.errors }}
         />
-        {hasDates(stay) && (
-          <>
-            {/* The travel times are fetched by the browser: a matrix that is not cached yet can take seconds, and the page does not wait for it. */}
-            <StayPois
-              tripId={trip.id}
-              stay={stay}
-              pois={pois}
-              readOnly={readOnly}
-              locale={locale}
-              messages={{ travelTimes: messages.travelTimes, pois: messages.pois, map: messages.map, errors: messages.errors }}
-            />
-            <StayDays tripId={trip.id} stay={stay} pois={pois} locale={locale} readOnly={readOnly} messages={{ days: messages.days, errors: messages.errors }} />
-          </>
-        )}
+        {/* The travel times are fetched by the browser: a matrix that is not cached yet can take seconds, and the page does not wait for it. */}
+        <StayPois
+          tripId={trip.id}
+          stay={stay}
+          pois={pois}
+          readOnly={readOnly}
+          locale={locale}
+          messages={{ travelTimes: messages.travelTimes, pois: messages.pois, map: messages.map, errors: messages.errors }}
+        />
+        {hasDates(stay) && <StayDays tripId={trip.id} stay={stay} pois={pois} locale={locale} readOnly={readOnly} messages={{ days: messages.days, errors: messages.errors }} />}
       </PoiCategories>
       {/* Fetched by the browser: the page does not wait for OpenStreetMap and Wikidata. Last, so nothing below it moves when its details arrive. */}
       <PlaceDetailsCard
