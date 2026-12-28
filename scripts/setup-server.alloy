@@ -1,8 +1,8 @@
 // Grafana Alloy on the server (NFR-31): the logs of the app's containers and the server's own
-// processor, memory and disk figures, to Grafana Cloud. setup-server.sh installs it as
+// processor, memory and disk figures, and what the deploy button's updates logged, to Grafana Cloud. setup-server.sh installs it as
 // /etc/alloy/config.alloy; the keys come from the environment, which systemd reads from
-// /etc/grafana-cloud.env (root only). Nothing else is sent: not journald (Caddy's own log there
-// can hold an invitation token), not Caddy's access log.
+// /etc/grafana-cloud.env (root only). Nothing else is sent: of journald only the
+// updates' own unit (Caddy's log there can hold an invitation token), not Caddy's access log.
 
 // Docker's json-file logs, read from disk: Alloy gets read access to files (CAP_DAC_READ_SEARCH,
 // see setup-server.sh), not the Docker socket, which would make it root. Every line carries the
@@ -52,6 +52,13 @@ loki.process "containers" {
 		values = ["filename"]
 	}
 
+	forward_to = [loki.write.grafana_cloud.receiver]
+}
+
+// The updates by the deploy button (scripts/deploy.sh): which version went live, or why not.
+loki.source.journal "deploy" {
+	matches    = "_SYSTEMD_UNIT=holiday-planner-deploy.service"
+	labels     = {service = "deploy", project = "holiday-planner"}
 	forward_to = [loki.write.grafana_cloud.receiver]
 }
 

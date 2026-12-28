@@ -89,6 +89,21 @@ check "main on an old version is kept" deleted "3
 1
 "
 
+# production on a version with more than five newer ones, as when nobody pressed the deploy button
+# for a while: it stays. The button's request (production-request) stays too, and is no version of
+# the app: as the newest one it takes no place of the five, and makes no push before it an orphan.
+printf '[%s,%s,%s,%s,%s]' "$(version 3 3 '["c3"]')" "$(version 8 8 '["c8","main"]')" "$(version 20 20 '["production-request"]')" \
+  "$(version 1 1 '["c1","production"]')" "$(version 6 6 '["c6"]')" > "$work/page1"
+printf '[%s,%s,%s,%s,%s]' "$(version 5 5 '["c5"]')" "$(version 2 2 '["c2"]')" \
+  "$(version 7 7 '["c7"]')" "$(version 4 4 '["c4"]')" "$(version 9 9 '[]')" > "$work/page2"
+run 5
+check "production on the oldest version: succeeds" [ "$status" -eq 0 ]
+check "production on the oldest version is kept, and so are the request, five versions and the newer untagged one" deleted "3
+2
+"
+run 0
+check "production is kept with a KEEP of 0 too" grep -qx "keep 1 2026-12-01T10:00:00Z c1,production" "$work/out"
+
 # Same creation time: the higher id counts as newer.
 printf '[%s,%s]' "$(version 10 1 '["a"]')" "$(version 11 1 '["b"]')" > "$work/page1"
 printf '[]' > "$work/page2"

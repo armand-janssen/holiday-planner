@@ -10,6 +10,9 @@ services:
     build:
       context: .
       dockerfile: web/Dockerfile
+      # CI gives its commit; these are the images it publishes.
+      args:
+        APP_VERSION: ${APP_VERSION:-}
     ports:
       - "127.0.0.1:${TEST_WEB_PORT:-3720}:3000"
     environment:
@@ -30,6 +33,8 @@ services:
     build:
       context: .
       dockerfile: api/Dockerfile
+      args:
+        APP_VERSION: ${APP_VERSION:-}
     # Exposed so that Bruno can call the API directly.
     ports:
       - "127.0.0.1:${TEST_API_PORT:-3721}:3001"

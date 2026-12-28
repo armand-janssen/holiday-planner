@@ -84,6 +84,26 @@ test("shows the API failure when the API answers with another code", async () =>
   expect(screen.getByText(en.status.apiUnreachable)).toBeTruthy();
 });
 
+const commit = "0123456789abcdef0123456789abcdef01234567";
+
+test("shows an admin the running version, also while the API cannot be reached", async () => {
+  vi.stubEnv("APP_VERSION", commit);
+  await renderWithApiAnswering(() => Promise.reject(new TypeError("fetch failed")));
+  expect(screen.getByText(`Running version: ${commit}`)).toBeTruthy();
+});
+
+test("a user who is not an admin does not see the running version", async () => {
+  vi.stubEnv("APP_VERSION", commit);
+  await renderWithApiAnswering(ok, false);
+  expect(document.body.textContent).not.toContain(commit);
+});
+
+test("says so when the version is not known, as in a local build", async () => {
+  vi.stubEnv("APP_VERSION", "");
+  await renderWithApiAnswering(ok);
+  expect(screen.getByText(en.status.versionUnknown)).toBeTruthy();
+});
+
 test("shows the page in the user's language", async () => {
   vi.mocked(requestLocale).mockResolvedValue("nl");
   await renderWithApiAnswering(ok);

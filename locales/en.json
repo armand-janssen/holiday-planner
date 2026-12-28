@@ -13,7 +13,9 @@
     "apiUnreachable": "API not reachable",
     "databaseReachable": "Database reachable",
     "databaseUnreachable": "Database not reachable",
-    "databaseUnknown": "Database unknown: the API is not reachable"
+    "databaseUnknown": "Database unknown: the API is not reachable",
+    "version": "Running version: {version}",
+    "versionUnknown": "Running version unknown (not built by GitHub)"
   },
   "unavailable": {
     "title": "Not available right now",

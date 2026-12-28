@@ -155,10 +155,12 @@ After every push to `main` whose lint and test suites all pass, GitHub Actions p
 and `-api`, for Intel/AMD (`linux/amd64`), tagged with the full commit hash and with `main` (the
 newest). They are the images the test suites ran against and whose sizes were checked above, not
 a second build. Nothing is pushed from another branch. The same run cleans up
-(`scripts/ghcr-cleanup.sh`): of each image it keeps the 5 newest tagged versions and the one tagged
-`main`, and deletes the older ones and every untagged version older than the newest tagged one (a
+(`scripts/ghcr-cleanup.sh`): of each image it keeps the 5 newest tagged versions and those tagged
+`main` and `production` (the deploy button's, see Deploy; also its `production-request`), and deletes the older ones and every untagged version older than the newest tagged one (a
 version whose tags a re-run moved to a new one); an untagged version newer than that stays, as it
-may be a push whose tags the listing does not show yet. Neither image holds a secret: `.env` stays out of the build context (`.dockerignore`),
+may be a push whose tags the listing does not show yet. Each image names the commit it was built from in its label
+`org.opencontainers.image.revision`; the status page shows it to admins ("unknown" for an image
+built on your own machine). Neither image holds a secret: `.env` stays out of the build context (`.dockerignore`),
 and every setting is read when the container starts.
 
 A server runs these images without the sources, from `docker-compose.yml`, `scripts/backup.sh` and
@@ -225,8 +227,9 @@ logs in (root, or the one that ran `sudo`) has a key in `~/.ssh/authorized_keys`
 leaves password logins on and ends with an error that says so; Docker, whose container logs are
 kept at most 3 files of 10 MB; Caddy, with one file per site in `/etc/caddy/sites`, this one
 forwarding `planner.example.nl` to `127.0.0.1:3710` and logging every request to
-`/var/log/caddy/planner.example.nl.access.log`; fail2ban (below); the user `deploy` for the
-deploy button, without a key and without `sudo`; and Grafana Alloy when the Grafana Cloud keys are
+`/var/log/caddy/planner.example.nl.access.log`; fail2ban (below); the deploy button's timer, when
+`deploy.sh` is next to the script (see The deploy button below; without it the script says it
+skipped it); and Grafana Alloy when the Grafana Cloud keys are
 on the server (see Monitoring below; without them it says it skipped Alloy). Docker, Caddy and
 Alloy come from their own apt repositories, signed by their own keys as their install pages describe (the keys are trusted on
 their first download over TLS; their fingerprints are not pinned). Running it again changes
@@ -274,6 +277,7 @@ ORS_API_KEY=<your OpenRouteService key>
 IMAGE_PREFIX=ghcr.io/armand-janssen/holiday-planner
 IMAGE_TAG=<a full commit hash of main>
 BACKUP_HEARTBEAT_URL=<the healthchecks.io ping address>
+DEPLOY_HEARTBEAT_URL=<the ping address of another check, for the deploy button>
 ```
 
 Keep it readable for root only: `chmod 600 .env`. See Behind a reverse proxy for `TRUST_PROXY`.
@@ -293,6 +297,45 @@ docker compose pull --policy always web api && docker compose up -d --no-build
 `https://planner.example.nl/api/health` then answers `ok` (503 `unavailable` while the database
 cannot be reached); after logging in as the admin, `/status` shows the details.
 
+**The deploy button.** On GitHub: Actions > Deploy > Run workflow, on `main`, with the full commit
+hash of a version, or empty for the newest published one. The workflow (`scripts/tag-production.sh`)
+builds nothing: it gives the images CI tested and published the tag `production`. It refuses
+anything that is not a full commit hash of `main`, a version whose `web` or `api` image is not on
+ghcr.io (any but the last 5 is deleted) or does not name its commit (built before the button
+existed), and one older than the version tagged `production`. The run's summary shows the version before
+and after, and warns when `docker-compose.yml`, `.env.example` or one of the server's scripts
+changed between the two: the button does not update those, so copy them to the server by hand. GitHub holds no key to
+the server and does not know whether the update worked: the server reports that itself.
+
+On the server a systemd timer runs `scripts/deploy.sh` (installed as
+`/usr/local/sbin/holiday-planner-deploy`) every 5 minutes. When the button was used since the last
+look, it pulls both images, makes a backup, sets `IMAGE_TAG` in `.env` to the commit hash, starts the
+new version and waits at most 2 minutes until `/api/health` answers `ok`. When the pull or the
+backup fails, the running app and `.env` stay as they were. When the new version is not healthy it
+stays as it is: nothing goes back by itself, since the new version may have changed the database.
+A failed update is not tried again until you use the button again, for the same version too. A
+version you set by hand stays until you use the button again.
+
+To set it up, also on an existing server, from your checkout and then on the server:
+
+```sh
+scp scripts/setup-server.sh scripts/setup-server.alloy scripts/deploy.sh root@<server>:
+ssh root@<server> bash setup-server.sh planner.example.nl 3710
+# once, on the server: is the timer there, and does a look succeed?
+systemctl list-timers holiday-planner-deploy.timer
+systemctl start holiday-planner-deploy && journalctl -u holiday-planner-deploy -n 20
+```
+
+It uses the server's own login to ghcr.io (root's, see Images from GitHub) and does nothing until the button is used
+for the first time. A newer `deploy.sh` gets there the same way. For an e-mail when something is wrong, make a check on
+[healthchecks.io](https://healthchecks.io) (period 5 minutes, grace time 45 minutes, as an update can take a while) and
+put its ping address in `.env` as `DEPLOY_HEARTBEAT_URL` (`https` only): it gets a ping after each
+good look, and a failure ping when a look or an update fails, for example because the
+registry login expired. After a failed update the next good look, 5 minutes later, turns the check
+green again: that says the timer works, not that the update did.
+`journalctl -u holiday-planner-deploy` shows each update with the version before and after, and why one failed;
+Grafana Cloud shows the same lines (see Monitoring). Keep the check's address out of git.
+
 **An update by hand**, with a backup right before it (it deletes no old ones):
 
 ```sh
@@ -302,7 +345,25 @@ docker compose exec backup sh /backup.sh now
 docker compose pull --policy always web api && docker compose up -d --no-build
 ```
 
-When the new version is not right, go back as described at the end of Images from GitHub.
+This also finishes an update by the button that failed or was cut off by a restart of the server.
+
+**Going back by hand.** The version before is in `journalctl -u holiday-planner-deploy`, and so is
+the backup made right before the update. A version this server ran before is still on it (`docker
+images`), also when ghcr.io no longer has it. When the newer version did not change the database,
+set `IMAGE_TAG` in `.env` to the older commit hash and run the last line below. When it did, or when you are not
+sure, restore that backup too; **what was changed in the app since the update is then gone**:
+
+```sh
+cd /opt/holiday-planner
+docker compose exec backup sh /backup.sh now   # the current state, in case you want it back
+# set IMAGE_TAG in .env to the older commit hash
+docker image inspect ghcr.io/armand-janssen/holiday-planner-{web,api}:<the older hash> >/dev/null || docker compose pull --policy always web api
+docker compose down -v                         # deletes the current database; see Restore in Backups
+docker compose run --rm backup sh /backup.sh restore holiday-planner-<time>.sql.gz
+docker compose up -d --no-build
+```
+
+The timer leaves that version alone until you use the button again.
 
 **Failed logins (fail2ban).** fail2ban reads Caddy's access log of this site. An address that gets
 5 answers `401` (wrong name or password) or `429` (locked, see `LOGIN_MAX_ATTEMPTS`) to the login
@@ -365,8 +426,9 @@ What is sent: every log line of the containers of the compose project `holiday-p
 api, db, backup, and any service added later), labelled `service`, `project` and `stream`; and,
 every minute, the `cpu`, `loadavg`, `meminfo`, `filesystem`, `diskstats`, `stat`, `time`, `uname`
 and `os` figures of the server (job `integrations/unix`, instance the server's host name), which
-also fill Grafana's Linux node dashboard (uptime, host name, kernel, OS). Nothing else: not
-journald (Caddy's own log there can hold an invitation token when the app does not answer), not
+also fill Grafana's Linux node dashboard (uptime, host name, kernel, OS); and of journald only the
+log of the deploy button's updates (`holiday-planner-deploy.service`), labelled `service="deploy"`. Nothing else: not the
+rest of journald (Caddy's own log there can hold an invitation token when the app does not answer), not
 Caddy's access log, not another app's containers. What the app logs: no password, session cookie
 or API key; the database stores sessions and invitations as hashes only. The API masks an
 invitation's token in its own error line, but the web app logs it when it cannot reach the API
@@ -397,6 +459,10 @@ On the server, `curl -s 127.0.0.1:12345/metrics | grep -E
 'loki_write_(sent|dropped)_entries_total|prometheus_remote_storage_samples_(total|failed_total)'`
 shows what Alloy sent and what failed.
 
+The updates by the deploy button: `{service="deploy"}` shows every line of them, and
+`{service="deploy"} |~ "is live|FAILED"` only which version went live when and why an update (or a
+look) failed.
+
 **The check from outside and the alerts**, in Grafana Cloud (steps from Grafana's documentation
 of December 2026; the exact labels on screen may differ):
 
@@ -417,6 +483,11 @@ of December 2026; the exact labels on screen may differ):
    condition: is above 80. A folder, an evaluation group of 1 minute, pending period 5 minutes; for
    No data choose Alerting (Alloy stopped sending is worth an e-mail too). Your contact point.
    Save rule.
+
+4. *The alert "update failed".* As 3, with the logs data source and the query
+   `sum(count_over_time({service="deploy"} |= "FAILED" [10m]))`, condition: is above 0, pending period 0; for No data choose
+   Normal (no failure gives no data). healthchecks.io (`DEPLOY_HEARTBEAT_URL`) reports the same by
+   e-mail, and also a timer that stopped, which this alert does not see.
 
 Not verified in Grafana Cloud's screens: these steps are from its documentation only.
 

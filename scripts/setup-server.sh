@@ -2,8 +2,8 @@
 # Turns a fresh Ubuntu LTS server into a host for the app (NFR-25): a swap file (SWAP_MB, default
 # 2048; 0 for none) when the server has no swap, automatic security updates, SSH
 # with keys only, Docker with a limit on container logs, Caddy as the HTTPS proxy with one file
-# per site, fail2ban on the app's logins, the `deploy` user, and Grafana Alloy when the Grafana
-# Cloud keys are on the server (NFR-31). As root, once over SSH or as the server's cloud-init user
+# per site, fail2ban on the app's logins, the deploy button's timer (NFR-28) when deploy.sh is next to
+# this script, and Grafana Alloy when the Grafana Cloud keys are on the server (NFR-31). As root, once over SSH or as the server's cloud-init user
 # data (see "Deploy" in the README):
 #   bash setup-server.sh <domain> <web port>      e.g. bash setup-server.sh planner.example.nl 3710
 #   SWAP_MB=1024 bash setup-server.sh ...         another size of swap file
@@ -24,6 +24,10 @@ BAN_TIME=1h
 # setup-server.alloy next to this script.
 ALLOY_KEYS=/etc/grafana-cloud.env
 ALLOY_CONFIG=${ALLOY_CONFIG:-$(dirname "${BASH_SOURCE[0]}")/setup-server.alloy}
+
+# The server's half of the deploy button, next to this script; without it that part is skipped.
+DEPLOY_SCRIPT=${DEPLOY_SCRIPT:-$(dirname "${BASH_SOURCE[0]}")/deploy.sh}
+DEPLOY_UNIT=holiday-planner-deploy
 
 # A swap file of this many MB (0: none) on a server without swap, for short peaks of memory.
 SWAP_MB=${SWAP_MB:-2048}
@@ -330,15 +334,47 @@ fail2ban_logins() {
   systemd_do restart fail2ban
 }
 
-# The account the deploy button logs in with; its key and its one command come with the button.
-# A system account: uid 1000, the owner of the backups, stays free for the server's admin.
-deploy_user() {
-  if id deploy >/dev/null 2>&1; then
-    say "unchanged user deploy"
-  else
-    useradd --system --create-home --shell /bin/bash deploy
-    say "created user deploy"
+# A timer that looks every 5 minutes whether the deploy button was used, and then updates the app.
+# As root: Docker, the registry login and .env are root's. Until the app's .env is there it does nothing.
+deploy_button() {
+  if [[ ! -f $DEPLOY_SCRIPT ]]; then
+    say "skipped the deploy button: no $DEPLOY_SCRIPT (see Deploy in the README)"
+    return
   fi
+  put "/usr/local/sbin/$DEPLOY_UNIT" 755 <"$DEPLOY_SCRIPT"
+  # HOME: Docker finds the registry login there, and systemd sets none for a system service.
+  put "/etc/systemd/system/$DEPLOY_UNIT.service" 644 <<EOF
+# Written by setup-server.sh.
+[Unit]
+Description=Look whether the deploy button was used, and update the holiday planner
+Wants=network-online.target
+After=network-online.target docker.service
+ConditionPathExists=/opt/holiday-planner/.env
+
+[Service]
+Type=oneshot
+Environment=HOME=/root
+ExecStart=/usr/local/sbin/$DEPLOY_UNIT
+TimeoutStartSec=30min
+EOF
+  put "/etc/systemd/system/$DEPLOY_UNIT.timer" 644 <<EOF
+# Written by setup-server.sh.
+[Unit]
+Description=The holiday planner's deploy button, every 5 minutes
+
+[Timer]
+OnCalendar=*:0/5
+
+[Install]
+WantedBy=timers.target
+EOF
+  systemd_do daemon-reload
+  systemd_do enable "$DEPLOY_UNIT.timer"
+  systemd_do restart "$DEPLOY_UNIT.timer"
+}
+
+# The owner of the backups: the server's admin only, or no account.
+backup_reader() {
   say "uid 1000, which can read the backups: $(getent passwd 1000 | cut -d: -f1 || echo 'no account')"
 }
 
@@ -406,7 +442,8 @@ main() {
   docker_engine
   caddy_proxy "$1" "$2"
   fail2ban_logins "$1"
-  deploy_user
+  backup_reader
+  deploy_button
   monitoring
 
   if ((ssh_left_open)); then die "done, but password logins are still on: see the WARNING above"; fi

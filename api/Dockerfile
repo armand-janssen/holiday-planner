@@ -15,6 +15,9 @@ COPY api api
 # The picture folder, the API's only place to write. A new volume takes its owner from here; a
 # folder from the host must be writable for this user (uid 1000): see the README.
 RUN mkdir -p /data/pictures && chown node:node /data/pictures && chmod 700 /data/pictures
+# The commit this image is built from, as in web/Dockerfile.
+ARG APP_VERSION=
+LABEL org.opencontainers.image.revision=$APP_VERSION
 USER node
 WORKDIR /app/api
 # Node runs the TypeScript sources directly; there is no build step.

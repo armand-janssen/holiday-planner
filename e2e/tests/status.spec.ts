@@ -22,6 +22,9 @@ test("an admin opens the status page and sees the API and the database as reacha
   await expect(page.getByRole("heading", { name: en.status.title })).toBeVisible();
   await expect(page.getByText(en.status.apiReachable, { exact: true })).toBeVisible();
   await expect(page.getByText(en.status.databaseReachable, { exact: true })).toBeVisible();
+  // On GitHub Actions the images are built with the run's commit; locally there is none.
+  const commit = process.env.GITHUB_SHA;
+  await expect(page.getByText(commit ? `Running version: ${commit}` : en.status.versionUnknown, { exact: true })).toBeVisible();
 
   const { scrollWidth, clientWidth } = await page.evaluate(() => ({
     scrollWidth: document.documentElement.scrollWidth,
@@ -42,4 +45,5 @@ test("the status page is for admins only", async ({ page, request }, testInfo) =
   await expect(page.getByRole("main").getByRole("alert")).toHaveText(en.errors.forbidden);
   await expect(page.getByRole("main")).not.toContainText(en.status.apiReachable);
   await expect(page.getByRole("main")).not.toContainText(en.status.databaseReachable);
+  await expect(page.getByRole("main")).not.toContainText("Running version");
 });

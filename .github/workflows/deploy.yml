@@ -1,0 +1,45 @@
+# The deploy button (NFR-28): Actions > Deploy > Run workflow. It gives the images of the chosen
+# version the tag `production`; the server looks at that tag and updates itself (scripts/deploy.sh,
+# see Deploy in the README). Only started by hand, so a merge alone never reaches the live app.
+name: Deploy
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Full commit hash of main (empty for the newest published version)
+        type: string
+        default: ""
+
+permissions: {}
+
+# One at a time: two would mix their tags.
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  tag:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      # Pinned to a commit: it runs in the job that may move the production tag.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The whole history: is the version on main, and not older than the one before?
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Log in to ghcr.io
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+
+      - name: Check the version and tag its images production
+        env:
+          VERSION: ${{ inputs.version }}
+        run: bash scripts/tag-production.sh

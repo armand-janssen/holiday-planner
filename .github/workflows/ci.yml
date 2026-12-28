@@ -26,6 +26,8 @@ jobs:
       - uses: actions/checkout@v7
 
       - name: Build the test stack
+        env:
+          APP_VERSION: ${{ github.sha }}
         run: |
           docker compose -f docker-compose.test.yml build
           docker save -o images.tar holiday-planner-test-web holiday-planner-test-api holiday-planner-test-fake
@@ -109,6 +111,11 @@ jobs:
           sudo apt-get update -q
           sudo apt-get install -y -q fail2ban
           bash scripts/setup-server.test.sh
+
+      # The deploy button's two halves, with a stand-in docker and curl: which version it tags on
+      # GitHub, and what the server does with it (NFR-28).
+      - name: Check the deploy scripts
+        run: bash scripts/tag-production.test.sh && bash scripts/deploy.test.sh
 
       # alloy validate, then what the log pipeline sends, in the Alloy image the script pins.
       - name: Check the server's Alloy configuration

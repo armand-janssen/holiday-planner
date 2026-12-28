@@ -93,6 +93,12 @@ if out=$(chown() { :; }; ALLOY_KEYS=$work/keys.env ALLOY_CONFIG=$work/none.alloy
 if out=$(chown() { :; }; ALLOY_KEYS=$work/keys.env monitoring 2>&1); then fail "monitoring went on with an empty key"; fi
 [[ $out == "setup-server: $work/keys.env has no value for GCLOUD_RW_API_KEY" ]] || fail "monitoring with an empty key: $out"
 
+# The deploy button's timer: skipped, saying so, when deploy.sh is not next to the script (cloud-init).
+# With it: setup-server.container-test.sh. Alloy sends the log of the very unit the script installs.
+out=$(DEPLOY_SCRIPT=$work/no-deploy.sh deploy_button)
+[[ $out == "setup-server: skipped the deploy button: no $work/no-deploy.sh (see Deploy in the README)" ]] || fail "deploy_button without deploy.sh: $out"
+grep -qF "\"_SYSTEMD_UNIT=$DEPLOY_UNIT.service\"" "$here/setup-server.alloy" || fail "Alloy does not read the log of $DEPLOY_UNIT.service"
+
 # Swap: 2 GB by default; a wrong size, or 0, is refused or skipped; a server with a swap of its own
 # keeps it; too little free disk stops it before anything is written. swapon is a stand-in here
 # (this machine's own swap does not count); making the file: setup-server.container-test.sh.

@@ -34,6 +34,11 @@ COPY --from=build /app/web/.next/standalone ./
 COPY --from=build /app/web/.next/static web/.next/static
 COPY --from=build /app/web/public web/public
 COPY web/close-idle-on-stop.mjs web/
+# The commit this image is built from: given by CI, empty in a local build. The status page shows
+# it, and the deploy button and the server read the label. Late, so the layers above stay cached.
+ARG APP_VERSION=
+ENV APP_VERSION=$APP_VERSION
+LABEL org.opencontainers.image.revision=$APP_VERSION
 USER node
 WORKDIR /app/web
 CMD ["node", "--import", "./close-idle-on-stop.mjs", "server.js"]
