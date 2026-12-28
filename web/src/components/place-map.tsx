@@ -10,15 +10,19 @@ export type PlaceMapProps = {
   /** The tile server's address, with {z}, {x} and {y}. */
   tileUrl: string;
   messages: Messages["map"];
-  /** What the map shows. Each kind has its own icon, the two harbours of a crossing (`departure`, `arrival`) the same ship. With `href`, the marker's popup links to that page. */
+  /** What the map shows. Each kind has its own icon, the two harbours of a crossing (`departure`, `arrival`) the same ship, an option of a stay that is not chosen (`option-…`) its type's in a round sign. With `href`, the marker's popup links to that page. */
   markers: {
-    kind: "home" | "place" | "departure" | "arrival" | StayType | `poi-${PoiIcon}`;
+    kind: "home" | "place" | "departure" | "arrival" | StayType | `option-${StayType}` | `poi-${PoiIcon}`;
+    /** Tells it apart from another marker of the same kind and name at the same place. */
+    id?: string;
     place: Place & Partial<MappedPlace>;
     href?: string;
     /** What the popup shows under the name: a POI's category in the UI's language, its notes and its url; a harbour's date and time. */
     details?: { label: string; notes: string | null; url: string | null };
     /** The travel times a POI's popup shows under its details. Only made while the popup is open. */
     travelTimes?: ReactNode;
+    /** What the popup offers to do, last in it. */
+    action?: ReactNode;
     /**
      * Makes the marker draggable. Called with the spot it was dropped at; when the answer is
      * false the marker goes back to where it was.

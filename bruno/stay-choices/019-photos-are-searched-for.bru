@@ -1,0 +1,19 @@
+meta {
+  name: Photos are searched for
+  type: http
+  seq: 19
+}
+
+post {
+  url: {{apiUrl}}/trips/{{choicesTripId}}/stays/{{choicesStayId}}/example-photo/search
+  body: json
+  auth: none
+}
+
+body:json {
+  {"words": "tent"}
+}
+
+assert {
+  res.status: eq 200
+}

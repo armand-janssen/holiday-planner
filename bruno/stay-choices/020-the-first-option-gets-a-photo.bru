@@ -1,0 +1,19 @@
+meta {
+  name: The first option gets a photo
+  type: http
+  seq: 20
+}
+
+put {
+  url: {{apiUrl}}/trips/{{choicesTripId}}/stays/{{choicesStayId}}/example-photo
+  body: json
+  auth: none
+}
+
+body:json {
+  {"id": 1001, "optionId": "{{choicesFirstId}}"}
+}
+
+assert {
+  res.status: eq 200
+}

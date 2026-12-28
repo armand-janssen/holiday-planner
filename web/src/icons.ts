@@ -28,6 +28,7 @@ import {
   CalendarDays,
   Car,
   Caravan,
+  Check,
   CalendarOff,
   Circle,
   Hotel,
@@ -85,6 +86,7 @@ export const actionIcons = {
   back: ArrowLeft,
   select: ListChecks,
   choose: ChevronDown,
+  chooseOption: Check,
   up: ArrowUp,
   down: ArrowDown,
 } satisfies Record<string, LucideIcon>;

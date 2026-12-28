@@ -1,0 +1,25 @@
+meta {
+  name: Removing the photo of an option that is of another stay
+  type: http
+  seq: 57
+}
+
+delete {
+  url: {{apiUrl}}/trips/{{choicesTripId}}/stays/{{choicesStayId}}/example-photo
+  body: json
+  auth: none
+}
+
+body:json {
+  {"optionId": "{{choicesSecondOptionId}}"}
+}
+
+assert {
+  res.status: eq 404
+}
+
+tests {
+  test("only the refusal", function () {
+    expect(res.getBody()).to.eql({ code: "not_found" });
+  });
+}

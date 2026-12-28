@@ -74,6 +74,31 @@ test("every icon of a POI category has a marker of its own, unlike those of home
   expect(new Set(shapes).size).toBe(shapes.length);
 });
 
+test("an option that is not chosen has the shape of its type in a sign that no other marker has; two at one place are two markers, and the view shows them all", () => {
+  const complaints = vi.spyOn(console, "error").mockImplementation(() => {});
+  const fit = vi.spyOn(L.Map.prototype, "fitBounds");
+  const types = ["camping", "hotel", "bnb", "other"] as const;
+  const container = show([
+    ...types.map((type, index) => ({ kind: `option-${type}` as const, id: `${index}`, place: { ...museum, lat: 40 + index } })),
+    { kind: "option-camping", id: "9", place: { ...museum, lat: 40 } },
+    ...types.map((type) => ({ kind: type, place: museum })),
+    { kind: "poi-museum", place: museum },
+  ]);
+  const markers = [...container.querySelectorAll(".leaflet-marker-icon")];
+  expect(markers.map((marker) => marker.querySelectorAll("circle").length)).toEqual([1, 1, 1, 1, 1, 0, 0, 0, 0, 0]);
+  const shape = (index: number) => markers[index]!.querySelector("path")!.getAttribute("d");
+  types.forEach((_type, index) => expect(shape(index)).toBe(shape(index + 5)));
+  expect(complaints.mock.calls.map((call) => String(call[0])).filter((text) => text.includes("same key"))).toEqual([]);
+  expect(L.latLngBounds(fit.mock.calls[0]![0] as L.LatLngTuple[]).toBBoxString()).toBe("4.8852,40,4.8852,52.36");
+});
+
+test("what a marker's popup offers to do is last in it", async () => {
+  const container = show([{ kind: "option-hotel", id: "21", place: museum, action: <button>Choose</button> }]);
+  fireEvent.click(container.querySelector(".leaflet-marker-icon")!);
+  const popup = await waitFor(() => container.querySelector(".leaflet-popup-content") as HTMLElement);
+  expect(popup.textContent).toBe("RijksmuseumOpen in Google MapsChoose");
+});
+
 test("a POI's popup shows its name, category, notes and url: all as text, the url as a link that opens in a new tab", async () => {
   const name = `<img src=x onerror="alert(1)"> & Rijks`;
   const notes = `<script>alert(2)</script>\nregel twee`;

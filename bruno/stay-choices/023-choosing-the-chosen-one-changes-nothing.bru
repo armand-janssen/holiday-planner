@@ -1,0 +1,25 @@
+meta {
+  name: Choosing the chosen one changes nothing
+  type: http
+  seq: 23
+}
+
+post {
+  url: {{apiUrl}}/trips/{{choicesTripId}}/stays/{{choicesStayId}}/options/{{choicesOtherId}}/choose
+  body: json
+  auth: none
+}
+
+body:json {
+  {}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("the same stay", function () {
+    expect(res.getBody()).to.eql({ id: bru.getVar("choicesStayId"), ...{"type": "hotel", "place": {"name": "Hotel B", "lat": 52.5, "lon": 5.1, "osm": {"type": "N", "id": 1000000001}, "address": "Maasstraat 2", "mapsQuery": null}, "arrivalDate": "2026-07-05", "departureDate": "2026-07-08"}, options: [{ id: bru.getVar("choicesFirstId"), chosen: false, ...{"type": "camping", "place": {"name": "Camping A", "lat": 52.4, "lon": 5.1, "osm": {"type": "N", "id": 1000000002}, "address": null, "mapsQuery": null}, "priceCents": 12345, "notes": "Pitch 12", "url": "https://example.com/a", "availability": "asked"} }, { id: bru.getVar("choicesOtherId"), chosen: true, ...{"type": "hotel", "place": {"name": "Hotel B", "lat": 52.5, "lon": 5.1, "osm": {"type": "N", "id": 1000000001}, "address": "Maasstraat 2", "mapsQuery": null}, "priceCents": null, "notes": null, "url": null, "availability": null} }] });
+  });
+}

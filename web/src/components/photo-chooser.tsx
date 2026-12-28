@@ -12,6 +12,8 @@ import { smallCorners } from "./layout.tsx";
 type Props = {
   /** The API address of the thing's example photo: a search is POSTed to `/search` under it, a choice PUT to it. */
   path: string;
+  /** The option of a stay the photo is chosen for. */
+  optionId?: string;
   locale: Locale;
   /** The text of the button that opens the chooser, and the chooser's title. */
   label: string;
@@ -41,7 +43,7 @@ const reason = (messages: Props["messages"], failure: ApiError) => (messages.err
  * photo the app has, once and still busy, and shows it on the card when there is one.
  * Knows nothing of stays or POIs: only the address of the photo.
  */
-export function PhotoChooser({ path, locale, label, title, words: firstWords, onChosen, messages }: Props) {
+export function PhotoChooser({ path, optionId, locale, label, title, words: firstWords, onChosen, messages }: Props) {
   const t = messages.examplePhoto;
   const [open, setOpen] = useState(false);
   const [words, setWords] = useState("");
@@ -100,7 +102,7 @@ export function PhotoChooser({ path, locale, label, title, words: firstWords, on
       const response = await fetch(path, {
         method: "PUT",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ id: photo.id }),
+        body: JSON.stringify({ id: photo.id, optionId }),
         // A stalled connection frees the dialog: the server's own download takes 8 seconds at most.
         signal: AbortSignal.timeout(STORE_TIMEOUT_MS),
       });

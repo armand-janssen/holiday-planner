@@ -1,0 +1,21 @@
+meta {
+  name: The photo of the first option is not that of the stay now
+  type: http
+  seq: 29
+}
+
+get {
+  url: {{apiUrl}}/trips/{{choicesTripId}}/stays/{{choicesStayId}}/example-photo
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("none", function () {
+    expect(res.getBody().photo).to.equal(null);
+  });
+}

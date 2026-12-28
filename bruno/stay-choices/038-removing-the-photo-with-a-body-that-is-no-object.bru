@@ -1,0 +1,25 @@
+meta {
+  name: Removing the photo with a body that is no object
+  type: http
+  seq: 38
+}
+
+delete {
+  url: {{apiUrl}}/trips/{{choicesTripId}}/stays/{{choicesStayId}}/example-photo
+  body: json
+  auth: none
+}
+
+body:json {
+  "{{choicesFirstId}}"
+}
+
+assert {
+  res.status: eq 400
+}
+
+tests {
+  test("only the refusal", function () {
+    expect(res.getBody()).to.eql({ code: "invalid_request" });
+  });
+}

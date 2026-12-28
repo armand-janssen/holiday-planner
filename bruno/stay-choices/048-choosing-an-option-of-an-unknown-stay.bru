@@ -1,0 +1,25 @@
+meta {
+  name: Choosing an option of an unknown stay
+  type: http
+  seq: 48
+}
+
+post {
+  url: {{apiUrl}}/trips/{{choicesTripId}}/stays/999999999/options/{{choicesFirstId}}/choose
+  body: json
+  auth: none
+}
+
+body:json {
+  {}
+}
+
+assert {
+  res.status: eq 404
+}
+
+tests {
+  test("only the refusal", function () {
+    expect(res.getBody()).to.eql({ code: "not_found" });
+  });
+}

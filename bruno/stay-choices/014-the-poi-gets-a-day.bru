@@ -1,0 +1,19 @@
+meta {
+  name: The POI gets a day
+  type: http
+  seq: 14
+}
+
+put {
+  url: {{apiUrl}}/trips/{{choicesTripId}}/pois/{{choicesPoiId}}/day
+  body: json
+  auth: none
+}
+
+body:json {
+  {"day": "2026-07-06"}
+}
+
+assert {
+  res.status: eq 200
+}

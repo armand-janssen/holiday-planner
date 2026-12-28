@@ -6,6 +6,7 @@ import nl from "../../../locales/nl.json";
 import { loadPage } from "../navigate.ts";
 import { Provider } from "../test/poi-categories.tsx";
 import { withOption } from "../test/with-option.ts";
+import type { PlaceMap } from "./place-map.tsx";
 import { StayActions } from "./stay-actions.tsx";
 
 // The options of a stay as its page shows them: the card, the form of one option, and both confirmations.
@@ -14,8 +15,20 @@ import { StayActions } from "./stay-actions.tsx";
 vi.mock("../navigate.ts", () => ({ loadPage: vi.fn() }));
 // The app's router does not exist in the test environment either.
 vi.mock("next/navigation", async (original) => ({ ...(await original<typeof import("next/navigation")>()), useRouter: () => ({ refresh: vi.fn() }) }));
-// The real map needs a browser that draws. This one shows its markers as text.
-vi.mock("./place-map.tsx", () => ({ PlaceMap: ({ markers }: { markers: { place: { name: string } }[] }) => <div data-testid="map">{markers.map(({ place }) => place.name).join()}</div> }));
+// The real map needs a browser that draws. This one shows its markers as text, and what their popups offer to do.
+vi.mock("./place-map.tsx", () => ({
+  PlaceMap: ({ markers, area }: Parameters<typeof PlaceMap>[0]) => (
+    <>
+      <div data-testid="map">{markers.map(({ place }) => place.name).join()}</div>
+      {area && <p>an area</p>}
+      {markers.map(({ kind, id, action }, index) => (
+        <section key={index} aria-label={`${kind} ${id ?? ""}`}>
+          {action}
+        </section>
+      ))}
+    </>
+  ),
+}));
 
 afterEach(() => {
   cleanup();
@@ -62,10 +75,10 @@ test.each(languages)("each option has a row with what is known of it, in the ord
   expect(within(hotel).getByText(/^Pitch 12/).textContent).toBe("Pitch 12\nCall");
   expect(within(hotel).getByText("Maasstraat 2")).toBeTruthy();
   expect(within(hotel).getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual(["https://example.com/book", expect.stringContaining("google.com/maps")]);
-  // Named by their option; all but the chosen one can be removed, and without an address there is none to copy.
-  expect(buttons(camping)).toEqual([named(messages.places.copyAddressOf, "De Berk"), named(t.editNamed, "De Berk"), named(t.removeNamed, "De Berk")]);
+  // Named by their option; all but the chosen one can be chosen and removed, and without an address there is none to copy.
+  expect(buttons(camping)).toEqual([named(messages.places.copyAddressOf, "De Berk"), named(t.chooseNamed, "De Berk"), named(t.editNamed, "De Berk"), named(t.removeNamed, "De Berk")]);
   expect(buttons(hotel)).toEqual([named(messages.places.copyAddressOf, hostile), named(t.editNamed, hostile)]);
-  expect(buttons(other)).toEqual([named(t.editNamed, "Bij oma"), named(t.removeNamed, "Bij oma")]);
+  expect(buttons(other)).toEqual([named(t.chooseNamed, "Bij oma"), named(t.editNamed, "Bij oma"), named(t.removeNamed, "Bij oma")]);
   expect(screen.getByRole("button", { name: t.addOption })).toBeTruthy();
 });
 
@@ -73,6 +86,70 @@ test.each(languages)("a reader sees the same rows without a button that changes 
   open(three, messages, true);
   expect(rows(messages).map(buttons)).toEqual([[named(messages.places.copyAddressOf, "De Berk")], [named(messages.places.copyAddressOf, hostile)], []]);
   expect(screen.queryByRole("button", { name: messages.stays.addOption })).toBeNull();
+  // The others are on the map, without a way to choose them there.
+  expect(screen.getAllByRole("region").map((popup) => [popup.getAttribute("aria-label"), popup.textContent])).toEqual(expect.arrayContaining([["option-hotel 21", ""], ["option-other 22", ""], ["camping ", ""]]));
+});
+
+test.each(languages)("another option is chosen in its row or in its popup on the map, after which the stay's page opens; a failure is said there and leaves the page, in %s", async (_locale, messages) => {
+  const t = messages.stays;
+  const name = named(t.chooseNamed, hostile);
+  for (const place of [() => rows(messages)[1]!, () => screen.getByRole("region", { name: "option-hotel 21" })]) {
+    let answer = async () => Response.json({ code: "not_found" }, { status: 404 });
+    const fetchMock = open(three, messages, false, () => answer());
+    // Not from the popup of the chosen one.
+    expect(within(screen.getByRole("region", { name: "camping" })).queryByRole("button")).toBeNull();
+    const button = within(place()).getByRole("button", { name });
+    expect(button.textContent).toBe(t.choose);
+    fireEvent.click(button);
+    expect((await within(place()).findByRole("alert")).textContent).toBe(`${t.chooseFailed} ${messages.errors.not_found}`);
+    answer = async () => {
+      throw new TypeError("network down");
+    };
+    fireEvent.click(button);
+    await waitFor(() => expect(within(place()).getByRole("alert").textContent).toBe(`${t.chooseFailed} ${messages.errors.unknown}`));
+    expect(loadPage).not.toHaveBeenCalled();
+    answer = async () => Response.json({});
+    fireEvent.click(button);
+    await waitFor(() => expect(loadPage).toHaveBeenCalledExactlyOnceWith("/trips/7/stays/3"));
+    expect(fetchMock.mock.calls.map(([url, init]) => [url, init?.method])).toEqual(Array(3).fill(["/api/trips/7/stays/3/options/21/choose", "POST"]));
+    cleanup();
+    vi.clearAllMocks();
+  }
+});
+
+/** The stay's actions, and a way to give them the stay as someone else left it meanwhile: with the hotel chosen. */
+function openUntilHotelIsChosen(answer: () => Promise<Response>) {
+  const fetchMock = vi.fn<typeof fetch>(answer);
+  vi.stubGlobal("fetch", fetchMock);
+  const page = (stay: Stay) => (
+    <Provider>
+      <StayActions tripId="7" stay={stay} pois={[]} tileUrl="http://tiles.test/{z}/{x}/{y}.png" messages={en} locale="en" isochroneMaxMinutes={{ "driving-car": 60, "cycling-regular": 60, "foot-walking": 30 }} />
+    </Provider>
+  );
+  const { rerender } = render(page(three));
+  const [first, hotel, last] = three.options as [StayOption, StayOption, StayOption];
+  return { fetchMock, chooseHotel: () => rerender(page({ ...three, type: hotel.type, place: hotel.place, options: [{ ...first, chosen: false }, { ...hotel, chosen: true }, last] })) };
+}
+
+test("the stay's form is saved for the option it was opened for, also when another was chosen meanwhile", async () => {
+  const { fetchMock, chooseHotel } = openUntilHotelIsChosen(async () => Response.json({}));
+  click(en.stays.edit);
+  fireEvent.change(screen.getByLabelText("Name"), { target: { value: "De Berk 2" } });
+  chooseHotel();
+  click("Save");
+  await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+  const [url, init] = fetchMock.mock.calls[0]!;
+  expect([url, init?.method]).toEqual(["/api/trips/7/stays/3", "PUT"]);
+  expect(JSON.parse(String(init?.body))).toMatchObject({ optionId: "13", type: "camping", place: { name: "De Berk 2", lat: 52.36 }, arrivalDate: "2026-07-08", departureDate: "2026-07-12" });
+});
+
+test("a reachability area is not shown for another option that was chosen meanwhile", async () => {
+  const { chooseHotel } = openUntilHotelIsChosen(async () => Response.json({ area: [[{ lat: 52, lon: 4 }]] }));
+  click(en.reachability.show);
+  expect(await screen.findByText("an area")).toBeTruthy();
+  chooseHotel();
+  expect(screen.queryByText("an area")).toBeNull();
+  expect(screen.getByText(en.reachability.none)).toBeTruthy();
 });
 
 test.each(languages)("with one option there is no card, and only an editor can add one, in %s", (_locale, messages) => {

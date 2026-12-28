@@ -41,7 +41,8 @@ import { tabAddress } from "../trip-tabs.ts";
  * after, and a new stay starts when the trip's last stay departs, or when the boat arrives that departs
  * then (`newStayArrival`), or on `dates` when given (a gap of the timeline). After saving, a new stay opens `back` (the trip's Stays tab unless given) and a
  * changed stay its own page, both loaded afresh. With `option` the form is about that option of `stay`, or a new one: without
- * dates, saved as that option, after which the stay's page opens.
+ * dates, saved as that option, after which the stay's page opens. A save is for the option the form was opened with, also when
+ * another is chosen meanwhile.
  */
 export function StayForm({
   tripId,
@@ -82,8 +83,8 @@ export function StayForm({
   | { stay: Stay; option?: StayOption | "new" }
 )) {
   const t = messages.stays;
-  // What the form starts with: nothing for a new stay or option.
-  const initial = option === "new" ? undefined : (option ?? (stay && chosenOption(stay)));
+  // What the form starts with: nothing for a new stay or option. Kept, as the page can bring a stay with another choice.
+  const [initial] = useState(() => (option === "new" ? undefined : (option ?? (stay && chosenOption(stay)))));
   const [values, setValues] = useState(() => {
     const arrivalDate = stay?.arrivalDate ?? dates?.arrivalDate ?? newStayArrival(trip, stays, crossings);
     return {
@@ -129,7 +130,7 @@ export function StayForm({
       const response = await fetch(`/api/trips/${tripId}/stays${stay ? `/${stay.id}${optionPath}` : ""}`, {
         method: initial ? "PUT" : "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ ...rest, ...(!option && { arrivalDate, departureDate }), priceCents, place: { ...place, osm: place.osm ?? null } }),
+        body: JSON.stringify({ ...rest, ...(!option && { arrivalDate, departureDate, optionId: initial?.id }), priceCents, place: { ...place, osm: place.osm ?? null } }),
       });
       if (response.ok) return loadPage(stay ? `/trips/${tripId}/stays/${stay.id}` : back);
       failure = (await response.json()) as ApiError;
