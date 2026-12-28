@@ -67,6 +67,9 @@ export function AppShell({
                 <Link asChild>
                   <NextLink href="/status">{messages.status.title}</NextLink>
                 </Link>
+                <Link asChild>
+                  <NextLink href="/changelog">{messages.changelog.title}</NextLink>
+                </Link>
               </>
             )}
             <LogoutButton label={messages.shell.logout} errorMessage={messages.errors.unknown} />

@@ -24,6 +24,12 @@ jobs:
       BUILDX_NO_DEFAULT_ATTESTATIONS: 1
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The whole history: the next step asks it which commit added a line.
+          fetch-depth: 0
+
+      - name: Fill in the hashes and dates of the changelog
+        run: bash scripts/fill-changelog.sh
 
       - name: Build the test stack
         env:
@@ -116,6 +122,9 @@ jobs:
       # GitHub, and what the server does with it (NFR-28).
       - name: Check the deploy scripts
         run: bash scripts/tag-production.test.sh && bash scripts/deploy.test.sh
+
+      - name: Check the script that fills in the changelog
+        run: bash scripts/fill-changelog.test.sh
 
       # alloy validate, then what the log pipeline sends, in the Alloy image the script pins.
       - name: Check the server's Alloy configuration

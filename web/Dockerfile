@@ -13,6 +13,7 @@ COPY e2e/package.json e2e/
 RUN npm ci --workspace=@holiday-planner/web --include-workspace-root
 COPY shared shared
 COPY locales locales
+COPY changelog.json ./
 COPY web web
 # Sharp is only for next/image's optimizer, which the app does not use; Turbopack traces it for
 # the server anyway, and outputFileTracingExcludes does not reach that trace. No -f on purpose: when
