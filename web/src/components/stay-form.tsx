@@ -66,9 +66,6 @@ export function StayForm({
   stays?: StayDates[];
   /** The trip's crossings: a new stay arrives with the boat that departs then. */
   crossings?: CrossingDates[];
-  stay?: Stay;
-  /** An option of `stay` to change by itself, or "new" for another one. Without it a change of the stay is one of its chosen option. */
-  option?: StayOption | "new";
   /** The POIs assigned to the stay. */
   pois?: Poi[];
   tileUrl: string;
@@ -80,7 +77,11 @@ export function StayForm({
   back?: string;
   /** Called when the user cancels. Without it, cancelling opens `back`. */
   onCancel?: () => void;
-}) {
+} & (
+  | { stay?: Stay; option?: undefined }
+  /** `option` is one of `stay` to change by itself, or "new" for another one. Without it a change of the stay is one of its chosen option. */
+  | { stay: Stay; option?: StayOption | "new" }
+)) {
   const t = messages.stays;
   // What the form starts with: nothing for a new stay or option. Kept, as the page can bring a stay with another choice.
   const [initial] = useState(() => (option === "new" ? undefined : (option ?? (stay && chosenOption(stay)))));

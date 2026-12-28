@@ -424,12 +424,13 @@ test("an option that is being chosen at the moment it is removed stays: the remo
 
 test.each([
   ["POST", ""],
-  ["PUT", "/2"],
-  ["DELETE", "/2"],
-  ["POST", "/2/choose"],
-])("%s of an option waits for its stay that is being removed, and is then not found", async (method, option) => {
-  const { owner, path, stay, stayId } = await stayWithTwoOptions();
-  const [answer] = await atTheSameMoment(["delete from stays where id = $1", [stayId]], () => [owner(method, `${stay}/options${option}`, method === "DELETE" ? undefined : maas)]);
+  ["PUT", "/:id"],
+  ["DELETE", "/:id"],
+  ["POST", "/:id/choose"],
+])("%s of an option%s waits for its stay that is being removed, and is then not found", async (method, option) => {
+  const { owner, path, stay, stayId, otherId } = await stayWithTwoOptions();
+  const address = `${stay}/options${option.replace(":id", otherId)}`;
+  const [answer] = await atTheSameMoment(["delete from stays where id = $1", [stayId]], () => [owner(method, address, method === "DELETE" ? undefined : maas)]);
   expect(answer).toEqual(notFound);
   expect((await owner("GET", `${path}/stays`)).body).toEqual([]);
   expect((await db.query("select from stay_options")).rowCount).toBe(0);
