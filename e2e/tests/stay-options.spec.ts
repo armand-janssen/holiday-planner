@@ -12,6 +12,7 @@ const button = (page: Page, name: string) => main(page).getByRole("button", { na
 const field = (page: Page, label: string) => page.getByLabel(label, { exact: true });
 const rows = (page: Page) => main(page).getByRole("list", { name: t.options }).getByRole("listitem");
 const named = (text: string, name: string) => text.replace("{name}", () => name);
+const long = `Camping B ${"Donaudampfschifffahrt".repeat(4)}`;
 
 /** Logs a new user in with a trip and in it Camping A, with a price and note, for four nights. Answers the addresses of the trip and the stay. */
 async function stayWithOneOption(page: Page, user: { username: string; password: string }) {
@@ -25,7 +26,7 @@ async function stayWithOneOption(page: Page, user: { username: string; password:
   return { trip, stay: `${trip}/stays/${(await added.json()).id}` };
 }
 
-test("a stay with one option has no list of options; two are added, one is changed and one removed, and the plan stays with the first; a reader sees them", async ({ page, browser, request }, testInfo) => {
+test("a stay with one option has no list of options; two are added and changed, the chosen one with the stay's dates, and the drives stay those of the first", async ({ page, request }, testInfo) => {
   const { trip, stay } = await stayWithOneOption(page, await createUser(request, testInfo, "options"));
   await page.goto(stay);
   await expect(heading(page)).toHaveText("Camping A");
@@ -42,7 +43,6 @@ test("a stay with one option has no list of options; two are added, one is chang
   await field(page, en.places.search).fill("museum");
   await main(page).getByRole("list", { name: en.places.results }).getByRole("button").first().click();
   await expect(field(page, en.places.name)).toHaveValue("Museumstraat");
-  const long = `Camping B ${"Donaudampfschifffahrt".repeat(4)}`;
   await field(page, en.places.name).fill(long);
   await field(page, t.price).fill("80");
   await field(page, t.availability).selectOption({ label: t.availabilities.booked });
@@ -84,6 +84,22 @@ test("a stay with one option has no list of options; two are added, one is chang
   // Fewer nights, for every option.
   await expect(rows(page).first()).toContainText("€100.00 (€50.00 per night)");
   await expect(rows(page).nth(1)).toContainText("€80.00 (€40.00 per night)");
+  await expect(heading(page)).toHaveText("Camping A");
+  expect(await (await page.request.get(`/api${trip}/legs`)).json()).toEqual(legs);
+});
+
+test("options are removed after a question that names them, all but the chosen one, and the plan stays with that one; a reader sees them", async ({ page, browser, request }, testInfo) => {
+  const { trip, stay } = await stayWithOneOption(page, await createUser(request, testInfo, "options"));
+  const legs = await (await page.request.get(`/api${trip}/legs`)).json();
+  for (const data of [
+    { type: "camping", place: { name: long, lat: 52.37, lon: 4.89 }, priceCents: 8000, availability: "booked", notes: `Near the lake\n${"note".repeat(60)}`, url: `https://example.com/${"book".repeat(40)}` },
+    { type: "hotel", place: { name: "Hotel C", lat: 50.8514, lon: 5.691 }, availability: "full" },
+  ]) {
+    expect((await page.request.post(`/api${stay}/options`, { data })).status()).toBe(201);
+  }
+  await page.goto(stay);
+  await expect(rows(page)).toHaveText([/^Camping A/, /^Camping B/, /^Hotel C/]);
+  await expect(main(page).getByText(t.otherBooked)).toBeVisible();
 
   // Removing asks first, by name; the chosen one cannot be.
   await expect(button(page, named(t.removeNamed, "Camping A"))).toHaveCount(0);
@@ -131,7 +147,7 @@ test("a stay with one option has no list of options; two are added, one is chang
   // With the last other option gone the page is that of a stay with one again.
   await button(page, named(t.removeNamed, "Hotel C")).click();
   await button(page, t.removeOptionConfirmed).click();
-  await expect(main(page).getByText("€100.00 (€50.00 per night)")).toBeVisible();
+  await expect(main(page).getByText("€100.00 (€25.00 per night)")).toBeVisible();
   await expect(rows(page)).toHaveCount(0);
   await expect(button(page, t.addOption)).toBeVisible();
 });
