@@ -33,7 +33,7 @@ export function TripPois({
   stays: Stay[];
   readOnly: boolean;
   locale: Locale;
-  messages: Pick<Messages, "pois" | "map" | "errors">;
+  messages: Pick<Messages, "pois" | "map" | "errors" | "timeline">;
 }) {
   const t = messages.pois;
   const [selecting, setSelecting] = useState(false);
@@ -77,7 +77,7 @@ export function TripPois({
     );
   };
   const selection = selecting ? { selected, toggle: (id: string) => select([id], !selected.has(id)) } : undefined;
-  const list = { tripId, mapMessages: messages.map, messages: t, locale, selection };
+  const list = { tripId, showOnMap: messages.timeline.showOnMap, mapMessages: messages.map, messages: t, locale, selection };
   const datesOf = (stay: Stay) => `${formatDate(new Date(stay.arrivalDate), locale)} – ${formatDate(new Date(stay.departureDate), locale)}`;
   // With its dates: a trip can stay at the same place twice.
   const nameOf = (stay: Stay) => `${stay.place.name} (${datesOf(stay)})`;

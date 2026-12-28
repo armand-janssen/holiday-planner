@@ -12,7 +12,7 @@ import { PopupTravelTimes } from "./travel-times.tsx";
  * for the popup, with the travel times from its stay when it is assigned to one (fetched when the
  * popup opens), a link to its page, and, when `editable`, draggable. A dragged POI is saved at the spot it was
  * dropped at, after which the page's data is fetched again (its distances changed); when that
- * fails the marker goes back and `moveFailed` is the message to show.
+ * fails the marker goes back and `moveFailed` is the message to show. `chosen` says which one is chosen on the map.
  */
 export function usePoiMarkers(
   tripId: string,
@@ -20,6 +20,7 @@ export function usePoiMarkers(
   messages: Pick<Messages, "pois" | "travelTimes" | "errors">,
   locale: Locale,
   editable: boolean,
+  chosen?: (id: string) => number | undefined,
 ) {
   const router = useRouter();
   const [moveFailed, setMoveFailed] = useState<string | null>(null);
@@ -55,6 +56,7 @@ export function usePoiMarkers(
     travelTimes: poi.stayId ? createElement(PopupTravelTimes, { tripId, stayId: poi.stayId, poiId: poi.id, messages, locale }) : undefined,
     // A reader cannot move a POI: without `onMove` the marker stays where it is.
     onMove: editable ? (spot: Coordinates) => move(poi, spot) : undefined,
+    selected: chosen?.(poi.id),
   }));
   return { markers, moveFailed };
 }

@@ -114,11 +114,12 @@ test("each POI's straight-line distance to a stay is a chip", () => {
   expect(distance.closest("[data-block]")?.getAttribute("data-block")).toBe("chip");
 });
 
-test("without a selection the list has no checkboxes, as on a stay's page", () => {
+test("without a selection the list has no checkboxes, and without the text for it no button to show a POI on the map, as on a stay's page", () => {
   render(
     <Provider>
       <PoiList tripId="7" pois={[poi("3", "Rijks", 52.36, 4.8852)]} label="POIs" mapMessages={en.map} messages={en.pois} locale="en" />
     </Provider>,
   );
   expect(screen.queryByRole("checkbox")).toBeNull();
+  expect(screen.queryByRole("button")).toBeNull();
 });

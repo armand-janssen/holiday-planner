@@ -118,6 +118,34 @@ test("in a list a row action that is a link is its icon alone in a theme whose r
   await act(() => frames(2));
 });
 
+test("in a list a button is its icon alone too, with its own name, with its text as its tooltip on keyboard focus, in the same quiet frame as the link beside it", async () => {
+  const pressed = vi.fn();
+  inTheme(
+    "beach",
+    <>
+      <ActionButton inList icon={actionIcons.showOnMap} aria-label="Show on map: Thuis" onClick={pressed}>
+        Show on map
+      </ActionButton>
+      <ActionLink inList icon={actionIcons.openInGoogleMaps} href="https://example.com">
+        Open in Google Maps
+      </ActionLink>
+    </>,
+  );
+  const button = screen.getByRole("button", { name: "Show on map: Thuis" });
+  expect(button.textContent).toBe("");
+  expect(button.className).toBe(screen.getByRole("link").className);
+  await act(async () => {});
+  await act(async () => {
+    fireEvent.keyDown(document.body, { key: "Tab" });
+    button.focus();
+  });
+  expect((await screen.findByRole("tooltip")).textContent).toBe("Show on map");
+  // The open tooltip places itself on the next frames: that code runs too.
+  await act(() => frames(2));
+  fireEvent.click(button);
+  expect(pressed).toHaveBeenCalledOnce();
+});
+
 test("the server's HTML already has the theme's form: nothing changes once the page is in the browser", () => {
   const html = (theme: "default" | "beach") =>
     renderToString(

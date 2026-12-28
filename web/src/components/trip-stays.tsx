@@ -7,10 +7,11 @@ import type { Locale, Messages } from "../messages.ts";
 import { Button } from "./button.tsx";
 import { GoogleMapsLink } from "./google-maps-link.tsx";
 import { Chip, CompactList, EmptyState, ListRow, RowFacts, SectionCard } from "./layout.tsx";
+import { ShowOnMapButton } from "./show-on-map-button.tsx";
 
 /**
  * The Stays tab of a trip: its stays in the order the API gives them (by arrival date), each with
- * its name as a link to its page, its type and dates, and at the right edge its link to Google Maps; and, unless
+ * its name as a link to its page, its type and dates, and at the right edge the button that shows it on the map and its link to Google Maps; and, unless
  * `readOnly`, the way to add one.
  */
 export function TripStays({
@@ -24,7 +25,7 @@ export function TripStays({
   stays: Stay[];
   readOnly: boolean;
   locale: Locale;
-  messages: Pick<Messages, "stays" | "map">;
+  messages: Pick<Messages, "stays" | "map" | "timeline">;
 }) {
   const t = messages.stays;
   return (
@@ -35,7 +36,16 @@ export function TripStays({
       ) : (
         <CompactList ordered aria-label={t.title}>
           {stays.map((stay) => (
-            <ListRow key={stay.id} icon={stayTypeIcons[stay.type]} actions={<GoogleMapsLink inList place={stay.place} messages={messages.map} />}>
+            <ListRow
+              key={stay.id}
+              icon={stayTypeIcons[stay.type]}
+              actions={
+                <>
+                  <ShowOnMapButton kind="stay" id={stay.id} name={stay.place.name} text={messages.timeline.showOnMap} />
+                  <GoogleMapsLink inList place={stay.place} messages={messages.map} />
+                </>
+              }
+            >
               <RowFacts align="center">
                 <Link asChild fontWeight="bold" minW="0" overflowWrap="anywhere">
                   <NextLink href={`/trips/${tripId}/stays/${stay.id}`}>{stay.place.name}</NextLink>

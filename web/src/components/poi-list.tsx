@@ -8,10 +8,11 @@ import { GoogleMapsLink } from "./google-maps-link.tsx";
 import { poiCategoryIcons } from "../icons.ts";
 import { Checkbox } from "./checkbox.tsx";
 import { Chip, CompactList, ListRow, RowFacts, selectedFill } from "./layout.tsx";
+import { ShowOnMapButton } from "./show-on-map-button.tsx";
 
 /**
  * A list of POIs of the trip `tripId`: each with its name, as a link to its page, and its
- * category, and at the right edge the link that opens it in Google Maps. With `stays`, each also shows its straight-line distance to every one of them, in
+ * category, and at the right edge, with `showOnMap`, the button that shows it on the trip's map, then the link that opens it in Google Maps. With `stays`, each also shows its straight-line distance to every one of them, in
  * km with one decimal: computed here, without any routing. With `showDay`, each planned on a day also shows that day. With `details`, each shows what that
  * gives for it under its name. With `selection`, each has a checkbox, and a tap on its row, but not on a link or button in it, selects it too.
  */
@@ -24,6 +25,7 @@ export function PoiList({
   busy,
   details,
   selection,
+  showOnMap,
   mapMessages,
   messages: t,
   locale,
@@ -39,6 +41,8 @@ export function PoiList({
   details?: (poi: Poi) => ReactNode;
   /** The ids of the POIs that are selected, and what selects or clears one. */
   selection?: { selected: ReadonlySet<string>; toggle: (id: string) => void };
+  /** The text of each POI's button that shows it on the trip's map; none on a page without that map. */
+  showOnMap?: string;
   /** The texts of each POI's link to Google Maps. */
   mapMessages: Pick<Messages["map"], "openInGoogleMaps" | "openPlaceInGoogleMaps">;
   messages: Messages["pois"];
@@ -50,7 +54,12 @@ export function PoiList({
         <ListRow
           key={poi.id}
           icon={poiCategoryIcons[poi.category]}
-          actions={<GoogleMapsLink inList place={poi.place} messages={mapMessages} />}
+          actions={
+            <>
+              {showOnMap && <ShowOnMapButton kind="poi" id={poi.id} name={poi.place.name} text={showOnMap} />}
+              <GoogleMapsLink inList place={poi.place} messages={mapMessages} />
+            </>
+          }
           {...(selection && {
             checkbox: <Checkbox label={poi.place.name} checked={selection.selected.has(poi.id)} onChange={() => selection.toggle(poi.id)} />,
             cursor: "pointer",

@@ -113,7 +113,7 @@ test("a gap's \"add a stay here\" and \"add a crossing here\" open the new stay 
   expect(within(steps()[4]!).getByRole("link", { name: en.timeline.addHere }).getAttribute("href")).toBe("/trips/7/stays/new?arrival=2026-07-08&departure=2026-07-10");
   expect(within(steps()[4]!).getByRole("link", { name: en.timeline.addCrossingHere }).getAttribute("href")).toBe("/trips/7/crossings/new?arrival=2026-07-08&departure=2026-07-10");
   fireEvent.click(within(steps()[6]!).getByRole("button", { name: `${en.timeline.showOnMap}: Hotel Maas` }));
-  expect(onShowOnMap).toHaveBeenCalledWith("4");
+  expect(onShowOnMap).toHaveBeenCalledWith("4", "stay");
 });
 
 test("a reader sees the whole timeline without anything to add", () => {

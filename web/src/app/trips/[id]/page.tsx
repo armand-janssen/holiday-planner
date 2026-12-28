@@ -61,7 +61,7 @@ export default async function TripPage({ params }: { params: Promise<{ id: strin
     </>
   );
   // Rendered in the browser too: only the texts it shows go there.
-  const poisTab = <TripPois tripId={trip.id} pois={pois} stays={stays} readOnly={readOnly} locale={locale} messages={{ pois: messages.pois, map: messages.map, errors: messages.errors }} />;
+  const poisTab = <TripPois tripId={trip.id} pois={pois} stays={stays} readOnly={readOnly} locale={locale} messages={{ pois: messages.pois, map: messages.map, errors: messages.errors, timeline: messages.timeline }} />;
   const sharingTab = (
     <TripSharing
       tripId={trip.id}
@@ -77,7 +77,7 @@ export default async function TripPage({ params }: { params: Promise<{ id: strin
     // On a wide screen the page fills the window and does not scroll itself (see AppShell).
     <PageStack data-fill-screen="" flex={{ lg: "1" }} minH={{ lg: "0" }}>
       <BackLink href="/">{t.title}</BackLink>
-      {/* A stay or crossing chosen on the strip in the header is shown by the timeline and the map. */}
+      {/* A stay or crossing chosen on the strip in the header is shown by the timeline and the map, one chosen in the lists of stays and POIs by the map. */}
       <TripSelection>
         {/* The Edit button in the header also shows what can be done with the photo and with home. */}
         <TripEditing>

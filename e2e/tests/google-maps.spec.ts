@@ -113,7 +113,7 @@ const place = (element: Locator) =>
 
 // #211: a theme that shows its row actions with their text, and one that shows the icon alone.
 for (const theme of ["beach", "default"]) {
-  test(`in the ${theme} theme the links to Google Maps of a list are icons exactly under each other at the right edge, level with the name, in light and dark mode`, async ({ page, request }, testInfo) => {
+  test(`in the ${theme} theme the buttons of a list that show a place on the map and the links to Google Maps are icons, each exactly under each other at the right edge, level with the name, in light and dark mode`, async ({ page, request }, testInfo) => {
     const user = await createUser(request, testInfo, "maps-list");
     await logIn(page, user.username, user.password);
     await expect(page).toHaveURL("/");
@@ -130,10 +130,11 @@ for (const theme of ["beach", "default"]) {
     const poi = { category: "museum", url: null, notes: null, source: "coordinates" };
     for (const at of [null, stayId]) for (const name of ["Brug", long, "Museum Zwolle"]) await add("pois", { ...poi, place: { ...assigned, name }, stayId: at });
 
-    /** The rows of this list have their link where it belongs. */
-    const expectInLine = async (rows: Locator, count: number) => {
+    /** The rows of this list have their link where it belongs, and with `shows` the button that shows the place on the map before it. */
+    const expectInLine = async (rows: Locator, count: number, shows = true) => {
       await expect(rows).toHaveCount(count);
       const edges: number[] = [];
+      const showEdges: number[] = [];
       for (const row of await rows.all()) {
         const [name, link] = [row.getByRole("link").first(), row.getByRole("link", { name: new RegExp(`^${en.map.openInGoogleMaps}: `) })];
         await expect(link).toHaveText("");
@@ -146,9 +147,21 @@ for (const theme of ["beach", "default"]) {
         expect(rowAt.right - linkAt.right).toBeLessThanOrEqual(8);
         // Beside the name's first line, however many lines it has.
         expect(nameAt.right).toBeLessThanOrEqual(linkAt.left);
+        const show = row.getByRole("button", { name: new RegExp(`^${en.timeline.showOnMap}: `) });
+        await expect(show).toHaveCount(shows ? 1 : 0);
+        if (shows) {
+          await expect(show).toHaveText("");
+          await expect(show.locator("svg.lucide-locate-fixed")).toBeVisible();
+          const showAt = await place(show);
+          showEdges.push(showAt.left);
+          expect([showAt.width, showAt.height, showAt.top]).toEqual([36, 36, linkAt.top]);
+          expect(nameAt.right).toBeLessThanOrEqual(showAt.left);
+          expect(showAt.right).toBeLessThan(linkAt.left);
+        }
         expect(Math.abs(linkAt.middle - nameAt.firstLine)).toBeLessThanOrEqual(2);
       }
       expect(new Set(edges).size).toBe(1);
+      if (shows) expect(new Set(showEdges).size).toBe(1);
       await expectNoSidewaysScroll(page);
     };
 
@@ -176,7 +189,7 @@ for (const theme of ["beach", "default"]) {
       // What it does is its tooltip, for the mouse and the keyboard.
       const link = toGoogleMaps(listed(page, en.pois.unassigned), { ...assigned, name: "Brug" });
       const tooltip = page.getByRole("tooltip", { name: en.map.openInGoogleMaps, exact: true });
-      // In view, and its scroll event past, before the pointer comes: a scroll closes a tooltip, and the pointer does not move again.
+      // In view first, and the scroll event past, which comes on the next frame: a tooltip closes when what is around it scrolls.
       await link.scrollIntoViewIfNeeded();
       await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
       await link.hover();
@@ -184,6 +197,10 @@ for (const theme of ["beach", "default"]) {
       await page.mouse.move(0, 0);
       await expect(tooltip).toBeHidden();
       await listed(page, en.pois.unassigned).getByRole("link", { name: "Brug", exact: true }).focus();
+      // First the button that shows it on the map, with a tooltip of its own.
+      await page.keyboard.press("Tab");
+      await expect(listed(page, en.pois.unassigned).getByRole("button", { name: `${en.timeline.showOnMap}: Brug`, exact: true })).toBeFocused();
+      await expect(page.getByRole("tooltip", { name: en.timeline.showOnMap, exact: true })).toBeVisible();
       await page.keyboard.press("Tab");
       await expect(link).toBeFocused();
       await expect(tooltip).toBeVisible();
@@ -191,7 +208,7 @@ for (const theme of ["beach", "default"]) {
 
     // On the stay's page the list is the same, and the stay's own link has the theme's style.
     await page.goto(`${tripUrl}/stays/${stayId}`);
-    await expectInLine(listed(page, en.pois.title), 3);
+    await expectInLine(listed(page, en.pois.title), 3, false);
     await expect(toGoogleMaps(main(page), stay)).toHaveText(theme === "beach" ? en.map.openInGoogleMaps : "");
   });
 }

@@ -538,6 +538,28 @@ test("a marker chosen elsewhere on the page (selected) is shown with its popup o
   expect(scrolled).toHaveBeenCalledTimes(2);
 });
 
+test("a chosen marker that is dropped somewhere else does not move the map again, until it is chosen again", async () => {
+  // The map of jsdom has no size: here it is as big as a phone's, so what is in view is known.
+  vi.spyOn(L.Map.prototype, "getSize").mockImplementation(() => L.point(390, 320));
+  const scrolled = vi.fn();
+  Element.prototype.scrollIntoView = scrolled;
+  const map = (lat: number, selected: number) => (
+    <Provider>
+      <LeafletMap tileUrl="http://tiles.test/{z}/{x}/{y}.png" messages={en.map} markers={[{ kind: "poi-museum", place: { ...museum, lat }, href: "/trips/7/pois/3", selected }]} />
+    </Provider>
+  );
+  const { container, rerender } = render(map(52.36, 1));
+  await waitFor(() => expect(container.querySelector(".leaflet-popup-content")).not.toBeNull());
+  expect(scrolled).toHaveBeenCalledTimes(1);
+  const view = vi.spyOn(L.Map.prototype, "setView");
+  rerender(map(52.3601, 1));
+  expect(scrolled).toHaveBeenCalledTimes(1);
+  expect(view).not.toHaveBeenCalled();
+  rerender(map(52.3601, 2));
+  expect(scrolled).toHaveBeenCalledTimes(2);
+  expect(view.mock.calls.at(-1)![0]).toEqual(L.latLng(52.3601, 4.8852));
+});
+
 describe("a crossing on the map", () => {
   const kiel = { name: "Kiel", lat: 54.3233, lon: 10.1394 };
   const goteborg = { name: "Göteborg", lat: 57.7089, lon: 11.9746 };
