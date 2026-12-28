@@ -18,7 +18,7 @@ const menu = (page: Page, name: string) => main(page).getByRole("button", { name
 const option = (page: Page, name: string) => page.getByRole("menuitemcheckbox", { name, exact: true });
 const clear = (page: Page) => main(page).getByRole("button", { name: en.pois.clearFilters, exact: true });
 
-const stayNames = ["Göteborg Camping", "Hotel Maas", "Tromsø Hotel", "Bij Anna", "Camping met een heel lange naam aan het water met-een-woord-dat-nergens-afgebroken-kan-worden", "Fjord"];
+const stayNames = ["Göteborg Camping", "Hotel Maas", "Tromsø Hotel", "Bij Anna", "Camping met een heel lange naam aan het water meteenwoorddatnergensafgebrokenkanworden", "Fjord"];
 const types = ["camping", "hotel", "hotel", "bnb", "camping", "camping"];
 const codes = ["museum", "beach", "cafe"] as const;
 
@@ -192,4 +192,78 @@ test("a reader searches the stays and filters them by type, in Dutch in a Dutch 
   await expect(menu(theirs, nl.stays.type)).toHaveText(`${nl.stays.type} (1)`);
   await expect(listed(theirs)).toHaveCount(2);
   await context.close();
+});
+
+test("the timeline and the Stays tab show how each stay stands with its options, and a stay is found by one that is not chosen; also on a narrow phone and to a reader", async ({ page, request, browser }, testInfo) => {
+  const { tripUrl, stayIds } = await longTrip(page, request, testInfo);
+  const t = en.stays;
+  const long = `Camping B ${"Donaudampfschifffahrt".repeat(4)}`;
+  const setAvailability = async (index: number, availability: string) => {
+    const { place, arrivalDate, departureDate } = (await (await page.request.get(`/api${tripUrl}/stays`)).json())[index];
+    expect((await page.request.put(`/api${tripUrl}/stays/${stayIds[index]}`, { data: { type: types[index], place, arrivalDate, departureDate, availability } })).status()).toBe(200);
+  };
+  const addOption = async (index: number, name: string, facts: object) =>
+    expect((await page.request.post(`/api${tripUrl}/stays/${stayIds[index]}/options`, { data: { type: "bnb", place: { name, lat: 51, lon: 5, address: "Dorpsstraat 1" }, ...facts } })).status()).toBe(201);
+  // One option that is asked; and the longest name, full, with another option that is booked.
+  await setAvailability(0, "asked");
+  await setAvailability(4, "full");
+  await addOption(4, long, { availability: "booked", notes: "Near the lake" });
+  await addOption(4, "Camping C", { notes: "Near the lake too" });
+
+  const asked: string[] = [];
+  page.on("request", (request) => {
+    const { pathname } = new URL(request.url());
+    if (pathname.startsWith("/api/")) asked.push(pathname);
+  });
+  const check = async (page: Page) => {
+    const chips = (item: ReturnType<Page["locator"]>) => item.locator('[data-block="chip"]');
+    await page.goto(tripUrl);
+    const card = (index: number) => main(page).locator(`[data-timeline-stay="${stayIds[index]}"]`);
+    await expect(chips(card(0))).toHaveText([t.types.camping, /2026/, "2 nights", t.availabilities.asked]);
+    await expect(chips(card(4))).toHaveText([t.types.camping, /2026/, "2 nights", t.availabilities.full, "3 options"]);
+    await expect(chips(card(4)).nth(3).locator("svg")).toBeVisible();
+    await expect(card(4).locator('[data-block="notice"]')).toHaveText(t.otherBookedShort);
+    await expect(main(page).getByRole("tabpanel").locator('[data-block="notice"]')).toHaveCount(1);
+    await expectNoSidewaysScroll(page);
+
+    await openTab(page, t.title);
+    const row = (index: number) => main(page).getByRole("tabpanel").getByRole("listitem").filter({ has: page.getByRole("link", { name: stayNames[index]!, exact: true }) });
+    await expect(chips(row(0))).toHaveText([t.types.camping, /2026/, t.availabilities.asked]);
+    await expect(chips(row(1))).toHaveCount(2);
+    await expect(chips(row(4))).toHaveText([t.types.camping, /2026/, t.availabilities.full, "3 options"]);
+    await expect(row(4).locator('[data-block="notice"]')).toHaveText(t.otherBookedShort);
+    await expectNoSidewaysScroll(page);
+
+    await search(page).stays.fill("LAKE near");
+    await expect(listed(page)).toHaveCount(1);
+    await expect(row(4).getByText(`also: ${long}`, { exact: true })).toBeVisible();
+    await expectNoSidewaysScroll(page);
+    // The row's buttons are inside it, whatever is under its name.
+    const [box, button] = [(await row(4).boundingBox())!, (await listed(page).boundingBox())!];
+    expect(button.x + button.width).toBeLessThanOrEqual(box.x + box.width);
+    // Words of two options together find nothing.
+    await search(page).stays.fill("heel lake");
+    await expect(main(page).getByText(t.noMatch, { exact: true })).toBeVisible();
+    await search(page).stays.fill("heel lange");
+    await expect(listed(page)).toHaveCount(1);
+    await expect(row(4).getByText(/^also:/)).toHaveCount(0);
+  };
+  await check(page);
+  // The page asks for the legs by itself, as it did before there were options, and for nothing else.
+  expect(asked).toEqual([`/api${tripUrl}/legs`]);
+  await page.setViewportSize({ width: 320, height: 700 });
+  await check(page);
+
+  const reader = await createUser(request, testInfo, "filter-reader");
+  const { token } = await (await page.request.post(`/api${tripUrl}/invites`, { data: { permission: "reader" } })).json();
+  const context = await browser.newContext({ ...testInfo.project.use, locale: "en-GB" });
+  try {
+    const theirs = await context.newPage();
+    await logIn(theirs, reader.username, reader.password);
+    await expect(theirs).toHaveURL("/");
+    expect((await theirs.request.post(`/api/invites/${token}/accept`, { data: {} })).status()).toBe(200);
+    await check(theirs);
+  } finally {
+    await context.close();
+  }
 });

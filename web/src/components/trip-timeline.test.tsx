@@ -1,5 +1,5 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import type { Crossing, ListedStay, Poi, Trip, TripLegs as Legs } from "@holiday-planner/shared";
+import { AVAILABILITIES, type Crossing, type ListedStay, type Poi, type Trip, type TripLegs as Legs } from "@holiday-planner/shared";
 import { afterEach, expect, test, vi } from "vitest";
 import en from "../../../locales/en.json";
 import nl from "../../../locales/nl.json";
@@ -214,4 +214,30 @@ test("a trip with crossings and no stays shows its timeline, also to a reader", 
     "Thuis", "Thuis → Kiel……", "Kiel → GöteborgCrossing", "13 days not planned", "Göteborg → Thuis……", "ThuisCalculating the routes…",
   ]);
   expect(screen.queryByText(en.timeline.empty)).toBeNull();
+});
+
+test.each([
+  ["en", ["Asked", "Available", "Full", "Booked"], "2 options", "Another option is booked."],
+  ["nl", ["Aangevraagd", "Beschikbaar", "Vol", "Geboekt"], "2 opties", "Een andere optie is geboekt."],
+] as const)("a stay's card shows in %s, to a reader too, how it stands with its chosen option and how many it has", (locale, texts, number, booked) => {
+  const [berkStay, maasStay] = stays as [ListedStay, ListedStay];
+  const rijn = { ...maasStay.options[0]!, id: "99", chosen: false, availability: "booked" as const };
+  const card = () => {
+    const step = document.querySelector<HTMLElement>('[data-timeline-stay="3"]')!;
+    return { chips: [...step.querySelectorAll('[data-block="chip"]')].slice(3), notice: step.querySelector('[data-block="notice"]')?.textContent };
+  };
+  for (const [index, availability] of AVAILABILITIES.entries()) {
+    show({ tripStays: [withOption(berkStay, { availability }), maasStay], locale, readOnly: true });
+    expect(card().chips.map((chip) => chip.textContent)).toEqual([texts[index]]);
+    // Full is a warning, by its sign too, and is said once.
+    expect(card().chips[0]!.querySelectorAll("svg")).toHaveLength(availability === "full" ? 1 : 0);
+    expect(card().notice).toBeUndefined();
+    cleanup();
+    show({ tripStays: [withOption(berkStay, { availability }, [rijn]), maasStay], locale, readOnly: true });
+    expect(card().chips.map((chip) => chip.textContent)).toEqual([texts[index], number]);
+    expect(card().notice).toBe(availability === "booked" ? undefined : booked);
+    cleanup();
+  }
+  show({ locale, readOnly: true });
+  expect(card()).toEqual({ chips: [], notice: undefined });
 });
