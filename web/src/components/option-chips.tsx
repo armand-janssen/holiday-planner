@@ -1,15 +1,19 @@
-import { chosenIsFull, chosenOption, formatPrice, otherIsBooked, pricePerNight, type Stay, type StayDates, type StayOption } from "@holiday-planner/shared";
+import { chosenIsFull, chosenOption, formatPrice, otherIsBooked, hasDates, pricePerNight, type NoStayDates, type Stay, type StayDates, type StayOption } from "@holiday-planner/shared";
 import { noticeIcon } from "../icons.ts";
 import type { Locale, Messages } from "../messages.ts";
 import { Chip, Notice } from "./layout.tsx";
 
-/** The availability of an option of a stay, and its price with the price per night of the stay's `dates`: each a chip, only when filled in. */
-export function OptionChips({ option: { availability, priceCents }, dates, messages: t, locale }: { option: StayOption; dates: StayDates; messages: Messages["stays"]; locale: Locale }) {
+/** The availability of an option of a stay, and its price with the price per night of the stay's `dates` when it has them: each a chip, only when filled in. */
+export function OptionChips({ option: { availability, priceCents }, dates, messages: t, locale }: { option: StayOption; dates: StayDates | NoStayDates; messages: Messages["stays"]; locale: Locale }) {
   return (
     <>
       {availability && <Chip>{t.availabilities[availability]}</Chip>}
       {priceCents !== null && (
-        <Chip>{t.priceWithNight.replace("{price}", formatPrice(priceCents, locale)).replace("{perNight}", formatPrice(pricePerNight(priceCents, dates), locale))}</Chip>
+        <Chip>
+          {hasDates(dates)
+            ? t.priceWithNight.replace("{price}", formatPrice(priceCents, locale)).replace("{perNight}", formatPrice(pricePerNight(priceCents, dates), locale))
+            : formatPrice(priceCents, locale)}
+        </Chip>
       )}
     </>
   );

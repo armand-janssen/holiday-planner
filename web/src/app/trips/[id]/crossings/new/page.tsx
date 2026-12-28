@@ -1,4 +1,4 @@
-import { gapDates, tripAccess, type Crossing, type Stay, type TripWithRole } from "@holiday-planner/shared";
+import { gapDates, hasDates, tripAccess, type Crossing, type Stay, type TripWithRole } from "@holiday-planner/shared";
 import { BackLink } from "../../../../../components/back-link.tsx";
 import { CrossingForm } from "../../../../../components/crossing-form.tsx";
 import { PageStack, PageTitle } from "../../../../../components/layout.tsx";
@@ -46,7 +46,7 @@ export default async function NewCrossingPage({
         tripId={trip.id}
         trip={{ startDate: trip.startDate, endDate: trip.endDate }}
         // Only their dates: the new crossing departs when the last of these ends.
-        stays={staysAnswer.data.map(({ arrivalDate, departureDate }) => ({ arrivalDate, departureDate }))}
+        stays={staysAnswer.data.filter(hasDates).map(({ arrivalDate, departureDate }) => ({ arrivalDate, departureDate }))}
         crossings={crossingsAnswer.data.map(({ departureDate, arrivalDate }) => ({ departureDate, arrivalDate }))}
         // A gap has a night, so the arrival the form sets, the day after, is never beyond the gap.
         departure={gap?.arrivalDate}

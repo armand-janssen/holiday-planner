@@ -241,3 +241,27 @@ test.each([
   show({ locale, readOnly: true });
   expect(card()).toEqual({ chips: [], notice: undefined });
 });
+
+const loose: ListedStay = { ...stays[0]!, id: "9", arrivalDate: null, departureDate: null };
+
+test("a stay without dates is not on the timeline", () => {
+  show();
+  const without = timeline().textContent;
+  cleanup();
+  show({ tripStays: [...stays, loose] });
+  expect(timeline().textContent).toBe(without);
+});
+
+test.each([
+  ["en", "There are no stays with dates yet: the timeline starts at the first stay with dates.", "Add stay"],
+  ["nl", "Er zijn nog geen verblijven met datums: de tijdlijn begint bij het eerste verblijf met datums.", "Verblijf toevoegen"],
+] as const)("with only stays without dates the timeline says that none has dates yet, with the way to add one for who may edit (%s)", (locale, text, add) => {
+  show({ tripStays: [loose], locale });
+  expect(screen.getByText(text).closest("[data-block=empty]")).toBeTruthy();
+  expect(screen.getByRole("link", { name: add }).getAttribute("href")).toBe("/trips/7/stays/new");
+  expect(screen.queryByText({ en, nl }[locale].timeline.empty)).toBeNull();
+  cleanup();
+  show({ tripStays: [loose], locale, readOnly: true });
+  expect(screen.getByText(text)).toBeTruthy();
+  expect(screen.queryByRole("link")).toBeNull();
+});

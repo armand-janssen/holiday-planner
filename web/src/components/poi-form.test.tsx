@@ -42,13 +42,13 @@ const museum: Poi = {
   dayOrder: null,
 };
 
-function open({ poi, stayId, answer = async () => Response.json(museum), messages = en }: { poi?: Poi; stayId?: string; answer?: () => Promise<Response>; messages?: typeof en } = {}) {
+function open({ poi, stayId, tripStays = stays, answer = async () => Response.json(museum), messages = en }: { poi?: Poi; stayId?: string; tripStays?: Stay[]; answer?: () => Promise<Response>; messages?: typeof en } = {}) {
   // The address lookup after a click on the map finds nothing.
   const fetchMock = vi.fn<typeof fetch>(async (url) => (String(url).startsWith("/api/geocode/") ? Response.json({ name: null }) : answer()));
   vi.stubGlobal("fetch", fetchMock);
   render(
     <Provider locale={messages === nl ? "nl" : "en"}>
-      <PoiForm tripId="7" stays={stays} poi={poi} stayId={stayId} tileUrl="http://tiles.test/{z}/{x}/{y}.png" messages={messages} locale="en" />
+      <PoiForm tripId="7" stays={tripStays} poi={poi} stayId={stayId} tileUrl="http://tiles.test/{z}/{x}/{y}.png" messages={messages} locale="en" />
     </Provider>,
   );
   return fetchMock;
@@ -203,4 +203,18 @@ test("a disabled category is offered only to the POI that has it, which keeps it
   click("Save");
   await waitFor(() => expect(loadPage).toHaveBeenCalled());
   expect(sent(fetchMock).body).toMatchObject({ category: "museum", notes: "Dicht" });
+});
+
+test("a stay without dates is not offered, but the POI that is assigned to one keeps it when it is saved", async () => {
+  const loose: Stay = { ...stays[0]!, id: "9", arrivalDate: null, departureDate: null };
+  const offered = ["Not assigned to a stay", "De Berk (Jul 5, 2026 – Jul 8, 2026)", "Hotel Maas (Jul 10, 2026 – Jul 14, 2026)"];
+  open({ tripStays: [...stays, loose], stayId: "9" });
+  expect(options("Stay")).toEqual(offered);
+  expect(field("Stay").value).toBe("");
+  cleanup();
+  const fetchMock = open({ tripStays: [...stays, loose], poi: { ...museum, stayId: "9" } });
+  expect(options("Stay")).toEqual([...offered, "De Berk (Without dates)"]);
+  click("Save");
+  await waitFor(() => expect(loadPage).toHaveBeenCalled());
+  expect(sent(fetchMock).body.stayId).toBe("9");
 });

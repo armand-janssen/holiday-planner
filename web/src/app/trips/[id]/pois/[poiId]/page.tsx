@@ -81,7 +81,7 @@ export default async function PoiPage({ params }: { params: Promise<{ id: string
           locale={locale}
           readOnly={tripAccess(trip.role, "edit") !== "allowed"}
           // Only the texts the map and the form show go to the browser.
-          messages={{ pois: t, travelTimes: messages.travelTimes, places: messages.places, map: messages.map, errors: messages.errors }}
+          messages={{ pois: t, stays: messages.stays, travelTimes: messages.travelTimes, places: messages.places, map: messages.map, errors: messages.errors }}
         />
       </PoiCategories>
       {/* Fetched by the browser: the page does not wait for OpenStreetMap and Wikidata. Last, so nothing below it moves when its details arrive. */}

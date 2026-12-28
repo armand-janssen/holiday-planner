@@ -32,7 +32,7 @@ export function PoiActions({
   stays: Stay[];
   poi: Poi;
   tileUrl: string;
-  messages: Pick<Messages, "pois" | "travelTimes" | "places" | "map" | "errors">;
+  messages: Pick<Messages, "pois" | "stays" | "travelTimes" | "places" | "map" | "errors">;
   locale: Locale;
   readOnly?: boolean;
 }) {

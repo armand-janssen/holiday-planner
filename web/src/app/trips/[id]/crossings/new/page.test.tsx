@@ -80,3 +80,8 @@ test("when the API is too slow while giving the stays or the crossings, the page
     cleanup();
   }
 });
+
+test("a stay without dates does not change the dates a new crossing starts with", async () => {
+  await open({ stays: { data: [...stays.data, { id: "9", arrivalDate: null, departureDate: null }] } });
+  expect(dates()).toEqual(["2026-07-09", "2026-07-10"]);
+});

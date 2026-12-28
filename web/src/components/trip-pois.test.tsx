@@ -481,3 +481,23 @@ test("the search and filters are in the language of the UI", () => {
   expect(screen.getByText("2 van 7 POI's", seen)).toBeTruthy();
   expect(screen.getByRole("button", { name: "Filters wissen" })).toBeTruthy();
 });
+
+const loose: Stay = { ...berk, id: "9", place: place("Los", 5.3), arrivalDate: null, departureDate: null };
+
+test("a stay without dates has no distance, is not in the filter and gets no POIs in bulk, but a POI assigned to it is listed under it", () => {
+  const pois = [poi("5", "Rijks", null), poi("6", "Brug", "9"), ...["a", "b", "c", "d"].map((name) => poi(name, name, "3"))];
+  show(pois, { stays: [berk, loose] });
+  expect(rows(screen.getByRole("list", { name: "Los (Without dates)" }))).toHaveLength(1);
+  expect(within(screen.getByRole("list", { name: en.pois.unassigned })).queryByText(/Los/)).toBeNull();
+  expect(within(screen.getByRole("list", { name: en.pois.unassigned })).getByText(/De Berk/)).toBeTruthy();
+  const names = (label: string) => [...screen.getByLabelText<HTMLSelectElement>(label).options].map(({ text }) => text);
+  expect(names(en.pois.stay)).toEqual([en.pois.allStays, "De Berk (Jul 5, 2026 – Jul 8, 2026)", en.pois.unassigned]);
+  fireEvent.click(screen.getByRole("button", { name: en.pois.select }));
+  expect(names(en.pois.assignTo)).toEqual([en.pois.chooseStay, "De Berk (Jul 5, 2026 – Jul 8, 2026)", en.pois.unassigned]);
+});
+
+test("with only stays without dates there is nothing to assign POIs to and no distance to explain", () => {
+  show([poi("5", "Rijks", null)], { stays: [loose] });
+  expect(screen.queryByRole("button", { name: en.pois.select })).toBeNull();
+  expect(screen.queryByText(en.pois.straightLine)).toBeNull();
+});

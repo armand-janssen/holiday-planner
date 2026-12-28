@@ -135,3 +135,59 @@ test.each([
   fireEvent.change(field(), { target: { value: "berk lakeside" } });
   expect(names()).toEqual([]);
 });
+
+const loose = (id: string, name: string, type: Stay["type"]): Stay => ({ ...stay(id, name, type), arrivalDate: null, departureDate: null });
+/** What the card shows from top to bottom: the names of its headings and lists, and the stays in each list. */
+const groups = () => screen.getAllByRole("list").map((list) => [list.getAttribute("aria-label"), within(list).getAllByRole("listitem").map((row) => within(row).getAllByRole("link")[0]!.textContent)]);
+
+test.each([["en", "Without dates", "Stays", false], ["nl", "Zonder datum", "Verblijven", true]] as const)(
+  "stays without dates are a group with a heading under those with dates, in the order they came, with their chips and no way to the map (%s)",
+  (locale, title, all, readOnly) => {
+    show([stay("3", "De Berk", "camping"), withOption(loose("9", "Los", "hotel"), { availability: "booked" }), loose("4", "Vrij", "camping")], readOnly, "default", locale);
+    expect(groups()).toEqual([[all, ["De Berk"]], [title, ["Los", "Vrij"]]]);
+    expect(screen.getAllByRole("heading").map((heading) => heading.textContent)).toEqual([title]);
+    const row = within(screen.getByRole("list", { name: title })).getAllByRole("listitem")[0]!;
+    expect([...row.querySelectorAll('[data-block="chip"]')].map((chip) => chip.textContent)).toEqual(["Hotel", title, locale === "nl" ? "Geboekt" : "Booked"]);
+    expect(within(row).getAllByRole("link")[0]!.getAttribute("href")).toBe("/trips/7/stays/9");
+    expect(within(row).getAllByRole("link")).toHaveLength(2);
+    expect(within(row).queryByRole("button")).toBeNull();
+    expect(screen.getAllByRole("button")).toHaveLength(1);
+    expect(screen.queryByRole("link", { name: { en, nl }[locale].stays.add }) === null).toBe(readOnly);
+  },
+);
+
+test("with only stays without dates the group is there without \"No stays yet\", and without such stays its heading is not", () => {
+  show([loose("9", "Los", "hotel")]);
+  expect(groups()).toEqual([["Without dates", ["Los"]]]);
+  expect(screen.queryByText(en.stays.empty)).toBeNull();
+  expect(screen.getByRole("link", { name: en.stays.add })).toBeTruthy();
+  cleanup();
+  show([stay("3", "De Berk", "camping")]);
+  expect(screen.queryByText("Without dates")).toBeNull();
+});
+
+test("the search, the filter and their count are about the stays with and without dates together", async () => {
+  // Three of each: only together they are the 6 from which there is a search.
+  show([...six.slice(0, 3), loose("7", "Maaszicht", "other"), loose("8", "Los", "other"), loose("9", "Vrij", "camping")]);
+  const field = screen.getByRole<HTMLInputElement>("textbox", { name: "Search stays" });
+  const search = (value: string) => fireEvent.change(field, { target: { value } });
+  search("maas");
+  expect(groups()).toEqual([["Stays", ["Hotel Maas"]], ["Without dates", ["Maaszicht"]]]);
+  expect(screen.getByText("2 of 6 stays", seen)).toBeTruthy();
+  search("berk");
+  expect(groups()).toEqual([["Stays", ["De Berk"]]]);
+  expect(screen.queryByText("Without dates")).toBeNull();
+  search("los");
+  expect(groups()).toEqual([["Without dates", ["Los"]]]);
+  expect(screen.queryByText(en.stays.noMatch)).toBeNull();
+  search("nergens");
+  expect(screen.getByText(en.stays.noMatch)).toBeTruthy();
+  search("");
+  const type = screen.getByRole("button", { name: /^Type/ });
+  await act(async () => void fireEvent.click(type));
+  // Other is the type of stays without dates only.
+  expect(screen.getAllByRole("menuitemcheckbox").map(({ textContent }) => textContent)).toEqual(["Camping", "Hotel", "Other"]);
+  await act(async () => void fireEvent.click(screen.getByRole("menuitemcheckbox", { name: "Other" })));
+  await act(async () => void fireEvent.click(type));
+  expect(groups()).toEqual([["Without dates", ["Maaszicht", "Los"]]]);
+});

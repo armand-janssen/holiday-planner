@@ -1,5 +1,5 @@
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import type { Crossing, ListedStay, Trip } from "@holiday-planner/shared";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import type { Crossing, ListedStay, Trip, WithDates } from "@holiday-planner/shared";
 import type { ComponentProps } from "react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import en from "../../../locales/en.json";
@@ -47,7 +47,7 @@ afterEach(() => {
 
 // Ten nights: two stays of two and four nights, a gap of two between them.
 const summer: Trip = { id: "7", name: "Zomer", startDate: "2026-07-04", endDate: "2026-07-14", travelMode: "car", home: null };
-const stays: ListedStay[] = [
+const stays: WithDates<ListedStay>[] = [
   withOption({ id: "3", type: "camping", place: { name: "De Berk", lat: 52.36, lon: 4.8852, osm: null, address: null, mapsQuery: null }, arrivalDate: "2026-07-04", departureDate: "2026-07-06", picture: null }),
   withOption({ id: "4", type: "hotel", place: { name: "Hotel Maas", lat: 50.85, lon: 5.69, osm: null, address: null, mapsQuery: null }, arrivalDate: "2026-07-08", departureDate: "2026-07-12", picture: null }),
 ];
@@ -175,4 +175,17 @@ test("on the trip page a crossing's segment is a striped button named with its h
   // One at a time: a stay chosen next takes its place.
   fireEvent.click(screen.getByRole("button", { name: "Show on map: De Berk" }));
   expect(screen.getByLabelText("map").textContent).toBe("De Berk chosen 2, Hotel Maas, Puttgarden, Rødby, Kiel, Göteborg");
+});
+
+test("a stay without dates is no segment of the page's strip and does not count in its text", () => {
+  const loose: ListedStay = { ...stays[0]!, id: "9", arrivalDate: null, departureDate: null };
+  for (const [shown, text, segments] of [[[...stays, loose], "2 stays, 6 of 10 nights planned", 2], [[loose], "0 stays, 0 of 10 nights planned", 0]] as const) {
+    render(
+      <Provider>
+        <TripPageStrip trip={summer} stays={[...shown]} locale="en" messages={en} />
+      </Provider>,
+    );
+    expect(within(screen.getByRole("group", { name: text })).queryAllByRole("button")).toHaveLength(segments);
+    cleanup();
+  }
 });

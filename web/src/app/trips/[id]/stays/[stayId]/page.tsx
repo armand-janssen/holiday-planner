@@ -1,4 +1,4 @@
-import { chosenIsFull, chosenOption, journey, otherIsBooked, placesAround, tripAccess, type Crossing, type ExamplePhotoState, type Poi, type PoiCategory, type Stay, type TripWithRole } from "@holiday-planner/shared";
+import { chosenIsFull, chosenOption, hasDates, journey, otherIsBooked, placesAround, tripAccess, type Crossing, type ExamplePhotoState, type Poi, type PoiCategory, type Stay, type TripWithRole } from "@holiday-planner/shared";
 import { BackLink } from "../../../../../components/back-link.tsx";
 import { GoogleMapsLink } from "../../../../../components/google-maps-link.tsx";
 import { Chip, Notice, PageStack, PageTitle, RowFacts, SectionCard } from "../../../../../components/layout.tsx";
@@ -12,7 +12,7 @@ import { StayActions } from "../../../../../components/stay-actions.tsx";
 import { StayDays } from "../../../../../components/stay-days.tsx";
 import { StayPois } from "../../../../../components/stay-travel-times.tsx";
 import { Unavailable } from "../../../../../components/unavailable.tsx";
-import { formatDateRange } from "../../../../../format.ts";
+import { formatStayDates } from "../../../../../format.ts";
 import { stayTypeIcons } from "../../../../../icons.ts";
 import { shownCategories } from "../../../../../poi-categories.ts";
 import { messagesFor } from "../../../../../messages.ts";
@@ -22,7 +22,7 @@ import { tileUrl } from "../../../../../tile-url.ts";
 import { tabAddress } from "../../../../../trip-tabs.ts";
 
 // A stay's own page: what it is, where and when, what was written down about it, on a map with the POIs assigned to it, and those
-// POIs as a list with their travel times from the stay, and under it the day planning of those POIs.
+// POIs as a list with their travel times from the stay, and under it the day planning of those POIs; without dates it has neither list nor planning.
 export default async function StayPage({ params }: { params: Promise<{ id: string; stayId: string }> }) {
   const locale = await requestLocale();
   const messages = messagesFor(locale);
@@ -68,11 +68,11 @@ export default async function StayPage({ params }: { params: Promise<{ id: strin
         <PageTitle>{stay.place.name}</PageTitle>
         <RowFacts align="center" rowGap="1">
           <Chip icon={stayTypeIcons[stay.type]}>{t.types[stay.type]}</Chip>
-          <Chip>{formatDateRange(stay.arrivalDate, stay.departureDate, locale)}</Chip>
+          <Chip>{formatStayDates(stay, locale, t.withoutDates)}</Chip>
           {alone && <OptionChips option={option} dates={stay} messages={t} locale={locale} />}
           <GoogleMapsLink place={stay.place} messages={messages.map} />
         </RowFacts>
-        {chosenIsFull(stay) && <Notice>{t.chosenFull}</Notice>}
+        {chosenIsFull(stay) && <Notice>{hasDates(stay) ? t.chosenFull : t.chosenFullWithoutDates}</Notice>}
         {otherIsBooked(stay) && <Notice>{t.otherBooked}</Notice>}
         <PlaceAddress address={stay.place.address} messages={messages.places} />
         {alone && <NotesAndUrl notes={option.notes} url={option.url} />}
@@ -82,7 +82,7 @@ export default async function StayPage({ params }: { params: Promise<{ id: strin
           tripId={trip.id}
           trip={{ startDate: trip.startDate, endDate: trip.endDate }}
           stay={stay}
-          around={placesAround(trip.home, journey(staysAnswer.data, crossingsAnswer.data), stay.id)}
+          around={placesAround(trip.home, journey(staysAnswer.data.filter(hasDates), crossingsAnswer.data), stay.id)}
           travelMode={trip.travelMode}
           pois={pois}
           tileUrl={tileUrl()}
@@ -92,16 +92,20 @@ export default async function StayPage({ params }: { params: Promise<{ id: strin
           // Only the texts the map and the forms show go to the browser.
           messages={{ stays: messages.stays, legs: messages.legs, pois: messages.pois, travelTimes: messages.travelTimes, reachability: messages.reachability, places: messages.places, map: messages.map, errors: messages.errors }}
         />
-        {/* The travel times are fetched by the browser: a matrix that is not cached yet can take seconds, and the page does not wait for it. */}
-        <StayPois
-          tripId={trip.id}
-          stay={stay}
-          pois={pois}
-          readOnly={readOnly}
-          locale={locale}
-          messages={{ travelTimes: messages.travelTimes, pois: messages.pois, map: messages.map, errors: messages.errors }}
-        />
-        <StayDays tripId={trip.id} stay={stay} pois={pois} locale={locale} readOnly={readOnly} messages={{ days: messages.days, errors: messages.errors }} />
+        {hasDates(stay) && (
+          <>
+            {/* The travel times are fetched by the browser: a matrix that is not cached yet can take seconds, and the page does not wait for it. */}
+            <StayPois
+              tripId={trip.id}
+              stay={stay}
+              pois={pois}
+              readOnly={readOnly}
+              locale={locale}
+              messages={{ travelTimes: messages.travelTimes, pois: messages.pois, map: messages.map, errors: messages.errors }}
+            />
+            <StayDays tripId={trip.id} stay={stay} pois={pois} locale={locale} readOnly={readOnly} messages={{ days: messages.days, errors: messages.errors }} />
+          </>
+        )}
       </PoiCategories>
       {/* Fetched by the browser: the page does not wait for OpenStreetMap and Wikidata. Last, so nothing below it moves when its details arrive. */}
       <PlaceDetailsCard

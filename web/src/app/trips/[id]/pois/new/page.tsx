@@ -49,7 +49,7 @@ export default async function NewPoiPage({
           tileUrl={tileUrl()}
           locale={locale}
           // Only the texts the form shows go to the browser.
-          messages={{ pois: messages.pois, places: messages.places, map: messages.map, errors: messages.errors }}
+          messages={{ pois: messages.pois, stays: messages.stays, places: messages.places, map: messages.map, errors: messages.errors }}
         />
       </PoiCategories>
     </PageStack>

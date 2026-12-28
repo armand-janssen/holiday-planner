@@ -6,6 +6,7 @@ import {
   STAY_TYPES,
   chosenOption,
   followDeparture,
+  hasDates,
   newStayArrival,
   poisOutsideStay,
   readPrice,
@@ -25,6 +26,7 @@ import { useState } from "react";
 import type { Locale, Messages } from "../messages.ts";
 import { loadPage } from "../navigate.ts";
 import { Button } from "./button.tsx";
+import { Checkbox } from "./checkbox.tsx";
 import { NativeSelect } from "./native-select.tsx";
 import { NotesAndUrlFields } from "./notes-and-url.tsx";
 import { PlacePicker } from "./place-picker.tsx";
@@ -39,7 +41,8 @@ import { tabAddress } from "../trip-tabs.ts";
  * the day they are planned on are saved only after a confirmation that says how many. The date
  * fields offer the trip's dates; a chosen arrival moves an empty or earlier departure to the day
  * after, and a new stay starts when the trip's last stay departs, or when the boat arrives that departs
- * then (`newStayArrival`), or on `dates` when given (a gap of the timeline). After saving, a new stay opens `back` (the trip's Stays tab unless given) and a
+ * then (`newStayArrival`), or on `dates` when given (a gap of the timeline). With "No dates yet" a new stay
+ * is without dates, and its date fields are hidden; an existing one without dates stays so. After saving, a new stay opens `back` (the trip's Stays tab unless given; always that tab without dates, as only that shows it) and a
  * changed stay its own page, both loaded afresh. With `option` the form is about that option of `stay`, or a new one: without
  * dates, saved as that option, after which the stay's page opens. A save is for the option the form was opened with, also when
  * another is chosen meanwhile.
@@ -98,6 +101,8 @@ export function StayForm({
       notes: initial?.notes ?? "",
     };
   });
+  // The dates stay in `values`: they come back when the choice is taken off.
+  const [noDates, setNoDates] = useState(!!stay && !hasDates(stay));
   const [error, setError] = useState<ApiError | null>(null);
   const [busy, setBusy] = useState(false);
   // Whether the POIs that lose their day were asked about: the next save of these dates saves.
@@ -115,7 +120,7 @@ export function StayForm({
   };
   const limits = stayDateLimits(trip, values.arrivalDate);
   // Without both dates the API refuses the stay anyway: nothing to ask.
-  const losingDay = values.arrivalDate && values.departureDate ? poisOutsideStay(pois, values).length : 0;
+  const losingDay = !noDates && values.arrivalDate && values.departureDate ? poisOutsideStay(pois, values).length : 0;
 
   async function save(place: Place & Partial<MappedPlace>) {
     const { price, arrivalDate, departureDate, ...rest } = values;
@@ -130,9 +135,9 @@ export function StayForm({
       const response = await fetch(`/api/trips/${tripId}/stays${stay ? `/${stay.id}${optionPath}` : ""}`, {
         method: initial ? "PUT" : "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ ...rest, ...(!option && { arrivalDate, departureDate, optionId: initial?.id }), priceCents, place: { ...place, osm: place.osm ?? null } }),
+        body: JSON.stringify({ ...rest, ...(!option && { ...(noDates ? { arrivalDate: null, departureDate: null } : { arrivalDate, departureDate }), optionId: initial?.id }), priceCents, place: { ...place, osm: place.osm ?? null } }),
       });
-      if (response.ok) return loadPage(stay ? `/trips/${tripId}/stays/${stay.id}` : back);
+      if (response.ok) return loadPage(stay ? `/trips/${tripId}/stays/${stay.id}` : noDates ? tabAddress(tripId, "stays") : back);
       failure = (await response.json()) as ApiError;
     } catch {
       // The web app or the API did not answer as expected: the general message.
@@ -179,6 +184,8 @@ export function StayForm({
       onPick={(place) => save(place)}
       onCancel={onCancel}
     >
+      {/* Before the row, so it stays under the finger when the dates under it go. */}
+      {!stay && <Checkbox inForm label={t.noDatesYet} checked={noDates} onChange={() => setNoDates(!noDates)} />}
       <FormRow>
         <Field.Root invalid={!!fieldMessage("type")}>
           <Field.Label>{t.type}</Field.Label>
@@ -194,8 +201,8 @@ export function StayForm({
           </NativeSelect.Root>
           <Field.ErrorText>{fieldMessage("type")}</Field.ErrorText>
         </Field.Root>
-        {!option && date("arrivalDate")}
-        {!option && date("departureDate")}
+        {!option && !noDates && date("arrivalDate")}
+        {!option && !noDates && date("departureDate")}
       </FormRow>
       <FormRow>
         <Field.Root invalid={!!fieldMessage("priceCents")}>

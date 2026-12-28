@@ -65,7 +65,7 @@ export default async function TripPage({ params }: { params: Promise<{ id: strin
       <TripCrossings tripId={trip.id} crossings={crossingsAnswer.data} readOnly={readOnly} locale={locale} messages={messages} />
     </>
   );
-  const poisTab = <TripPois tripId={trip.id} pois={pois} stays={stays} readOnly={readOnly} locale={locale} showOnMap={messages.timeline.showOnMap} messages={{ pois: messages.pois, map: messages.map, errors: messages.errors }} />;
+  const poisTab = <TripPois tripId={trip.id} pois={pois} stays={stays} readOnly={readOnly} locale={locale} showOnMap={messages.timeline.showOnMap} messages={{ pois: messages.pois, stays: messages.stays, map: messages.map, errors: messages.errors }} />;
   const sharingTab = (
     <TripSharing
       tripId={trip.id}

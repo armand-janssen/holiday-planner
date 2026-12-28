@@ -72,3 +72,10 @@ test("dates in the address that are not dates inside the trip are ignored: the u
     cleanup();
   }
 });
+
+test("a stay without dates does not change the dates a new stay starts with", async () => {
+  expect(await open({ data: [...stays.data, { id: "9", arrivalDate: null, departureDate: null }] })).toBe("2026-07-09");
+  expect(departure()).toBe("2026-07-10");
+  cleanup();
+  expect(await open({ data: [{ id: "9", arrivalDate: null, departureDate: null }] })).toBe("2026-07-04");
+});

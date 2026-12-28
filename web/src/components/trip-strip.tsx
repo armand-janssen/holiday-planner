@@ -1,6 +1,6 @@
 "use client";
 
-import { deviceDate, todayOnStrip, tripStrip, type Crossing, type CrossingDates, type ListedStay, type StayDates } from "@holiday-planner/shared";
+import { deviceDate, hasDates, todayOnStrip, tripStrip, type Crossing, type CrossingDates, type ListedStay, type StayDates } from "@holiday-planner/shared";
 import type { BoxProps } from "@chakra-ui/react";
 import { formatDateRange } from "../format.ts";
 import type { Locale, Messages } from "../messages.ts";
@@ -46,7 +46,7 @@ export function TripListStrip({ trip, messages, ...props }: { trip: Trip & { sta
 /**
  * The strip under the trip's name on the trip page (FR-83), named by its text: each segment a
  * button named with the stay's name, or the crossing's harbours, and dates, which opens the
- * Timeline tab at that stay or crossing and chooses it on the map.
+ * Timeline tab at that stay or crossing and chooses it on the map. A stay without dates is not on it.
  */
 export function TripPageStrip({
   trip,
@@ -62,7 +62,7 @@ export function TripPageStrip({
   messages: Texts & Pick<Messages, "legs">;
 }) {
   const { show } = useShownPlace();
-  const { segments, label, today } = useStrip(trip, stays, crossings, messages);
+  const { segments, label, today } = useStrip(trip, stays.filter(hasDates), crossings, messages);
   const button = (kind: ShownKind, id: string, name: string, from: string, to: string) => (
     <Button
       variant="ghost"
