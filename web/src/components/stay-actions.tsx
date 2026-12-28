@@ -1,16 +1,17 @@
 "use client";
 
-import { Flex, Text } from "@chakra-ui/react";
-import type { Coordinates, Me, Poi, Stay, TripDates } from "@holiday-planner/shared";
-import { useState } from "react";
+import { Box, Flex, Text } from "@chakra-ui/react";
+import { MAX_OPTIONS, type Coordinates, type Me, type Poi, type Stay, type StayOption, type TripDates } from "@holiday-planner/shared";
+import { useEffect, useRef, useState } from "react";
 import type { Locale, Messages } from "../messages.ts";
 import { actionIcons } from "../icons.ts";
 import { ActionButton } from "./action-button.tsx";
 import { Button } from "./button.tsx";
-import { ConfirmBox } from "./layout.tsx";
+import { ConfirmBox, PageStack, SectionHeading } from "./layout.tsx";
 import { PlaceMap } from "./place-map.tsx";
 import { usePoiMarkers } from "./poi-markers.ts";
 import { StayForm } from "./stay-form.tsx";
+import { StayOptions } from "./stay-options.tsx";
 import { StayReachability } from "./stay-reachability.tsx";
 import { tabAddress } from "../trip-tabs.ts";
 import { useRemoval } from "../use-removal.ts";
@@ -18,7 +19,7 @@ import { useRemoval } from "../use-removal.ts";
 /**
  * A stay on its own page: the map with it and the POIs assigned to it, and what can be done
  * with it: edit it (with its POIs, which may lose their day), or remove it after a confirmation that names it and says how many POIs
- * lose their stay. Under the map, the tool that draws the area reachable from the stay on it.
+ * lose their stay and how many other options go with it. With several options, the card with them; and the way to add one. Under the map, the tool that draws the area reachable from the stay on it.
  * With `readOnly` (a reader) no editing and no marker to drag; the reachability tool stays.
  */
 export function StayActions({
@@ -46,27 +47,55 @@ export function StayActions({
   readOnly?: boolean;
 }) {
   const t = messages.stays;
-  const [doing, setDoing] = useState<"edit" | "remove" | null>(null);
+  const [doing, setDoing] = useState<"edit" | "remove" | "new" | StayOption | null>(null);
+  const form = useRef<HTMLDivElement>(null);
+  const editing = doing !== null && doing !== "remove";
+  // The form comes in place of what was pressed, which can be far down the list of options: a keyboard goes on in it, and its start is in sight.
+  useEffect(() => {
+    const start = editing ? form.current : null;
+    start?.focus({ preventScroll: true });
+    if (start && start.getBoundingClientRect().top < 0) start.scrollIntoView();
+  }, [editing]);
   const { busy, failed, remove, clearFailed } = useRemoval(`/api/trips/${tripId}/stays/${stay.id}`, tabAddress(tripId, "stays"), messages.errors);
   const [area, setArea] = useState<Coordinates[][] | null>(null);
   const { markers, moveFailed } = usePoiMarkers(tripId, pois, messages, locale, !readOnly);
   // Removing the stay keeps its POIs: the question says how many become unassigned.
   const question = pois.length === 0 ? t.removeConfirm : pois.length === 1 ? t.removeConfirmPoi : t.removeConfirmPois;
+  const others = stay.options.length - 1;
+  const withOptions = others === 0 ? "" : ` ${(others === 1 ? t.removeWithOption : t.removeWithOptions).replace("{count}", String(others))}`;
+  const open = (what: "edit" | "new" | StayOption) => {
+    setDoing(what);
+    // The tool starts again with nothing shown after the form, so the map does too.
+    setArea(null);
+  };
   const stop = () => {
     setDoing(null);
     clearFailed();
   };
 
   // The form has the place picker's map: the stay's own map makes way for it.
-  if (doing === "edit") {
-    return <StayForm tripId={tripId} trip={trip} stay={stay} pois={pois} tileUrl={tileUrl} messages={messages} locale={locale} onCancel={stop} />;
+  if (editing) {
+    const option = doing === "edit" ? undefined : doing;
+    return (
+      <Box ref={form} tabIndex={-1} outline="none">
+        <PageStack>
+          {option && <SectionHeading>{option === "new" ? t.newOption : t.editOption}</SectionHeading>}
+          <StayForm tripId={tripId} trip={trip} stay={stay} option={option} pois={option ? [] : pois} tileUrl={tileUrl} messages={messages} locale={locale} onCancel={stop} />
+        </PageStack>
+      </Box>
+    );
   }
+  const addOption = !readOnly && stay.options.length < MAX_OPTIONS && (
+    <ActionButton icon={actionIcons.add} variant="outline" onClick={() => open("new")}>
+      {t.addOption}
+    </ActionButton>
+  );
   return (
     <>
       {doing === "remove" ? (
         <ConfirmBox
           // A function, so a name like "$&" is not read as a pattern.
-          question={question.replace("{count}", String(pois.length)).replace("{name}", () => stay.place.name)}
+          question={question.replace("{count}", String(pois.length)).replace("{name}", () => stay.place.name) + withOptions}
           error={failed}
         >
           <ActionButton icon={actionIcons.remove} colorPalette="red" loading={busy} onClick={remove}>
@@ -78,22 +107,26 @@ export function StayActions({
         </ConfirmBox>
       ) : readOnly ? null : (
         <Flex wrap="wrap" gap="2">
-          <ActionButton
-            row
-            icon={actionIcons.edit}
-            variant="outline"
-            onClick={() => {
-              setDoing("edit");
-              // The tool starts again with nothing shown after the form, so the map does too.
-              setArea(null);
-            }}
-          >
+          <ActionButton row icon={actionIcons.edit} variant="outline" onClick={() => open("edit")}>
             {t.edit}
           </ActionButton>
           <ActionButton row icon={actionIcons.remove} variant="outline" colorPalette="red" onClick={() => setDoing("remove")}>
             {t.remove}
           </ActionButton>
+          {others === 0 && addOption}
         </Flex>
+      )}
+      {others > 0 && (
+        <StayOptions
+          tripId={tripId}
+          stay={stay}
+          messages={messages}
+          locale={locale}
+          // The chosen one is changed with the stay, its dates included.
+          onEdit={readOnly ? undefined : (option) => open(option.chosen ? "edit" : option)}
+        >
+          {addOption || (!readOnly && <Text color="fg.muted">{messages.errors.too_many_options}</Text>)}
+        </StayOptions>
       )}
       <PlaceMap low tileUrl={tileUrl} messages={messages.map} markers={[{ kind: stay.type, place: stay.place }, ...markers]} area={area ?? undefined} />
       {moveFailed && (

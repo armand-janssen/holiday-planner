@@ -1,0 +1,30 @@
+meta {
+  name: The owner adds an option
+  type: http
+  seq: 19
+}
+
+post {
+  url: {{apiUrl}}/trips/{{optionsTripId}}/stays/{{optionsStayId}}/options
+  body: json
+  auth: none
+}
+
+body:json {
+  {"type": "hotel", "place": {"name": "Hotel Maas", "lat": 50.85, "lon": 5.4, "osm": {"type": "N", "id": 1000000002}, "address": "Maasstraat 2", "mapsQuery": null}, "priceCents": 123450, "notes": "  Pitch 12\nCall first ", "url": " https://example.com/book ", "availability": "booked"}
+}
+
+assert {
+  res.status: eq 201
+}
+
+script:post-response {
+  bru.setVar("optionsOtherId", res.getBody().id);
+}
+
+tests {
+  test("the answer is the option, not chosen, the texts trimmed", function () {
+    expect(res.getBody().id).to.be.a("string");
+    expect(res.getBody()).to.eql({ id: bru.getVar("optionsOtherId"), chosen: false, ...{"type": "hotel", "place": {"name": "Hotel Maas", "lat": 50.85, "lon": 5.4, "osm": {"type": "N", "id": 1000000002}, "address": "Maasstraat 2", "mapsQuery": null}, "priceCents": 123450, "notes": "Pitch 12\nCall first", "url": "https://example.com/book", "availability": "booked"} });
+  });
+}

@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { AVAILABILITIES, chosenIsFull, stayDatesProblem, stayHasNight, tripHoldsStays, type StayOption } from "./stays.ts";
+import { AVAILABILITIES, chosenIsFull, otherIsBooked, stayDatesProblem, stayHasNight, tripHoldsStays, type StayOption } from "./stays.ts";
 
 const trip = { startDate: "2026-07-04", endDate: "2026-07-18" };
 const stay = (arrivalDate: string, departureDate: string) => ({ arrivalDate, departureDate });
@@ -61,4 +61,15 @@ test("a stay warns when its chosen option is full, whatever the others are", () 
   expect([null, ...AVAILABILITIES].filter((availability) => chosenIsFull({ options: [option(true, availability)] }))).toEqual(["full"]);
   expect(chosenIsFull({ options: [option(false, "full"), option(true, "available")] })).toBe(false);
   expect(chosenIsFull({ options: [option(false, "booked"), option(true, "full")] })).toBe(true);
+});
+
+test("a stay warns when an option that is not chosen is booked, unless the chosen one is booked too", () => {
+  const option = (chosen: boolean, availability: StayOption["availability"]) => ({ chosen, availability }) as StayOption;
+  for (const chosen of [null, ...AVAILABILITIES]) {
+    expect(otherIsBooked({ options: [option(true, chosen)] }), `only ${chosen}`).toBe(false);
+    for (const other of [null, ...AVAILABILITIES]) {
+      const warns = other === "booked" && chosen !== "booked";
+      expect(otherIsBooked({ options: [option(false, null), option(true, chosen), option(false, other)] }), `${chosen}, other ${other}`).toBe(warns);
+    }
+  }
 });

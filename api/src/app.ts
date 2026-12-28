@@ -641,13 +641,12 @@ export function createApp(
         if (!action) return notFound();
         const trip = await tripFor(action);
         if (!trip) return;
-        const owner = (photoTable ?? "trips") as PhotoOwner;
         const place = photoTable ? await photoPlace(db, photoTable as "stays" | "pois", tripId, photoPlaceId) : undefined;
         if (photoTable && !place) return notFound();
-        const ownerId = place?.ownerId ?? tripId;
+        const owner: PhotoOwner = place?.owner ?? { of: "trips", id: tripId };
         const refuse = (failure: keyof typeof photoRefusals) => sendError(response, photoRefusals[failure][0], { code: photoRefusals[failure][1] });
         if (method === "GET") {
-          const stored = await storedPhoto(db, owner, ownerId);
+          const stored = await storedPhoto(db, owner);
           if (!photoPart) {
             const state: ExamplePhotoState = { available: photoSearch.available, photo: stored && { photographer: stored.photographer, page: stored.page } };
             return sendJson(response, 200, state);
@@ -656,7 +655,7 @@ export function createApp(
           return sendPicture(request, response, stored.file, stored.type, async () => pictures?.read(stored.file));
         }
         if (method === "DELETE") {
-          const file = await dropPhoto(db, owner, ownerId);
+          const file = await dropPhoto(db, owner);
           if (file) await removePicture(file);
           response.writeHead(204);
           return response.end();
@@ -698,7 +697,7 @@ export function createApp(
         }
         let replaced: string | null;
         try {
-          replaced = await keepPhoto(db, owner, ownerId, { ...photo.credit, file, type: photo.type, pixabayId: photo.pixabayId });
+          replaced = await keepPhoto(db, owner, { ...photo.credit, file, type: photo.type, pixabayId: photo.pixabayId });
         } catch (error) {
           // The place or trip went in the meantime, or the database failed: the new file is nobody's.
           await removePicture(file);

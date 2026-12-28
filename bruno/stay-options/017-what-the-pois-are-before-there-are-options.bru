@@ -1,0 +1,19 @@
+meta {
+  name: What the POIs are before there are options
+  type: http
+  seq: 17
+}
+
+get {
+  url: {{apiUrl}}/trips/{{optionsTripId}}/pois
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+script:post-response {
+  bru.setVar("optionsBefore3", JSON.stringify(res.getBody()));
+}

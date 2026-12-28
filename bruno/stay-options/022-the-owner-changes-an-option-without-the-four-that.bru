@@ -1,0 +1,25 @@
+meta {
+  name: The owner changes an option, without the four that empties them
+  type: http
+  seq: 22
+}
+
+put {
+  url: {{apiUrl}}/trips/{{optionsTripId}}/stays/{{optionsStayId}}/options/{{optionsOtherId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {"type": "bnb", "place": {"name": "B&B Rijn", "lat": 51.5, "lon": 5.4, "osm": {"type": "W", "id": 1000000003}, "address": null, "mapsQuery": null}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("the option as it is now", function () {
+    expect(res.getBody()).to.eql({ id: bru.getVar("optionsOtherId"), chosen: false, ...{"type": "bnb", "place": {"name": "B&B Rijn", "lat": 51.5, "lon": 5.4, "osm": {"type": "W", "id": 1000000003}, "address": null, "mapsQuery": null}, "priceCents": null, "notes": null, "url": null, "availability": null} });
+  });
+}

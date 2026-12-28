@@ -1,0 +1,22 @@
+meta {
+  name: The stays give the options in the order they were added
+  type: http
+  seq: 21
+}
+
+get {
+  url: {{apiUrl}}/trips/{{optionsTripId}}/stays
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("the chosen one first added, its type and place the stay's", function () {
+    const stay = res.getBody().find((each) => each.id === bru.getVar("optionsStayId"));
+    expect(stay).to.eql({ id: bru.getVar("optionsStayId"), ...{"type": "camping", "place": {"name": "De Berk", "lat": 52.36, "lon": 5.4, "osm": {"type": "N", "id": 1000000001}, "address": "Dorpsstraat 1", "mapsQuery": null}}, arrivalDate: "2026-07-05", departureDate: "2026-07-08", options: [{ id: bru.getVar("optionsChosenId"), chosen: true, ...{"type": "camping", "place": {"name": "De Berk", "lat": 52.36, "lon": 5.4, "osm": {"type": "N", "id": 1000000001}, "address": "Dorpsstraat 1", "mapsQuery": null}, "priceCents": null, "notes": null, "url": null, "availability": null} }, { id: bru.getVar("optionsOtherId"), chosen: false, ...{"type": "hotel", "place": {"name": "Hotel Maas", "lat": 50.85, "lon": 5.4, "osm": {"type": "N", "id": 1000000002}, "address": "Maasstraat 2", "mapsQuery": null}, "priceCents": 123450, "notes": "Pitch 12\nCall first", "url": "https://example.com/book", "availability": "booked"} }, { id: bru.getVar("optionsThirdId"), chosen: false, ...{"type": "other", "place": {"name": "Bij oma", "lat": 50.1, "lon": 5.4, "osm": null, "address": null, "mapsQuery": null}, "priceCents": null, "notes": null, "url": null, "availability": null} }], picture: null });
+  });
+}

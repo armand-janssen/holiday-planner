@@ -1,0 +1,19 @@
+meta {
+  name: What the legs are before there are options
+  type: http
+  seq: 14
+}
+
+get {
+  url: {{apiUrl}}/trips/{{optionsTripId}}/legs
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+script:post-response {
+  bru.setVar("optionsBefore0", JSON.stringify(res.getBody()));
+}

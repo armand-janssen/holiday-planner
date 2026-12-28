@@ -1,0 +1,25 @@
+meta {
+  name: Removing an option of an unknown trip
+  type: http
+  seq: 55
+}
+
+delete {
+  url: {{apiUrl}}/trips/999999999/stays/{{optionsStayId}}/options/{{optionsOtherId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {}
+}
+
+assert {
+  res.status: eq 404
+}
+
+tests {
+  test("only the refusal", function () {
+    expect(res.getBody()).to.eql({ code: "not_found" });
+  });
+}

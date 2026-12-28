@@ -1,0 +1,19 @@
+meta {
+  name: A writer removes an option
+  type: http
+  seq: 116
+}
+
+delete {
+  url: {{apiUrl}}/trips/{{optionsTripId}}/stays/{{optionsStayId}}/options/{{optionsOtherId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {}
+}
+
+assert {
+  res.status: eq 204
+}

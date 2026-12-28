@@ -1,0 +1,22 @@
+meta {
+  name: There are ten options, one of them chosen
+  type: http
+  seq: 84
+}
+
+get {
+  url: {{apiUrl}}/trips/{{optionsTripId}}/stays
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("ten, the first one chosen", function () {
+    const { options } = res.getBody().find((each) => each.id === bru.getVar("optionsStayId"));
+    expect(options.map((option) => option.chosen)).to.eql([true, ...Array(9).fill(false)]);
+  });
+}

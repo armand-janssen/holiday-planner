@@ -1,0 +1,25 @@
+meta {
+  name: Adding an option to an unknown trip
+  type: http
+  seq: 52
+}
+
+post {
+  url: {{apiUrl}}/trips/999999999/stays/{{optionsStayId}}/options
+  body: json
+  auth: none
+}
+
+body:json {
+  {"type": "hotel", "place": {"name": "Hotel Maas", "lat": 50.85, "lon": 5.4, "osm": {"type": "N", "id": 1000000002}, "address": "Maasstraat 2", "mapsQuery": null}}
+}
+
+assert {
+  res.status: eq 404
+}
+
+tests {
+  test("only the refusal", function () {
+    expect(res.getBody()).to.eql({ code: "not_found" });
+  });
+}

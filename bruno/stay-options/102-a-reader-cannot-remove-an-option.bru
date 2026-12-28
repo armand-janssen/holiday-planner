@@ -1,0 +1,25 @@
+meta {
+  name: A reader cannot remove an option
+  type: http
+  seq: 102
+}
+
+delete {
+  url: {{apiUrl}}/trips/{{optionsTripId}}/stays/{{optionsStayId}}/options/{{optionsOtherId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {}
+}
+
+assert {
+  res.status: eq 403
+}
+
+tests {
+  test("only the refusal", function () {
+    expect(res.getBody()).to.eql({ code: "forbidden" });
+  });
+}

@@ -6,18 +6,19 @@ import nl from "../../../../../../../locales/nl.json";
 import { Provider } from "../../../../../components/provider.tsx";
 import { StayActions } from "../../../../../components/stay-actions.tsx";
 import { requestUser } from "../../../../../request-locale.ts";
+import type { StayOption } from "@holiday-planner/shared";
 import { apiCategories } from "../../../../../test/poi-categories.tsx";
 import { withOption } from "../../../../../test/with-option.ts";
 import StayPage from "./page.tsx";
 
-// The language, the visitor's role and what is filled in about the stay's option: set by a test that needs another.
-const api = vi.hoisted(() => ({ locale: "en", role: "owner", facts: {} }));
+// The language, the visitor's role, what is filled in about the stay's chosen option and its other options: set by a test that needs another.
+const api = vi.hoisted(() => ({ locale: "en", role: "owner", facts: {}, others: [] as StayOption[] }));
 vi.mock("../../../../../request-locale.ts", () => ({ requestLocale: async () => api.locale, requestUser: vi.fn() }));
 // What the API gives a member: the trip, its one stay and no POIs.
 vi.mock("../../../../../request-api.ts", () => ({
   requestFromApi: async (path: string) => ({
     data: path.endsWith("/stays")
-      ? [withOption({ id: "3", type: "camping" as const, place: { name: "Camping Zon", lat: 1, lon: 2, osm: null, address: "Dorpsstraat 1, Amsterdam", mapsQuery: null }, arrivalDate: "2026-07-04", departureDate: "2026-07-08" }, api.facts)]
+      ? [withOption({ id: "3", type: "camping" as const, place: { name: "Camping Zon", lat: 1, lon: 2, osm: null, address: "Dorpsstraat 1, Amsterdam", mapsQuery: null }, arrivalDate: "2026-07-04", departureDate: "2026-07-08" }, api.facts, api.others)]
       : path.endsWith("/pois")
         ? []
         : path === "/poi-categories"
@@ -34,7 +35,7 @@ vi.mock("../../../../../components/place-map.tsx", () => ({ PlaceMap: () => null
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
-  Object.assign(api, { locale: "en", role: "owner", facts: {} });
+  Object.assign(api, { locale: "en", role: "owner", facts: {}, others: [] });
 });
 
 test("when the API cannot say who the visitor is, the page says so and shows nothing of the trip", async () => {
@@ -129,4 +130,32 @@ test.each([["nl", nl], ["en", en]] as const)("a stay whose place is full says so
   const card = await factsCard(locale, "reader", { availability: "full" });
   expect(chips(card)).toContain(messages.stays.availabilities.full);
   expect(card.querySelector('[data-block="notice"]')?.textContent).toBe(messages.stays.chosenFull);
+});
+
+const other = (name: string, facts: Partial<StayOption> = {}): StayOption => ({ id: `9${name}`, chosen: false, type: "hotel", place: { name, lat: 3, lon: 4, osm: null, address: null, mapsQuery: null }, priceCents: null, notes: null, url: null, availability: null, ...facts });
+
+test.each([["nl", nl], ["en", en]] as const)("with several options what is filled in about the chosen one is in its row, not also with the stay's facts, in %s", async (locale, messages) => {
+  api.others = [other("Hotel Maas")];
+  const card = await factsCard(locale, "reader", { priceCents: 40000, notes: "Pitch 12", url: "https://example.com/book", availability: "full" });
+  expect(chips(card)).toHaveLength(2);
+  expect(within(card).queryByText("Pitch 12")).toBeNull();
+  // The address, the way to Google Maps and the warning are still about the stay.
+  expect(within(card).getByText("Dorpsstraat 1, Amsterdam")).toBeTruthy();
+  expect(within(card).getAllByRole("link")).toHaveLength(1);
+  expect(card.querySelector('[data-block="notice"]')?.textContent).toBe(messages.stays.chosenFull);
+  const row = within(screen.getByRole("list", { name: messages.stays.options })).getAllByRole("listitem")[0]!;
+  expect(chips(row)).toEqual([messages.stays.chosen, "Camping", messages.stays.availabilities.full, locale === "nl" ? "€\u00a0400,00 (€\u00a0100,00 per nacht)" : "€400.00 (€100.00 per night)"]);
+  expect(within(row).getByText("Pitch 12")).toBeTruthy();
+});
+
+test.each([["nl", nl], ["en", en]] as const)("a booked option that is not chosen is said in words, unless the chosen one is booked too, in %s", async (locale, messages) => {
+  api.others = [other("Hotel Maas"), other("Hotel Rijn", { availability: "booked" })];
+  expect((await factsCard(locale, "reader", { availability: "asked" })).querySelector('[data-block="notice"]')?.textContent).toBe(messages.stays.otherBooked);
+  cleanup();
+  expect((await factsCard(locale, "reader", { availability: "booked" })).querySelector('[data-block="notice"]')).toBeNull();
+});
+
+test("a stay with one option has no card of options", async () => {
+  await factsCard("en", "owner", {});
+  expect(screen.queryByText(en.stays.options)).toBeNull();
 });

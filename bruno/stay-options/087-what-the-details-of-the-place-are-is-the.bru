@@ -1,0 +1,21 @@
+meta {
+  name: What the details of the place are is the same with ten options
+  type: http
+  seq: 87
+}
+
+get {
+  url: {{apiUrl}}/trips/{{optionsTripId}}/stays/{{optionsStayId}}/details
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("as before", function () {
+    expect(res.getBody()).to.eql(JSON.parse(bru.getVar("optionsBefore2")));
+  });
+}

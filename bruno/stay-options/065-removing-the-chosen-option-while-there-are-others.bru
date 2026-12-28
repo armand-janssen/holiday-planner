@@ -1,0 +1,25 @@
+meta {
+  name: Removing the chosen option while there are others
+  type: http
+  seq: 65
+}
+
+delete {
+  url: {{apiUrl}}/trips/{{optionsTripId}}/stays/{{optionsStayId}}/options/{{optionsChosenId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {}
+}
+
+assert {
+  res.status: eq 409
+}
+
+tests {
+  test("only the refusal", function () {
+    expect(res.getBody()).to.eql({ code: "option_chosen" });
+  });
+}

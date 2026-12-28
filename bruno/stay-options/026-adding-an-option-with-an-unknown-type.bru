@@ -1,0 +1,25 @@
+meta {
+  name: Adding an option with an unknown type
+  type: http
+  seq: 26
+}
+
+post {
+  url: {{apiUrl}}/trips/{{optionsTripId}}/stays/{{optionsStayId}}/options
+  body: json
+  auth: none
+}
+
+body:json {
+  {"type": "tent", "place": {"lat": 91}}
+}
+
+assert {
+  res.status: eq 400
+}
+
+tests {
+  test("only the refusal", function () {
+    expect(res.getBody()).to.eql({ code: "validation_failed", field: "type", reason: "invalid" });
+  });
+}

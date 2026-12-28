@@ -1,0 +1,21 @@
+meta {
+  name: Options are read with the stays, not by themselves
+  type: http
+  seq: 64
+}
+
+get {
+  url: {{apiUrl}}/trips/{{optionsTripId}}/stays/{{optionsStayId}}/options
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 404
+}
+
+tests {
+  test("only the refusal", function () {
+    expect(res.getBody()).to.eql({ code: "not_found" });
+  });
+}

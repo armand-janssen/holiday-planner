@@ -7,9 +7,9 @@ import { Button } from "./button.tsx";
 
 /**
  * The address of a stay or POI, as text, with a button that copies it (for a car's navigation, say) and
- * says whether that worked. Nothing without an address.
+ * says whether that worked. Among several, `of` is the name of the place, with which the button's accessible name ends. Nothing without an address.
  */
-export function PlaceAddress({ address, messages: t }: { address: string | null; messages: Pick<Messages["places"], "copyAddress" | "addressCopied" | "addressNotCopied"> }) {
+export function PlaceAddress({ address, of, messages: t }: { address: string | null; of?: string; messages: Pick<Messages["places"], "copyAddress" | "copyAddressOf" | "addressCopied" | "addressNotCopied"> }) {
   const { copy, status } = useCopy({ copied: t.addressCopied, notCopied: t.addressNotCopied });
   if (!address) return null;
 
@@ -18,7 +18,7 @@ export function PlaceAddress({ address, messages: t }: { address: string | null;
       <Text overflowWrap="anywhere" minW="0">
         {address}
       </Text>
-      <Button variant="outline" onClick={() => copy(address)}>
+      <Button variant="outline" aria-label={of && t.copyAddressOf.replace("{name}", () => of)} onClick={() => copy(address)}>
         {t.copyAddress}
       </Button>
       {status}

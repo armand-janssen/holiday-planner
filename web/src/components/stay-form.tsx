@@ -17,6 +17,7 @@ import {
   type Place,
   type Poi,
   type Stay,
+  type StayOption,
   type StayDates,
   type TripDates,
 } from "@holiday-planner/shared";
@@ -39,7 +40,8 @@ import { tabAddress } from "../trip-tabs.ts";
  * fields offer the trip's dates; a chosen arrival moves an empty or earlier departure to the day
  * after, and a new stay starts when the trip's last stay departs, or when the boat arrives that departs
  * then (`newStayArrival`), or on `dates` when given (a gap of the timeline). After saving, a new stay opens `back` (the trip's Stays tab unless given) and a
- * changed stay its own page, both loaded afresh.
+ * changed stay its own page, both loaded afresh. With `option` the form is about that option of `stay`, or a new one: without
+ * dates, saved as that option, after which the stay's page opens.
  */
 export function StayForm({
   tripId,
@@ -47,6 +49,7 @@ export function StayForm({
   stays = [],
   crossings = [],
   stay,
+  option,
   pois = [],
   tileUrl,
   messages,
@@ -62,7 +65,6 @@ export function StayForm({
   stays?: StayDates[];
   /** The trip's crossings: a new stay arrives with the boat that departs then. */
   crossings?: CrossingDates[];
-  stay?: Stay;
   /** The POIs assigned to the stay. */
   pois?: Poi[];
   tileUrl: string;
@@ -74,20 +76,25 @@ export function StayForm({
   back?: string;
   /** Called when the user cancels. Without it, cancelling opens `back`. */
   onCancel?: () => void;
-}) {
+} & (
+  | { stay?: Stay; option?: undefined }
+  /** `option` is one of `stay` to change by itself, or "new" for another one. Without it a change of the stay is one of its chosen option. */
+  | { stay: Stay; option?: StayOption | "new" }
+)) {
   const t = messages.stays;
+  // What the form starts with: nothing for a new stay or option.
+  const initial = option === "new" ? undefined : (option ?? (stay && chosenOption(stay)));
   const [values, setValues] = useState(() => {
-    const option = stay && chosenOption(stay);
     const arrivalDate = stay?.arrivalDate ?? dates?.arrivalDate ?? newStayArrival(trip, stays, crossings);
     return {
-      type: stay?.type ?? STAY_TYPES[0],
+      type: initial?.type ?? STAY_TYPES[0],
       arrivalDate,
       departureDate: stay?.departureDate ?? dates?.departureDate ?? followDeparture(arrivalDate, "", trip),
       // As it is typed: it is read when saving.
-      price: typeof option?.priceCents === "number" ? typedPrice(option.priceCents, locale) : "",
-      availability: option?.availability ?? "",
-      url: option?.url ?? "",
-      notes: option?.notes ?? "",
+      price: typeof initial?.priceCents === "number" ? typedPrice(initial.priceCents, locale) : "",
+      availability: initial?.availability ?? "",
+      url: initial?.url ?? "",
+      notes: initial?.notes ?? "",
     };
   });
   const [error, setError] = useState<ApiError | null>(null);
@@ -110,7 +117,7 @@ export function StayForm({
   const losingDay = values.arrivalDate && values.departureDate ? poisOutsideStay(pois, values).length : 0;
 
   async function save(place: Place & Partial<MappedPlace>) {
-    const { price, ...rest } = values;
+    const { price, arrivalDate, departureDate, ...rest } = values;
     const priceCents = readPrice(price);
     if (priceCents === "invalid") return setError({ code: "validation_failed", field: "priceCents" });
     if (losingDay > 0 && !asking) return setAsking(true);
@@ -118,10 +125,11 @@ export function StayForm({
     setError(null);
     let failure: ApiError = { code: "unknown" };
     try {
-      const response = await fetch(`/api/trips/${tripId}/stays${stay ? `/${stay.id}` : ""}`, {
-        method: stay ? "PUT" : "POST",
+      const optionPath = !option ? "" : option === "new" ? "/options" : `/options/${option.id}`;
+      const response = await fetch(`/api/trips/${tripId}/stays${stay ? `/${stay.id}${optionPath}` : ""}`, {
+        method: initial ? "PUT" : "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ ...rest, priceCents, place: { ...place, osm: place.osm ?? null } }),
+        body: JSON.stringify({ ...rest, ...(!option && { arrivalDate, departureDate }), priceCents, place: { ...place, osm: place.osm ?? null } }),
       });
       if (response.ok) return loadPage(stay ? `/trips/${tripId}/stays/${stay.id}` : back);
       failure = (await response.json()) as ApiError;
@@ -163,7 +171,7 @@ export function StayForm({
       tileUrl={tileUrl}
       messages={messages}
       locale={locale}
-      initial={stay?.place}
+      initial={initial?.place}
       withAddress
       busy={busy}
       error={generalMessage}
@@ -185,8 +193,8 @@ export function StayForm({
           </NativeSelect.Root>
           <Field.ErrorText>{fieldMessage("type")}</Field.ErrorText>
         </Field.Root>
-        {date("arrivalDate")}
-        {date("departureDate")}
+        {!option && date("arrivalDate")}
+        {!option && date("departureDate")}
       </FormRow>
       <FormRow>
         <Field.Root invalid={!!fieldMessage("priceCents")}>

@@ -1,0 +1,24 @@
+meta {
+  name: The owner adds a stay
+  type: http
+  seq: 10
+}
+
+post {
+  url: {{apiUrl}}/trips/{{optionsTripId}}/stays
+  body: json
+  auth: none
+}
+
+body:json {
+  {"type": "camping", "place": {"name": "De Berk", "lat": 52.36, "lon": 5.4, "osm": {"type": "N", "id": 1000000001}, "address": "Dorpsstraat 1", "mapsQuery": null}, "arrivalDate": "2026-07-05", "departureDate": "2026-07-08"}
+}
+
+assert {
+  res.status: eq 201
+}
+
+script:post-response {
+  bru.setVar("optionsStayId", res.getBody().id);
+  bru.setVar("optionsChosenId", res.getBody().options[0].id);
+}
