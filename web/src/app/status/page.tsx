@@ -26,13 +26,15 @@ async function databaseReachable(): Promise<boolean | null> {
   }
 }
 
-/** For admins only: whether the API and its database can be reached. */
+/** For admins only: whether the API and its database can be reached, and which version runs. */
 export default async function StatusPage() {
   const user = await requestUser();
   const messages = messagesFor(await requestLocale());
   if (user === "unavailable") return <Unavailable messages={messages.unavailable} />;
   if (!user) redirect("/login");
   const t = messages.status;
+  // The commit the image was built from, baked in by CI (web/Dockerfile); empty in a local build.
+  const version = process.env.APP_VERSION;
   const database = user.isAdmin ? await databaseReachable() : null;
   return (
     <PageStack>
@@ -44,6 +46,7 @@ export default async function StatusPage() {
           <List.Item>
             {database === null ? t.databaseUnknown : database ? t.databaseReachable : t.databaseUnreachable}
           </List.Item>
+          <List.Item overflowWrap="anywhere">{version ? t.version.replace("{version}", () => version) : t.versionUnknown}</List.Item>
         </List.Root>
       ) : (
         <Text role="alert" color="fg.error">

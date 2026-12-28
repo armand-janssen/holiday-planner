@@ -1,6 +1,8 @@
 #!/bin/sh
 # Deletes the old versions of one container image of a user on ghcr.io (NFR-28). Keeps the newest
-# KEEP tagged versions by creation time (then id), and the version tagged main wherever it is;
+# KEEP tagged versions by creation time (then id), and those tagged main or production wherever they
+# are. The deploy button's request (tagged production-request, see tag-production.sh) is kept too, and is
+# no version of the app: it does not count, here or as the newest. It
 # deletes the older tagged versions, and the untagged versions older than the newest tagged one.
 # Such a version is an orphan, left when a re-run moved its tags: the publish job pushes single
 # image manifests only, never an index whose parts would be untagged versions. An untagged version
@@ -37,9 +39,11 @@ plan=$(printf '%s' "$listing" | jq -rs --argjson keep "$keep" '
       t: (.created_at | (sub("\\.[0-9]+"; "") | fromdateiso8601)
         + ((capture("\\.(?<f>[0-9]+)").f | "0." + . | tonumber) // 0)) })
   | sort_by(.t, .id) | reverse
+  | (map(select(.tags | index("production-request"))) | map(. + { keep: true })) as $request
+  | map(select(.tags | index("production-request") | not))
   | (map(select(.tags != [])) | first) as $newest
-  | (map(select(.tags != [])) | to_entries
-      | map(.value + { keep: (.key < $keep or any(.value.tags[]; . == "main")) }))
+  | $request + (map(select(.tags != [])) | to_entries
+      | map(.value + { keep: (.key < $keep or any(.value.tags[]; . == "main" or . == "production")) }))
     + map(select(.tags == [])
       | . + { keep: ($newest == null or [.t, .id] > [$newest.t, $newest.id]) })
   | .[] | (if .keep then "keep" else "delete" end)

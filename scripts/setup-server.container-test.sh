@@ -14,6 +14,7 @@ trap 'docker rm -f "$name" >/dev/null 2>&1 || true' EXIT
 docker run -d --name "$name" ubuntu:24.04 sleep infinity >/dev/null
 docker cp "$here/setup-server.sh" "$name:/root/setup-server.sh"
 docker cp "$here/setup-server.alloy" "$name:/root/setup-server.alloy"
+docker cp "$here/deploy.sh" "$name:/root/deploy.sh"
 
 docker exec -i "$name" bash -s <<'CHECKS'
 set -euo pipefail
@@ -52,6 +53,12 @@ has "wrote /etc/ssh/sshd_config.d/10-keys-only.conf"
 [[ $(sshd -T | grep -i '^passwordauthentication ') == "passwordauthentication no" ]] || fail "sshd still takes passwords"
 reloads
 has "skipped Grafana Alloy: no /etc/grafana-cloud.env (see Monitoring in the README)"
+echo "   and the deploy button's timer, which only root may change, in units systemd accepts"
+has "skipped (no systemd): systemctl enable holiday-planner-deploy.timer"
+has "skipped (no systemd): systemctl restart holiday-planner-deploy.timer"
+cmp -s /root/deploy.sh /usr/local/sbin/holiday-planner-deploy || fail "the installed script is not the repository's"
+[[ $(stat -c '%a %U' /usr/local/sbin/holiday-planner-deploy) == "755 root" ]] || fail "the installed script is not root's, or cannot run"
+units=$(systemd-analyze verify /etc/systemd/system/holiday-planner-deploy.{service,timer} 2>&1) || fail "systemd does not accept the units: $units"
 
 echo "3. again: nothing written (swap left as it is), Docker not restarted, ssh and Caddy reloaded, fail2ban restarted"
 touch /root/marker
@@ -62,7 +69,7 @@ has "unchanged swap /swapfile"
 lacks "systemd-sysctl"
 [[ $(cat /root/swaps) == /swapfile ]] || fail "swapon was called again: $(cat /root/swaps)"
 reloads
-changed=$(find /etc /home /var/log/caddy /swapfile -newer /root/marker)
+changed=$(find /etc /home /usr/local /var/log/caddy /swapfile -newer /root/marker)
 [[ -z $changed ]] || fail "the second run changed: $changed"
 
 echo "4. another port: the site file is rewritten and Caddy reloaded"
