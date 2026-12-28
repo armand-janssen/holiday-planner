@@ -1,5 +1,7 @@
 # holiday-planner
 
+<img src="web/public/logo.svg" alt="Holiday Planner" width="321">
+
 ## Behind a reverse proxy
 
 Failed logins lock a username per visitor address (an IPv6 visitor per /64 network), which the API

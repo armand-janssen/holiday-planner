@@ -97,3 +97,20 @@ test("the header of an admin fits in Dutch, with Trips in sight", async ({ brows
     await context.close();
   }
 });
+
+test("the header of a user who is no admin is one line in Dutch, also on a phone with the pin mark in it", async ({ browser, request }, testInfo) => {
+  const user = await createUser(request, testInfo, "header");
+  const context = await browser.newContext({ locale: "nl-NL" });
+  try {
+    const page = await context.newPage();
+    await logIn(page, user.username, user.password, nl);
+    await expect(page).toHaveURL("/");
+    await expectToTap(home(page, nl));
+    const name = (await page.getByRole("banner").getByRole("link", { name: nl.app.name, exact: true }).boundingBox())!;
+    const menu = (await page.getByRole("navigation").boundingBox())!;
+    expect(menu.y).toBeLessThan(name.y + name.height);
+    expect(menu.height).toBeLessThan(2 * 36);
+  } finally {
+    await context.close();
+  }
+});
