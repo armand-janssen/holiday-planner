@@ -4,7 +4,8 @@ import tseslint from "typescript-eslint";
 export default tseslint.config(
   { ignores: ["**/node_modules/", "**/.next/", "**/next-env.d.ts", "**/playwright-report/", "**/test-results/"] },
   ...tseslint.configs.recommended,
-  // The Next.js rules (React, hooks, accessibility) apply to the web app only.
+  // The Next.js rules (React, hooks, accessibility) apply to the web app only. Its plugins for react,
+  // import and jsx-a11y do not name ESLint 10 as supported yet, so npm can warn about them.
   ...next.map((config) => ({
     ...config,
     files: ["web/**/*.{ts,tsx}"],
