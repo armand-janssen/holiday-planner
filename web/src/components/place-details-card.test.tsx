@@ -174,7 +174,7 @@ test("the picture is shown from the app, with an alt text naming the place, and 
 test("a stay's picture is asked at the stay's address, its alt text in Dutch", async () => {
   open({ details: { ...none, picture: credit }, stay: true, locale: "nl", messages: nl });
   await screen.findByRole("region", { name: "Over deze plek" });
-  expect(screen.getByRole("img", { name: "Foto van Rijksmuseum" }).getAttribute("src")).toBe("/api/trips/7/stays/3/picture?v=21.0");
+  expect(screen.getByRole("img", { name: "Foto van Rijksmuseum" }).getAttribute("src")).toBe("/api/trips/7/stays/3/picture?optionId=21&v=0");
 });
 
 test("a place with a picture but nothing else shows the card with the picture", async () => {
@@ -259,11 +259,11 @@ test("using the website of a stay sends only that, to the option the card was sh
   expect([url, init?.method, init?.body]).toEqual(["/api/trips/7/stays/3/options/21/url", "PUT", JSON.stringify({ url: full.website })]);
 });
 
-test("refreshing a stay's card asks for the option it was shown for, and brings the page up to date", async () => {
-  const fetchMock = open({ stay: true });
+test("refreshing a stay's card asks for the option it was shown for, and shows that option's new picture", async () => {
+  const fetchMock = open({ stay: true, details: { ...full, picture: credit } });
   await card();
   fireEvent.click(screen.getByRole("button", { name: "Refresh details" }));
-  await waitFor(() => expect(refresh).toHaveBeenCalledTimes(1));
+  await waitFor(() => expect(screen.getByRole("img").getAttribute("src")).toBe("/api/trips/7/stays/3/picture?optionId=21&v=1"));
   const [url, init] = fetchMock.mock.calls.at(-1)!;
   expect([url, init?.method, init?.body]).toEqual(["/api/trips/7/stays/3/details/refresh?lang=en", "POST", JSON.stringify({ optionId: "21" })]);
 });

@@ -1,0 +1,21 @@
+meta {
+  name: Someone not logged in cannot see the picture of an option
+  type: http
+  seq: 60
+}
+
+get {
+  url: {{apiUrl}}/trips/{{websiteTripId}}/stays/{{websiteSecondStayId}}/picture?optionId={{websiteMuseumId}}
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 401
+}
+
+tests {
+  test("only the refusal", function () {
+    expect(res.getBody()).to.eql({ code: "not_authenticated" });
+  });
+}

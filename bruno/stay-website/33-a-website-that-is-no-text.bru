@@ -1,0 +1,25 @@
+meta {
+  name: A website that is no text
+  type: http
+  seq: 33
+}
+
+put {
+  url: {{apiUrl}}/trips/{{websiteTripId}}/stays/{{websiteStayId}}/options/{{websiteFirstId}}/url
+  body: json
+  auth: none
+}
+
+body:json {
+  {"url": 5}
+}
+
+assert {
+  res.status: eq 400
+}
+
+tests {
+  test("only the refusal", function () {
+    expect(res.getBody()).to.eql({ code: "validation_failed", field: "url", reason: "invalid" });
+  });
+}

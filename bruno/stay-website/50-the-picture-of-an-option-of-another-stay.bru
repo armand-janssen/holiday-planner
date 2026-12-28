@@ -1,0 +1,21 @@
+meta {
+  name: The picture of an option of another stay
+  type: http
+  seq: 50
+}
+
+get {
+  url: {{apiUrl}}/trips/{{websiteTripId}}/stays/{{websiteStayId}}/picture?optionId={{websiteMuseumId}}
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 404
+}
+
+tests {
+  test("only the refusal", function () {
+    expect(res.getBody()).to.eql({ code: "not_found" });
+  });
+}

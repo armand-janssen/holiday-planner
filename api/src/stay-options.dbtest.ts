@@ -680,3 +680,18 @@ test("the details are read and refreshed for the option the card was shown for, 
   expect(await owner("POST", `${stay}/details/refresh`, { optionId: berkId })).toEqual(notFound);
   for (const gone of [berkId, "", "0", "x"]) expect(await owner("GET", `${stay}/details?optionId=${gone}`), gone).toEqual(notFound);
 });
+
+test("the picture is that of the option asked for, with a name of its own for the browser's cache; without one, that of the chosen option", async () => {
+  const { owner, path, stay, stayId, otherId, chosenId } = await stayWithPlannedPois();
+  const hotelJpeg = Buffer.concat([jpeg, Buffer.from([2])]);
+  const [ofBerk, ofMaas] = [await store.save(jpeg, "image/jpeg"), await store.save(hotelJpeg, "image/jpeg")];
+  await db.query("insert into place_details (osm_type, osm_id, descriptions, picture, fetched_at) values ('N', 42, '{}', $1, now()), ('N', 43, '{}', $2, now())", [picture(ofBerk), picture(ofMaas)]);
+  // The first stay's second option has the number of this stay, whose own option has another.
+  const second = (await owner("POST", `${path}/stays`, { ...berk, arrivalDate: "2026-07-10", departureDate: "2026-07-12" })).body;
+  expect([stayId, otherId, second.id, second.options[0].id]).toEqual(["1", "2", "2", "3"]);
+  await owner("POST", `${stay}/options/${otherId}/choose`);
+  expect(await owner("GET", `${stay}/picture?optionId=${chosenId}&v=0`)).toEqual({ status: 200, body: jpeg });
+  expect(await owner("GET", `${stay}/picture?optionId=${otherId}&v=0`)).toEqual({ status: 200, body: hotelJpeg });
+  expect(await owner("GET", `${stay}/picture`)).toEqual({ status: 200, body: hotelJpeg });
+  for (const optionId of [second.options[0].id, "999", "0", "", "x"]) expect(await owner("GET", `${stay}/picture?optionId=${optionId}`), optionId).toEqual(notFound);
+});

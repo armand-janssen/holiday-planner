@@ -113,8 +113,6 @@ function FetchedDetails({ tripId, of, place, locale, canEdit, poi, messages, exa
         setRefreshed((await response.json()) as PlaceDetails);
         setVersion((count) => count + 1);
         setPictureFailed(false);
-        // The picture's address is the chosen option's: when another was chosen, the page must show that one.
-        if ("stays" in of) router.refresh();
         return setBusy(false);
       }
       failure = (await response.json()) as ApiError;
@@ -127,15 +125,19 @@ function FetchedDetails({ tripId, of, place, locale, canEdit, poi, messages, exa
 
   /** Saves the website: for a stay on its own, as the option's; for a POI through the POI's own update, with everything else as it is. */
   async function takeWebsite() {
-    if (!website) return;
+    const change =
+      "stays" in of
+        ? { address: `stays/${of.stays}/options/${of.optionId}/url`, body: { url: website } }
+        : poi && { address: `pois/${poi.id}`, body: { place: poi.place, category: poi.category, url: website, notes: poi.notes, source: poi.source, stayId: poi.stayId } };
+    if (!website || !change) return;
     setBusy(true);
     setFailed(null);
     let failure: ApiError = { code: "unknown" };
     try {
-      const response = await fetch(`/api/trips/${tripId}/${"stays" in of ? `stays/${of.stays}/options/${of.optionId}/url` : `pois/${of.pois}`}`, {
+      const response = await fetch(`/api/trips/${tripId}/${change.address}`, {
         method: "PUT",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify(poi ? { place: poi.place, category: poi.category, url: website, notes: poi.notes, source: poi.source, stayId: poi.stayId } : { url: website }),
+        body: JSON.stringify(change.body),
       });
       if (response.ok) {
         router.refresh();
@@ -153,7 +155,7 @@ function FetchedDetails({ tripId, of, place, locale, canEdit, poi, messages, exa
     <PictureCard title={t.title} icon={sectionIcons.placeDetails}>
       {picture && (
         <CardPicture
-          src={`${path.replace(/\/details$/, "/picture")}${pictureVersion(version, "stays" in of ? of.optionId : undefined)}`}
+          src={`${path.replace(/\/details$/, "/picture")}${"stays" in of ? `?optionId=${of.optionId}&v=${version}` : pictureVersion(version)}`}
           alt={t.pictureAlt.replace("{name}", () => place.name)}
           onError={() => setPictureFailed(true)}
           credit={

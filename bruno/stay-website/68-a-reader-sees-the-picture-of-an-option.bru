@@ -1,0 +1,21 @@
+meta {
+  name: A reader sees the picture of an option
+  type: http
+  seq: 68
+}
+
+get {
+  url: {{apiUrl}}/trips/{{websiteTripId}}/stays/{{websiteSecondStayId}}/picture?optionId={{websiteMuseumId}}
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("a JPEG", function () {
+    expect(res.getHeader("content-type")).to.equal("image/jpeg");
+  });
+}

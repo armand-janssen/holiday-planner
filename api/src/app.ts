@@ -741,14 +741,15 @@ export function createApp(
       // `lang`: for whoever may view the trip, and fetched anew for whoever may edit it. Always an
       // answer: a place without details, or a service that fails, has all of them null. Of a stay
       // they are those of its option `optionId`, in the query or a refresh's body, or of its chosen one.
+      const searchParams = new URLSearchParams(query);
+      const optionAsked = { optionId: searchParams.get("optionId") ?? undefined };
       const [, table, placeId, refresh] =
         new RegExp(`^/trips/${tripId}/(stays|pois)/(${idRule})/details(/refresh)?$`).exec(path) ?? [];
       if (placeId && method === (refresh ? "POST" : "GET")) {
         if (!(await tripFor(refresh ? "edit" : "view"))) return;
-        const searchParams = new URLSearchParams(query);
         let optionId: string | undefined;
         if (table === "stays") {
-          const body = refresh ? await readOptionalObject() : { optionId: searchParams.get("optionId") ?? undefined };
+          const body = refresh ? await readOptionalObject() : optionAsked;
           if (!body) return;
           optionId = optionIdInput(body);
         }
@@ -757,12 +758,12 @@ export function createApp(
         const language = LANGUAGES.find((code) => code === searchParams.get("lang")) ?? "en";
         return sendJson(response, 200, osm ? await placeDetails.details(osm, language, !!refresh, session.id) : NO_DETAILS);
       }
-      // The picture of the place of a stay or POI, for whoever may view the trip. Nothing in the
-      // address names a file: it is found from the trip, the place and the database.
+      // The picture of the place of a stay or POI, for whoever may view the trip; of a stay that of its option
+      // `optionId`, or of its chosen one. Nothing in the address names a file: it is found from the trip, the place and the database.
       const [, pictureTable, picturePlace] = new RegExp(`^/trips/${tripId}/(stays|pois)/(${idRule})/picture$`).exec(path) ?? [];
       if (picturePlace && method === "GET") {
         if (!(await tripFor("view"))) return;
-        const osm = await placeOsm(db, pictureTable as "stays" | "pois", tripId, picturePlace);
+        const osm = await placeOsm(db, pictureTable as "stays" | "pois", tripId, picturePlace, pictureTable === "stays" ? optionIdInput(optionAsked) : undefined);
         const picture = osm ? await placeDetails.picture(osm) : null;
         if (!picture) return notFound();
         // A refresh stores a new file under a new name.

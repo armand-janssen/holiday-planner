@@ -1,0 +1,25 @@
+meta {
+  name: The picture is that of the option asked for
+  type: http
+  seq: 28
+}
+
+get {
+  url: {{apiUrl}}/trips/{{websiteTripId}}/stays/{{websiteSecondStayId}}/picture?optionId={{websiteMuseumId}}
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+script:post-response {
+  bru.setVar("websitePictureEtag", res.getHeader("etag"));
+}
+
+tests {
+  test("a JPEG", function () {
+    expect(res.getHeader("content-type")).to.equal("image/jpeg");
+  });
+}
