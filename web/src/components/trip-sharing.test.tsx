@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { Invite, Member } from "@holiday-planner/shared";
 import { afterEach, expect, test, vi } from "vitest";
 import en from "../../../locales/en.json";
@@ -52,6 +52,8 @@ function open(
   return fetchMock;
 }
 
+const copyLink = () => act(async () => void fireEvent.click(screen.getByRole("button", { name: "Copy link" })));
+
 test("every member sees the members with their permission, as entered", () => {
   open(false);
   const items = screen.getByRole("list", { name: "Members" }).querySelectorAll("li");
@@ -82,9 +84,27 @@ test("the owner creates a reader link and gets it as the page's own address, to 
   // Then both lists again, so the new link is in the list.
   expect(fetchMock.mock.calls.slice(1).map(([input]) => input)).toEqual(["/api/trips/7/members", "/api/trips/7/invites"]);
   expect(screen.getByText("Anyone with this link can join as reader for 7 days. Share it yourself, for example in a chat.")).toBeTruthy();
-  fireEvent.click(screen.getByRole("button", { name: "Copy link" }));
-  await screen.findByText("Copied");
+  // There before it has a text, so a screen reader announces the text when it comes.
+  const status = screen.getByRole("status");
+  expect(status.textContent).toBe("");
+  await copyLink();
+  expect(status.textContent).toBe("Copied");
   expect(writeText).toHaveBeenCalledExactlyOnceWith(`${window.location.origin}/invite/abc_-123`);
+  // A next link has not been copied yet.
+  fireEvent.click(screen.getByRole("button", { name: "Create invitation link" }));
+  await waitFor(() => expect(status.textContent).toBe(""));
+});
+
+test.each([
+  ["has no clipboard", {}],
+  ["refuses the clipboard", { clipboard: { writeText: async () => Promise.reject(new Error("NotAllowedError")) } }],
+])("a browser that %s: the button says that copying failed", async (_what, navigator) => {
+  open(true);
+  vi.stubGlobal("navigator", navigator);
+  fireEvent.click(screen.getByRole("button", { name: "Create invitation link" }));
+  await screen.findByRole("textbox", { name: "Invitation link" });
+  await copyLink();
+  expect(screen.getByRole("status").textContent).toBe("The link could not be copied. Select it to copy it yourself.");
 });
 
 test("the owner chooses reader or writer for the link: reader unless changed", async () => {

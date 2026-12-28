@@ -500,6 +500,7 @@
     },
     "copy": "Copy link",
     "copied": "Copied",
+    "notCopied": "The link could not be copied. Select it to copy it yourself.",
     "role": "Your role: {role}",
     "noMembers": "No one else is in this trip yet. Create an invitation link to add someone.",
     "memberPermission": "Permission of {name}",
