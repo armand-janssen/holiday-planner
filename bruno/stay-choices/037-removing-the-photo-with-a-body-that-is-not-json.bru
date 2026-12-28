@@ -1,0 +1,29 @@
+meta {
+  name: Removing the photo with a body that is not JSON
+  type: http
+  seq: 37
+}
+
+delete {
+  url: {{apiUrl}}/trips/{{choicesTripId}}/stays/{{choicesStayId}}/example-photo
+  body: text
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:text {
+  {"optionId": 
+}
+
+assert {
+  res.status: eq 400
+}
+
+tests {
+  test("only the refusal", function () {
+    expect(res.getBody()).to.eql({ code: "invalid_request" });
+  });
+}

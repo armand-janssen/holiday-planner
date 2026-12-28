@@ -594,6 +594,16 @@ test("an example photo is chosen and removed for the option it was started for, 
   expect(readdirSync(dir)).toEqual([]);
 });
 
+test("a photo is not removed by a body that cannot be read, is too large or is no object: only without one it is the chosen option's", async () => {
+  const { owner, stay } = await stayWithTwoOptions();
+  await owner("PUT", `${stay}/example-photo`, { id: 1 });
+  for (const body of ["text", 5, null, [], { optionId: "2", more: "x".repeat(100_001) }]) {
+    expect(await owner("DELETE", `${stay}/example-photo`, body), JSON.stringify(body).slice(0, 20)).toEqual({ status: 400, body: { code: "invalid_request" } });
+  }
+  expect((await owner("GET", `${stay}/example-photo`)).body.photo.photographer).toBe("Fotograaf 1");
+  expect((await owner("DELETE", `${stay}/example-photo`)).status).toBe(204);
+});
+
 test("a photo for an option that is removed while it downloads is not found, and leaves no file", async () => {
   const { owner, stay, otherId } = await stayWithTwoOptions();
   duringDownload = () => owner("DELETE", `${stay}/options/${otherId}`);

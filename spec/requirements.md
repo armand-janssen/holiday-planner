@@ -955,7 +955,8 @@ Fallback (future): self-host OpenRouteService or Valhalla in Docker for unlimite
   - PUT .../example-photo   `{ id }` (a photo just shown in this trip's search; answers its
     `{ photographer, page }`; whoever may edit), DELETE .../example-photo (whoever may edit).
     Of a stay both take `optionId`, the option it is for; left out, or without a body for DELETE, the chosen one.
-    Anything that is not an option of this stay: 404 `not_found`, and nothing is downloaded
+    Anything that is not an option of this stay: 404 `not_found`, and nothing is downloaded. A body of either that cannot be
+    read or is no object: 400 `invalid_request`
   - Refusals: 503 `example_photos_off` (no key), 429 `example_photos_busy`, 504
     `example_photos_timeout`, 502 `example_photos_failed`, 409 `example_photo_unknown` (an id not
     shown), 503 `example_photo_not_stored`

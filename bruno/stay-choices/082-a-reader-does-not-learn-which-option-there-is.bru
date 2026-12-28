@@ -1,0 +1,25 @@
+meta {
+  name: A reader does not learn which option there is
+  type: http
+  seq: 82
+}
+
+post {
+  url: {{apiUrl}}/trips/{{choicesTripId}}/stays/{{choicesStayId}}/options/999999999/choose
+  body: json
+  auth: none
+}
+
+body:json {
+  {}
+}
+
+assert {
+  res.status: eq 403
+}
+
+tests {
+  test("only the refusal", function () {
+    expect(res.getBody()).to.eql({ code: "forbidden" });
+  });
+}

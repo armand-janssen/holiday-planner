@@ -1,0 +1,25 @@
+meta {
+  name: A photo cannot be chosen for an option that is gone
+  type: http
+  seq: 107
+}
+
+put {
+  url: {{apiUrl}}/trips/{{choicesTripId}}/stays/{{choicesStayId}}/example-photo
+  body: json
+  auth: none
+}
+
+body:json {
+  {"id": 1001, "optionId": "{{choicesOtherId}}"}
+}
+
+assert {
+  res.status: eq 404
+}
+
+tests {
+  test("only the refusal", function () {
+    expect(res.getBody()).to.eql({ code: "not_found" });
+  });
+}
