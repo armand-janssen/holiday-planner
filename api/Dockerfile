@@ -1,5 +1,5 @@
 # Build context is the repo root: the API needs the shared package.
-FROM node:24-alpine
+FROM node:26-alpine
 WORKDIR /app
 ENV NODE_ENV=production
 COPY package.json package-lock.json ./

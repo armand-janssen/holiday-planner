@@ -1,5 +1,5 @@
 # Build context is the repo root: the web app needs the shared package and the locales.
-FROM node:24-alpine AS build
+FROM node:26-alpine AS build
 WORKDIR /app
 ENV NEXT_TELEMETRY_DISABLED=1
 COPY package.json package-lock.json tsconfig.base.json ./
@@ -22,7 +22,7 @@ RUN npm run build --workspace=@holiday-planner/web \
 
 # Only Next's standalone output: the traced files and modules it needs, without the dev
 # dependencies, the sources or the build cache.
-FROM node:24-alpine
+FROM node:26-alpine
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 PORT=3000
 # Docker sets HOSTNAME to the container's name; the server must listen on every address.
 ENV HOSTNAME=0.0.0.0
