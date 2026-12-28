@@ -33,6 +33,7 @@ WORKDIR /app
 COPY --from=build /app/web/.next/standalone ./
 COPY --from=build /app/web/.next/static web/.next/static
 COPY --from=build /app/web/public web/public
+COPY web/close-idle-on-stop.mjs web/
 USER node
 WORKDIR /app/web
-CMD ["node", "server.js"]
+CMD ["node", "--import", "./close-idle-on-stop.mjs", "server.js"]
