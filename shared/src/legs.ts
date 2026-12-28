@@ -55,11 +55,13 @@ export function legEnds(home: Place | null, steps: LegStep[]): Pick<Leg, "from" 
   return points.slice(1).map((step, index) => ({ from: leaveFrom(points[index]!), to: arriveAt(step) }));
 }
 
-/** Where the journey comes from to a stay, one of its `steps`, and where it goes on to: null where the journey has no step. */
+/** Where the journey comes from to a stay and where it goes on to: null where the journey has no step, and both for a stay that is none of its `steps`. */
 export function placesAround(home: Place | null, steps: (LegStep & (StayDates & { id: string } | { from: Place }))[], stayId: string): { before: Place | null; after: Place | null } {
+  const step = steps.findIndex((step) => !isCrossing(step) && step.id === stayId);
+  if (step === -1) return { before: null, after: null };
   const ends = legEnds(home, steps);
   // The leg from the stay: with a home there is one more before it.
-  const next = steps.findIndex((step) => !isCrossing(step) && step.id === stayId) + (home ? 1 : 0);
+  const next = step + (home ? 1 : 0);
   return { before: ends[next - 1]?.from ?? null, after: ends[next]?.to ?? null };
 }
 

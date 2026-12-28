@@ -12,6 +12,7 @@ import {
   type TravelSpeeds,
   type Trip,
   type TripLegs,
+  type WithDates,
 } from "@holiday-planner/shared";
 import type { Route, Router } from "./routing.ts";
 
@@ -54,7 +55,7 @@ const travelled = ({ distanceMeters, durationSeconds }: Route, { travelMode }: P
  */
 export async function tripLegs(
   trip: Pick<Trip, "home" | "travelMode">,
-  steps: (Stay | Crossing)[],
+  steps: (WithDates<Stay> | Crossing)[],
   router: Pick<Router, "route">,
   speeds: TravelSpeeds = DEFAULT_TRAVEL_SPEEDS,
   user?: string,
@@ -84,14 +85,14 @@ export async function tripLegs(
 }
 
 /**
- * The drives of every option of `stay`, one of the trip's `steps` in the order of the journey: from the step before and to
- * the step after, as the leg would be with that option chosen. In the order of the options. The chosen
+ * The drives of every option of `stay`, next to the trip's `steps` in the order of the journey: from the step before and to
+ * the step after, as the leg would be with that option chosen; for a stay without dates, which is no step, neither. In the order of the options. The chosen
  * one's are asked for first, then those of the others one option after the other, so what is left of the
  * user's share goes to the first of them. Once one is unavailable no new one is fetched, as for the legs.
  */
 export async function optionDrives(
   trip: Pick<Trip, "home" | "travelMode">,
-  steps: (Stay | Crossing)[],
+  steps: (WithDates<Stay> | Crossing)[],
   stay: Stay,
   router: Pick<Router, "route">,
   speeds: TravelSpeeds = DEFAULT_TRAVEL_SPEEDS,

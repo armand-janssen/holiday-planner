@@ -1,7 +1,7 @@
 "use client";
 
 import { Flex, Stack, Text } from "@chakra-ui/react";
-import { chosenOption, drivesDifference, type ApiError, type OptionDrives, type Place, type Stay, type StayOption, type TravelMode } from "@holiday-planner/shared";
+import { chosenOption, drivesDifference, hasDates, type ApiError, type OptionDrives, type Place, type Stay, type StayOption, type TravelMode } from "@holiday-planner/shared";
 import { useState, type ReactNode } from "react";
 import { formatDifference, formatDistance, formatDuration } from "../format.ts";
 import { actionIcons, sectionIcons, stayTypeIcons } from "../icons.ts";
@@ -33,7 +33,7 @@ type Props = {
  * The options of a stay (FR-09) as a card with a row for each, in the order they were added; the chosen one says so. Whoever may
  * edit the trip changes each, and chooses and removes each but the chosen one, removing after a confirmation that names it.
  * Everyone can compare their drives (FR-28), which are asked for only then. A row has the place for them from the start, so none
- * moves when they come. `children` is under the list, after that button.
+ * moves when they come. For a stay without dates nothing is said about drives. `children` is under the list, after that button.
  */
 export function StayOptions({ travelMode, children, ...props }: Props & { travelMode: TravelMode; children?: ReactNode }) {
   const { tripId, stay, around, messages } = props;
@@ -79,7 +79,7 @@ export function StayOptions({ travelMode, children, ...props }: Props & { travel
         </>
       ) : (
         <>
-          <Text color="fg.muted">{t.noDrives}</Text>
+          {hasDates(stay) && <Text color="fg.muted">{t.noDrives}</Text>}
           {children}
         </>
       )}

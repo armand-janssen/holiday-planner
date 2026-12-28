@@ -1,0 +1,25 @@
+meta {
+  name: Its POI is planned on a day
+  type: http
+  seq: 48
+}
+
+put {
+  url: {{apiUrl}}/trips/{{looseTripId}}/pois/{{loosePoiId}}/day
+  body: json
+  auth: none
+}
+
+body:json {
+  {"day": "2026-07-09"}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("on that day", function () {
+    expect(res.getBody()).to.include({ day: "2026-07-09", dayOrder: 1 });
+  });
+}

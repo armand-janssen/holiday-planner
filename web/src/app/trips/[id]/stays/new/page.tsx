@@ -1,4 +1,4 @@
-import { gapDates, tripAccess, type Crossing, type Stay, type TripWithRole } from "@holiday-planner/shared";
+import { gapDates, hasDates, tripAccess, type Crossing, type Stay, type TripWithRole } from "@holiday-planner/shared";
 import { BackLink } from "../../../../../components/back-link.tsx";
 import { Refused, type RefusedError } from "../../../../../components/refused.tsx";
 import { PageStack, PageTitle } from "../../../../../components/layout.tsx";
@@ -44,7 +44,7 @@ export default async function NewStayPage({
         tripId={trip.id}
         trip={{ startDate: trip.startDate, endDate: trip.endDate }}
         // The new stay arrives when the last of these departs, or with the boat that departs then; without them, when the trip starts.
-        stays={"error" in staysAnswer ? [] : staysAnswer.data.map(({ arrivalDate, departureDate }) => ({ arrivalDate, departureDate }))}
+        stays={"error" in staysAnswer ? [] : staysAnswer.data.filter(hasDates).map(({ arrivalDate, departureDate }) => ({ arrivalDate, departureDate }))}
         crossings={"error" in crossingsAnswer ? [] : crossingsAnswer.data.map(({ departureDate, arrivalDate }) => ({ departureDate, arrivalDate }))}
         dates={gap ?? undefined}
         back={tabAddress(trip.id, gap ? "timeline" : "stays")}

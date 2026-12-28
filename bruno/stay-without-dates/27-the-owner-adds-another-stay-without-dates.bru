@@ -1,0 +1,23 @@
+meta {
+  name: The owner adds another stay without dates
+  type: http
+  seq: 27
+}
+
+post {
+  url: {{apiUrl}}/trips/{{looseTripId}}/stays
+  body: json
+  auth: none
+}
+
+body:json {
+  {"type": "camping", "place": {"name": "Vrij", "lat": {{looseLoose}}, "lon": 5}, "arrivalDate": null, "departureDate": null}
+}
+
+assert {
+  res.status: eq 201
+}
+
+script:post-response {
+  bru.setVar("looseOtherId", res.getBody().id);
+}

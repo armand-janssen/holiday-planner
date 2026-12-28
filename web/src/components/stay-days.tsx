@@ -1,7 +1,7 @@
 "use client";
 
 import { Stack, Text } from "@chakra-ui/react";
-import { poisOfDay, stayDays, type ApiError, type Poi, type Stay } from "@holiday-planner/shared";
+import { poisOfDay, stayDays, type ApiError, type Poi, type Stay, type WithDates } from "@holiday-planner/shared";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { formatDate } from "../format.ts";
@@ -29,7 +29,7 @@ export function StayDays({
   readOnly = false,
 }: {
   tripId: string;
-  stay: Stay;
+  stay: WithDates<Stay>;
   /** The POIs assigned to the stay. */
   pois: Poi[];
   messages: Pick<Messages, "days" | "errors">;

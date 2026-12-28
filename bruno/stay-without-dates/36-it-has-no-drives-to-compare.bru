@@ -1,0 +1,21 @@
+meta {
+  name: It has no drives to compare
+  type: http
+  seq: 36
+}
+
+get {
+  url: {{apiUrl}}/trips/{{looseTripId}}/stays/{{looseStayId}}/options/drives
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("each option, without a step before or after", function () {
+    expect(res.getBody()).to.eql([{ optionId: bru.getVar("looseOptionId"), before: null, after: null }, { optionId: bru.getVar("looseHotelId"), before: null, after: null }]);
+  });
+}

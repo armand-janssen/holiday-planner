@@ -1,0 +1,21 @@
+meta {
+  name: Someone outside the trip gets no drives of it
+  type: http
+  seq: 64
+}
+
+get {
+  url: {{apiUrl}}/trips/{{looseTripId}}/stays/{{looseStayId}}/options/drives
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 404
+}
+
+tests {
+  test("the refusal says why", function () {
+    expect(res.getBody()).to.eql({ code: "not_found" });
+  });
+}

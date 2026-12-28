@@ -1,0 +1,22 @@
+meta {
+  name: After the refusals it is still without dates
+  type: http
+  seq: 45
+}
+
+get {
+  url: {{apiUrl}}/trips/{{looseTripId}}/stays
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("nothing changed", function () {
+    expect(res.getBody()[2]).to.deep.include({ id: bru.getVar("looseStayId"), arrivalDate: null, departureDate: null });
+    expect(res.getBody()[2].place.name).to.equal("Los, changed");
+  });
+}

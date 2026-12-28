@@ -1,0 +1,25 @@
+meta {
+  name: What is wrong with the type is said before the dates
+  type: http
+  seq: 21
+}
+
+post {
+  url: {{apiUrl}}/trips/{{looseTripId}}/stays
+  body: json
+  auth: none
+}
+
+body:json {
+  {"type": "tent", "place": {"name": "Los", "lat": {{looseLoose}}, "lon": 5}, "arrivalDate": null, "departureDate": "2026-07-15"}
+}
+
+assert {
+  res.status: eq 400
+}
+
+tests {
+  test("the refusal names the field and why", function () {
+    expect(res.getBody()).to.eql({ code: "validation_failed", field: "type", reason: "invalid" });
+  });
+}

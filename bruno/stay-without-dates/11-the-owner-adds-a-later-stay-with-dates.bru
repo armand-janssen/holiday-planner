@@ -1,0 +1,23 @@
+meta {
+  name: The owner adds a later stay with dates
+  type: http
+  seq: 11
+}
+
+post {
+  url: {{apiUrl}}/trips/{{looseTripId}}/stays
+  body: json
+  auth: none
+}
+
+body:json {
+  {"type": "camping", "place": {"name": "Camping B", "lat": {{looseB}}, "lon": 5}, "arrivalDate": "2026-07-10", "departureDate": "2026-07-12"}
+}
+
+assert {
+  res.status: eq 201
+}
+
+script:post-response {
+  bru.setVar("looseBId", res.getBody().id);
+}

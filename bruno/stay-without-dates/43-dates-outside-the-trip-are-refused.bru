@@ -1,0 +1,25 @@
+meta {
+  name: Dates outside the trip are refused
+  type: http
+  seq: 43
+}
+
+put {
+  url: {{apiUrl}}/trips/{{looseTripId}}/stays/{{looseStayId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {"type": "camping", "place": {"name": "Los", "lat": {{looseLoose}}, "lon": 5}, "arrivalDate": "2026-07-15", "departureDate": "2026-07-17"}
+}
+
+assert {
+  res.status: eq 409
+}
+
+tests {
+  test("the refusal says why", function () {
+    expect(res.getBody()).to.eql({ code: "stay_outside_trip" });
+  });
+}

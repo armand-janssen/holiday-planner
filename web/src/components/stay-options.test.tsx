@@ -360,3 +360,24 @@ test("drives that were asked for are not shown for a stay that is changed since"
   expect(compared()[1]).toEqual([["From Thuis", "–"], [named(en.stays.driveTo, hostile), "–"]]);
   expect(screen.queryByText(en.stays.drivesThere)).toBeNull();
 });
+
+test.each(languages)("the options of a stay without dates have their price alone, and nothing about drives; they can be changed as any, in %s", (locale, messages) => {
+  const loose: Stay = { ...three, arrivalDate: null, departureDate: null };
+  const t = messages.stays;
+  for (const readOnly of [false, true]) {
+    open(loose, messages, readOnly, undefined, { before: null, after: null });
+    const price = [...rows(messages)[1]!.querySelectorAll('[data-block="chip"]')].at(-1)!.textContent;
+    expect(price).toBe(locale === "nl" ? "€\u00a0100,00" : "€100.00");
+    expect(screen.queryByRole("button", { name: t.compareDrives })).toBeNull();
+    expect(screen.queryByText(t.noDrives)).toBeNull();
+    expect(screen.queryAllByRole("button", { name: t.addOption })).toHaveLength(readOnly ? 0 : 1);
+    // On the maps and in the rows of whoever may edit.
+    expect(screen.queryAllByRole("button", { name: named(t.chooseNamed, "Bij oma") })).toHaveLength(readOnly ? 0 : 2);
+    // The chosen one has the marker of its type, the others that of an option.
+    expect(screen.getAllByRole("region").map((marker) => marker.getAttribute("aria-label")?.trim())).toEqual(expect.arrayContaining(["option-hotel 21", "option-other 22", "camping"]));
+    cleanup();
+  }
+  // With dates but no step around it, it is said why there is nothing to compare.
+  open(three, messages, true, undefined, { before: null, after: null });
+  expect(screen.getByText(t.noDrives)).toBeTruthy();
+});

@@ -1,0 +1,26 @@
+meta {
+  name: The owner changes it and it stays without dates
+  type: http
+  seq: 28
+}
+
+put {
+  url: {{apiUrl}}/trips/{{looseTripId}}/stays/{{looseStayId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {"type": "camping", "place": {"name": "Los, changed", "lat": {{looseLoose}}, "lon": 5}, "arrivalDate": null, "departureDate": null}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("changed, without dates", function () {
+    expect(res.getBody()).to.deep.include({ id: bru.getVar("looseStayId"), arrivalDate: null, departureDate: null });
+    expect(res.getBody().place.name).to.equal("Los, changed");
+  });
+}

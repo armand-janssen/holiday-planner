@@ -1,5 +1,5 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import type { Poi, Stay } from "@holiday-planner/shared";
+import type { Poi, Stay, WithDates } from "@holiday-planner/shared";
 import { afterEach, expect, test, vi } from "vitest";
 import en from "../../../locales/en.json";
 import nl from "../../../locales/nl.json";
@@ -22,7 +22,7 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-const berk: Stay = withOption({
+const berk: WithDates<Stay> = withOption({
   id: "3",
   type: "hotel",
   place: { name: `<b>De Berk & "zo"</b>`, lat: 52.36, lon: 4.8852, osm: { type: "N", id: 1000000001 }, address: "Dorpsstraat 1, Amsterdam", mapsQuery: "De Berk, Dorpsstraat 1, Amsterdam" },
@@ -325,7 +325,7 @@ test("the question in Dutch", () => {
 const summer = { startDate: "2026-07-04", endDate: "2026-07-18" };
 
 /** The form in the trip `summer` (or `trip`), with the trip's stays for the start of a new one. */
-function openInTrip(stay?: Stay, stays: Stay[] = [], trip = summer, answer: () => Promise<Response> = async () => Response.json(berk)) {
+function openInTrip(stay?: Stay, stays: WithDates<Stay>[] = [], trip = summer, answer: () => Promise<Response> = async () => Response.json(berk)) {
   const fetchMock = vi.fn<typeof fetch>(answer);
   vi.stubGlobal("fetch", fetchMock);
   render(
@@ -427,4 +427,62 @@ test("the question about POIs losing their day is the shared confirm box", () =>
   fill("Arrival date", "2026-07-09");
   click("Save");
   expect(screen.getByText(/^With these dates/).closest("[data-block]")!.getAttribute("data-block")).toBe("confirm");
+});
+
+test.each([["en", en], ["nl", nl]] as const)("a new stay has the choice for no dates, off at first: on, it hides the dates and sends none; off again, the dates come back (%s)", async (locale, messages) => {
+  const fetchMock = open(undefined, undefined, messages, undefined, undefined, locale);
+  const t = messages.stays;
+  const choice = () => screen.getByRole<HTMLInputElement>("checkbox", { name: locale === "nl" ? "Nog geen datums" : "No dates yet" });
+  expect(choice().checked).toBe(false);
+  // Its label is there to see, not only for a screen reader.
+  expect(getComputedStyle(screen.getByText(t.noDatesYet)).position).not.toBe("absolute");
+  fill(messages.places.coordinates, "52.3600, 4.8852");
+  fill(messages.places.name, "De Berk");
+  fill(t.arrivalDate, "2026-07-08");
+  fill(t.departureDate, "2026-07-12");
+  fireEvent.click(choice());
+  await waitFor(() => expect(screen.queryByLabelText(t.arrivalDate)).toBeNull());
+  expect(screen.queryByLabelText(t.departureDate)).toBeNull();
+  fireEvent.click(choice());
+  await waitFor(() => expect(field(t.arrivalDate).value).toBe("2026-07-08"));
+  expect(field(t.departureDate).value).toBe("2026-07-12");
+  fireEvent.click(choice());
+  await waitFor(() => expect(screen.queryByLabelText(t.arrivalDate)).toBeNull());
+  click(messages.places.save);
+  await waitFor(() => expect(loadPage).toHaveBeenCalledWith("/trips/7?tab=stays"));
+  expect(JSON.parse(String(fetchMock.mock.calls[0]![1]?.body))).toMatchObject({ type: "camping", arrivalDate: null, departureDate: null });
+});
+
+test("a new stay without dates opens the Stays tab, also from a gap of the timeline; with dates it goes back there", async () => {
+  for (const noDates of [true, false]) {
+    vi.stubGlobal("fetch", vi.fn<typeof fetch>(async () => Response.json(berk)));
+    render(
+      <Provider>
+        <StayForm tripId="7" trip={summer} dates={{ arrivalDate: "2026-07-06", departureDate: "2026-07-08" }} back="/trips/7" tileUrl="http://tiles.test/{z}/{x}/{y}.png" messages={en} locale="en" />
+      </Provider>,
+    );
+    expect(dates()).toEqual(["2026-07-06", "2026-07-08"]);
+    if (noDates) {
+      fireEvent.click(screen.getByRole("checkbox", { name: "No dates yet" }));
+      await waitFor(() => expect(screen.queryByLabelText("Arrival date")).toBeNull());
+    }
+    fill("Coordinates", "52.3600, 4.8852");
+    fill("Name", "De Berk");
+    click("Save");
+    await waitFor(() => expect(loadPage).toHaveBeenLastCalledWith(noDates ? "/trips/7?tab=stays" : "/trips/7"));
+    cleanup();
+  }
+});
+
+test("the form of a stay without dates has no date fields and no choice, and saving keeps it without dates; that of a stay with dates has no choice either", async () => {
+  const fetchMock = open({ ...berk, arrivalDate: null, departureDate: null }, undefined, en, undefined, [planned("1", "2026-07-12")]);
+  expect(screen.queryByLabelText("Arrival date")).toBeNull();
+  expect(screen.queryByLabelText("Departure date")).toBeNull();
+  expect(screen.queryByRole("checkbox")).toBeNull();
+  click("Save");
+  await waitFor(() => expect(loadPage).toHaveBeenCalledWith("/trips/7/stays/3"));
+  expect(JSON.parse(String(fetchMock.mock.calls[0]![1]?.body))).toMatchObject({ arrivalDate: null, departureDate: null, optionId: "13" });
+  cleanup();
+  open(berk);
+  expect(screen.queryByRole("checkbox")).toBeNull();
 });

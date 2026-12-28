@@ -1,0 +1,25 @@
+meta {
+  name: Leaving both dates out is not a stay without dates
+  type: http
+  seq: 15
+}
+
+post {
+  url: {{apiUrl}}/trips/{{looseTripId}}/stays
+  body: json
+  auth: none
+}
+
+body:json {
+  {"type": "camping", "place": {"name": "Los", "lat": {{looseLoose}}, "lon": 5}}
+}
+
+assert {
+  res.status: eq 400
+}
+
+tests {
+  test("the refusal names the field and why", function () {
+    expect(res.getBody()).to.eql({ code: "validation_failed", field: "arrivalDate", reason: "required" });
+  });
+}

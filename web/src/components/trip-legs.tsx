@@ -1,7 +1,7 @@
 "use client";
 
 import { Flex, Text } from "@chakra-ui/react";
-import { isCrossing, journey, legEnds, type Coordinates, type Crossing, type Leg, type ListedStay, type TripLegs as Legs } from "@holiday-planner/shared";
+import { hasDates, isCrossing, journey, legEnds, type Coordinates, type Crossing, type Leg, type ListedStay, type TripLegs as Legs } from "@holiday-planner/shared";
 import { useState, type ComponentProps } from "react";
 import type { Messages } from "../messages.ts";
 import { useFetched } from "../use-fetched.ts";
@@ -36,6 +36,7 @@ type TripHomeProps = ComponentProps<typeof TripHome>;
  * (`TripTimeline`), from the same legs, whose "show on map" chooses a stay or a crossing on the map; then the
  * route tool and the legs; then `tabs`. A stay or crossing chosen on the strip in the page's header
  * (`TripSelection`) opens the timeline there and is chosen on the map.
+ * Stays without dates are in none of these: only the empty timeline says that there are some.
  */
 export function TripLegs({
   messages,
@@ -53,8 +54,9 @@ export function TripLegs({
   /** The name of the list of tabs. */
   tabsLabel?: string;
 }) {
-  const { trip, stays, pois, locale, readOnly } = props;
+  const { trip, pois, locale, readOnly } = props;
   const t = messages.legs;
+  const stays = props.stays.filter(hasDates);
   const steps = journey(stays, crossings);
   // Where each step is: a stay its place, a crossing its two harbours.
   const stops = steps.map((step) => (isCrossing(step) ? [step.from, step.to] : [step.place]));
@@ -89,6 +91,7 @@ export function TripLegs({
   const map = (
     <TripHome
       {...props}
+      stays={stays}
       crossings={crossings}
       messages={messages}
       // A leg without a route has no line.

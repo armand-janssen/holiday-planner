@@ -1,0 +1,25 @@
+meta {
+  name: The legs before there is a stay without dates
+  type: http
+  seq: 12
+}
+
+get {
+  url: {{apiUrl}}/trips/{{looseTripId}}/legs
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+script:post-response {
+  bru.setVar("looseLegs", JSON.stringify(res.getBody()));
+}
+
+tests {
+  test("three legs", function () {
+    expect(res.getBody().legs).to.have.length(3);
+  });
+}

@@ -1,0 +1,25 @@
+meta {
+  name: An arrival that is no date is refused before the null after it
+  type: http
+  seq: 20
+}
+
+post {
+  url: {{apiUrl}}/trips/{{looseTripId}}/stays
+  body: json
+  auth: none
+}
+
+body:json {
+  {"type": "camping", "place": {"name": "Los", "lat": {{looseLoose}}, "lon": 5}, "arrivalDate": "2026-02-30", "departureDate": null}
+}
+
+assert {
+  res.status: eq 400
+}
+
+tests {
+  test("the refusal names the field and why", function () {
+    expect(res.getBody()).to.eql({ code: "validation_failed", field: "arrivalDate", reason: "invalid" });
+  });
+}

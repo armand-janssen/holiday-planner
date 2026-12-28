@@ -1,0 +1,25 @@
+meta {
+  name: A trip needs dates
+  type: http
+  seq: 23
+}
+
+post {
+  url: {{apiUrl}}/trips
+  body: json
+  auth: none
+}
+
+body:json {
+  {"name": "Los", "startDate": null, "endDate": null, "travelMode": "car"}
+}
+
+assert {
+  res.status: eq 400
+}
+
+tests {
+  test("the refusal names the field and why", function () {
+    expect(res.getBody()).to.eql({ code: "validation_failed", field: "startDate", reason: "invalid" });
+  });
+}

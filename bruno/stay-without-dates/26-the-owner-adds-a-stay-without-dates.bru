@@ -1,0 +1,31 @@
+meta {
+  name: The owner adds a stay without dates
+  type: http
+  seq: 26
+}
+
+post {
+  url: {{apiUrl}}/trips/{{looseTripId}}/stays
+  body: json
+  auth: none
+}
+
+body:json {
+  {"type": "camping", "place": {"name": "Los", "lat": {{looseLoose}}, "lon": 5}, "arrivalDate": null, "departureDate": null, "priceCents": 12000, "notes": "Nice", "availability": "asked"}
+}
+
+assert {
+  res.status: eq 201
+}
+
+script:post-response {
+  bru.setVar("looseStayId", res.getBody().id);
+  bru.setVar("looseOptionId", res.getBody().options[0].id);
+}
+
+tests {
+  test("it has neither date and all else", function () {
+    expect(res.getBody()).to.deep.include({ type: "camping", arrivalDate: null, departureDate: null });
+    expect(res.getBody().options[0]).to.include({ chosen: true, priceCents: 12000, notes: "Nice", availability: "asked" });
+  });
+}

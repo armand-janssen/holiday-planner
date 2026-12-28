@@ -1,0 +1,21 @@
+meta {
+  name: The trip list is as before
+  type: http
+  seq: 38
+}
+
+get {
+  url: {{apiUrl}}/trips
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("the same", function () {
+    expect(res.getBody()).to.eql(JSON.parse(bru.getVar("looseList")));
+  });
+}

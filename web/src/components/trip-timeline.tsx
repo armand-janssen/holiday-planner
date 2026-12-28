@@ -1,7 +1,7 @@
 "use client";
 
 import { Flex, Link, Stack, Text, VisuallyHidden } from "@chakra-ui/react";
-import { journey, legEnds, poisOfDay, stayDays, tripTimeline, type Crossing, type ListedStay, type Poi, type Trip, type TripLegs as Legs } from "@holiday-planner/shared";
+import { hasDates, journey, legEnds, poisOfDay, stayDays, tripTimeline, type Crossing, type ListedStay, type Poi, type Trip, type TripLegs as Legs, type WithDates } from "@holiday-planner/shared";
 import NextLink from "next/link";
 import { useEffect } from "react";
 import { formatDate, formatDateRange } from "../format.ts";
@@ -21,7 +21,7 @@ import type { ShownKind, ShownPlace } from "./trip-selection.tsx";
 
 type Props = {
   trip: Trip;
-  /** The trip's stays, with the picture stored for each. */
+  /** The trip's stays, with the picture stored for each. Those without dates are not on the timeline. */
   stays: ListedStay[];
   /** The trip's crossings, in the order the API gives them. */
   crossings: Crossing[];
@@ -46,10 +46,11 @@ type Props = {
  * how it stands with its options (`StayChips`), its stored picture and its POIs per day; each crossing a card with its harbours as the link to
  * its page and its facts (`CrossingFacts`); each gap the nights neither has, with, unless
  * `readOnly`, the ways to add a stay and a crossing there. Home again last, with the total of the legs.
- * Without stays and crossings, the empty state.
+ * Without stays with dates and crossings, the empty state, which says so when there are stays without.
  */
-export function TripTimeline({ trip, stays, crossings, pois, legs, error, readOnly, locale, messages, onShowOnMap, scrollTo }: Props) {
+export function TripTimeline({ trip, stays: allStays, crossings, pois, legs, error, readOnly, locale, messages, onShowOnMap, scrollTo }: Props) {
   const t = messages.timeline;
+  const stays = allStays.filter(hasDates);
   const categories = usePoiCategories();
   // With its text the action is wide: on a phone it goes under the name, so a long name has the card's whole width.
   const actionBelow = useActionLabels() === "icon-text";
@@ -74,12 +75,12 @@ export function TripTimeline({ trip, stays, crossings, pois, legs, error, readOn
     return (
       // In its own tab, which names it.
       <SectionCard alignItems="start">
-        <EmptyState icon={sectionIcons.stays}>{t.empty}</EmptyState>
+        <EmptyState icon={sectionIcons.stays}>{allStays.length === 0 ? t.empty : t.emptyWithoutDates}</EmptyState>
         {!readOnly && (
           <Button asChild>
             <NextLink href={`/trips/${trip.id}/stays/new`}>
               <actionIcons.add />
-              {messages.stays.addFirst}
+              {allStays.length === 0 ? messages.stays.addFirst : messages.stays.add}
             </NextLink>
           </Button>
         )}
@@ -100,7 +101,7 @@ export function TripTimeline({ trip, stays, crossings, pois, legs, error, readOn
       </ActionButton>
     </Flex>
   );
-  const stayCard = (stay: ListedStay, nights: number) => {
+  const stayCard = (stay: WithDates<ListedStay>, nights: number) => {
     const own = pois.filter((poi) => poi.stayId === stay.id);
     const days = stayDays(stay)
       .map((day) => ({ day, name: date(day), planned: poisOfDay(own, day) }))

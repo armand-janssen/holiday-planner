@@ -1,3 +1,4 @@
+import { hasDates, type NoStayDates, type StayDates } from "@holiday-planner/shared";
 import type { Locale } from "./messages.ts";
 
 /** The one place where dates and numbers are turned into text for the active language. */
@@ -11,6 +12,10 @@ export function formatDate(date: Date, locale: Locale): string {
 export function formatDateRange(from: string, to: string, locale: Locale): string {
   return `${formatDate(new Date(from), locale)} – ${formatDate(new Date(to), locale)}`;
 }
+
+/** The dates of a stay as `formatDateRange`, or for one without dates the text `withoutDates`. */
+export const formatStayDates = (stay: StayDates | NoStayDates, locale: Locale, withoutDates: string) =>
+  hasDates(stay) ? formatDateRange(stay.arrivalDate, stay.departureDate, locale) : withoutDates;
 
 /** A number; with `decimals`, rounded to exactly that many (a distance in km has one). */
 export function formatNumber(value: number, locale: Locale, decimals?: number): string {

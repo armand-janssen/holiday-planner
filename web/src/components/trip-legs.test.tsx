@@ -349,3 +349,22 @@ test("no legs is the shared empty state; the route tool is a section card withou
   expect(block(tool)).toBe("section-card");
   expect(within(tool).queryByRole("heading")).toBeNull();
 });
+
+test("a stay without dates is not on the map, in the legs or in the places of the route tool, and nothing is fetched again when it is added", async () => {
+  const loose: ListedStay = { ...stays[0]!, id: "9", place: { ...stays[0]!.place, name: "Los" }, arrivalDate: null, departureDate: null };
+  const fetchMock = vi.fn<typeof fetch>(async () => Response.json(three));
+  vi.stubGlobal("fetch", fetchMock);
+  const page = (tripStays: ListedStay[]) => (
+    <Provider>
+      <TripLegs trip={summer} stays={tripStays} crossings={[]} pois={[]} tileUrl="http://tiles.test/{z}/{x}/{y}.png" messages={en} locale="en" />
+    </Provider>
+  );
+  const { rerender } = render(page(stays));
+  await waitFor(() => expect(screen.getByText("Total distance: 421.5 km")).toBeTruthy());
+  const before = listed();
+  rerender(page([...stays, loose]));
+  expect(screen.getByText("Thuis, De Berk, Hotel Maas")).toBeTruthy();
+  expect(listed()).toEqual(before);
+  expect([...screen.getByLabelText<HTMLSelectElement>(en.route.from).options].map(({ text }) => text)).toEqual(["Thuis", "De Berk", "Hotel Maas"]);
+  expect(fetchMock).toHaveBeenCalledTimes(1);
+});

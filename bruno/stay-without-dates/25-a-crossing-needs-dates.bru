@@ -1,0 +1,25 @@
+meta {
+  name: A crossing needs dates
+  type: http
+  seq: 25
+}
+
+post {
+  url: {{apiUrl}}/trips/{{looseTripId}}/crossings
+  body: json
+  auth: none
+}
+
+body:json {
+  {"from": {"name": "Kiel", "lat": {{looseFrom}}, "lon": 5}, "to": {"name": "Oslo", "lat": {{looseTo}}, "lon": 5}, "departureDate": null, "arrivalDate": null}
+}
+
+assert {
+  res.status: eq 400
+}
+
+tests {
+  test("the refusal names the field and why", function () {
+    expect(res.getBody()).to.eql({ code: "validation_failed", field: "departureDate", reason: "invalid" });
+  });
+}

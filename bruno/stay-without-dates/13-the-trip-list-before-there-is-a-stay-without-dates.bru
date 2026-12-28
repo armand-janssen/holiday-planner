@@ -1,0 +1,25 @@
+meta {
+  name: The trip list before there is a stay without dates
+  type: http
+  seq: 13
+}
+
+get {
+  url: {{apiUrl}}/trips
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+script:post-response {
+  bru.setVar("looseList", JSON.stringify(res.getBody()));
+}
+
+tests {
+  test("the dates of both stays", function () {
+    expect(res.getBody()[0].stays).to.eql([{ arrivalDate: "2026-07-05", departureDate: "2026-07-08" }, { arrivalDate: "2026-07-10", departureDate: "2026-07-12" }]);
+  });
+}

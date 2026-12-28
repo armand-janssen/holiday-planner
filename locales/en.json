@@ -213,6 +213,7 @@
     "addCrossingHere": "Add a crossing here",
     "showOnMap": "Show on map",
     "empty": "No stays yet: the timeline starts at the first stay.",
+    "emptyWithoutDates": "There are no stays with dates yet: the timeline starts at the first stay with dates.",
     "total": "The whole journey: {distance}",
     "totalAtLeast": "The whole journey: at least {distance}",
     "strip": "{stays}, {nights}",
@@ -300,6 +301,8 @@
       "bnb": "B&B",
       "other": "Other"
     },
+    "withoutDates": "Without dates",
+    "noDatesYet": "No dates yet",
     "arrivalDate": "Arrival date",
     "departureDate": "Departure date",
     "price": "Price (€)",
@@ -314,6 +317,7 @@
       "booked": "Booked"
     },
     "chosenFull": "This place is full. Find another place for these nights.",
+    "chosenFullWithoutDates": "This place is full. Find another place.",
     "otherBooked": "An option that is not chosen is booked, and the chosen one is not.",
     "otherBookedShort": "Another option is booked.",
     "optionCount": "{count} options",

@@ -1,0 +1,19 @@
+meta {
+  name: A crossing is added as if it were not there
+  type: http
+  seq: 41
+}
+
+post {
+  url: {{apiUrl}}/trips/{{looseTripId}}/crossings
+  body: json
+  auth: none
+}
+
+body:json {
+  {"from": {"name": "Kiel", "lat": {{looseFrom}}, "lon": 5}, "to": {"name": "Oslo", "lat": {{looseTo}}, "lon": 5}, "departureDate": "2026-07-14", "arrivalDate": "2026-07-15"}
+}
+
+assert {
+  res.status: eq 201
+}

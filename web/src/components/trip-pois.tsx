@@ -1,10 +1,10 @@
 "use client";
 
 import { Flex, Link, Stack, Text } from "@chakra-ui/react";
-import { poisByDay, type Poi, type Stay } from "@holiday-planner/shared";
+import { hasDates, poisByDay, type Poi, type Stay } from "@holiday-planner/shared";
 import NextLink from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { formatDateRange } from "../format.ts";
+import { formatStayDates } from "../format.ts";
 import { actionIcons, poiIcons, sectionIcons } from "../icons.ts";
 import { filtersInUse, matches, NO_STAY, noFilters } from "../list-filter.ts";
 import type { Locale, Messages } from "../messages.ts";
@@ -20,8 +20,8 @@ import { PoiList } from "./poi-list.tsx";
 
 /**
  * The POIs tab of a trip: all its POIs, in a group per stay that has any, in the order the API gives
- * the stays (by arrival date), then those without a stay, with how far each is from every stay; and,
- * unless `readOnly`, the way to add one. When the trip has a stay too, several can be selected, each
+ * the stays (by arrival date), then those without a stay, with how far each is from every stay with dates; and,
+ * unless `readOnly`, the way to add one. When the trip has a stay with dates too, several can be selected, each
  * with its checkbox or a whole group at once, and assigned to a stay together (`PoiAssignBar`).
  * From 6 POIs the list can be searched and filtered (`ListFilter`): the selection keeps what that hides.
  */
@@ -41,9 +41,11 @@ export function TripPois({
   locale: Locale;
   /** The text of each POI's button that shows it on the map. */
   showOnMap: string;
-  messages: Pick<Messages, "pois" | "map" | "errors">;
+  messages: Pick<Messages, "pois" | "stays" | "map" | "errors">;
 }) {
   const t = messages.pois;
+  // What a POI can be assigned to and filtered by, and its distances are from.
+  const planned = stays.filter(hasDates);
   const categories = usePoiCategories();
   const [chosen, setChosen] = useState(noFilters);
   const [selecting, setSelecting] = useState(false);
@@ -91,12 +93,12 @@ export function TripPois({
   };
   const selection = selecting ? { selected, toggle: (id: string) => select([id], !selected.has(id)) } : undefined;
   const list = { tripId, showOnMap, mapMessages: messages.map, messages: t, locale, selection };
-  const datesOf = (stay: Stay) => formatDateRange(stay.arrivalDate, stay.departureDate, locale);
+  const datesOf = (stay: Stay) => formatStayDates(stay, locale, messages.stays.withoutDates);
   // With its dates: a trip can stay at the same place twice.
   const nameOf = (stay: Stay) => `${stay.place.name} (${datesOf(stay)})`;
   const kindOf = (poi: Poi) => categoryOf(categories, poi.category).code;
   const kinds = categories.filter(({ code }) => pois.some((poi) => kindOf(poi) === code)).map(({ code, name, icon }) => ({ code, name, icon: poiIcons[icon] }));
-  const filters = filtersInUse(chosen, pois.length, kinds.map(({ code }) => code), stays.map(({ id }) => id));
+  const filters = filtersInUse(chosen, pois.length, kinds.map(({ code }) => code), planned.map(({ id }) => id));
   const shown = pois.filter((poi) => matches(filters, { ...poi, kind: kindOf(poi) }));
   // Without the ones that are gone from the page's new data.
   const selectedIds = pois.filter(({ id }) => selected.has(id)).map(({ id }) => id);
@@ -115,8 +117,8 @@ export function TripPois({
         kindLabel={t.category}
         kinds={kinds}
         stays={
-          stays.length > 0
-            ? { label: t.stay, ids: stays.map(({ id }) => id), names: { "": t.allStays, ...Object.fromEntries(stays.map((stay) => [stay.id, nameOf(stay)])), [NO_STAY]: t.unassigned } }
+          planned.length > 0
+            ? { label: t.stay, ids: planned.map(({ id }) => id), names: { "": t.allStays, ...Object.fromEntries(planned.map((stay) => [stay.id, nameOf(stay)])), [NO_STAY]: t.unassigned } }
             : undefined
         }
         count={shown.length}
@@ -124,7 +126,7 @@ export function TripPois({
         buttonRef={filterButton}
         messages={t}
       />
-      {!readOnly && pois.length > 0 && stays.length > 0 && (
+      {!readOnly && pois.length > 0 && planned.length > 0 && (
         <Flex wrap="wrap" align="center" columnGap="3" rowGap="1">
           {!selecting && (
             <ActionButton
@@ -166,12 +168,12 @@ export function TripPois({
             {selecting && groupCheckbox(t.unassigned, unassigned, groups.length === 0)}
             <SectionHeading inCard>{t.unassigned}</SectionHeading>
           </Flex>
-          {stays.length > 0 && (
+          {planned.length > 0 && (
             <Text textStyle="sm" color="fg.muted">
               {t.straightLine}
             </Text>
           )}
-          <PoiList {...list} pois={unassigned} stays={stays} label={t.unassigned} />
+          <PoiList {...list} pois={unassigned} stays={planned} label={t.unassigned} />
         </Stack>
       )}
       {!readOnly && !selecting && (
@@ -187,7 +189,7 @@ export function TripPois({
           tripId={tripId}
           poiIds={selectedIds}
           hidden={selectedIds.filter((id) => !shown.some((poi) => poi.id === id)).length}
-          stays={stays}
+          stays={planned}
           stayName={nameOf}
           messages={messages}
           onAssigned={stop}

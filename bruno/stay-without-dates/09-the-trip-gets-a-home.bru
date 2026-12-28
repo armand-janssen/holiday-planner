@@ -1,0 +1,19 @@
+meta {
+  name: The trip gets a home
+  type: http
+  seq: 9
+}
+
+put {
+  url: {{apiUrl}}/trips/{{looseTripId}}/home
+  body: json
+  auth: none
+}
+
+body:json {
+  {"name": "Thuis", "lat": {{looseHome}}, "lon": 5}
+}
+
+assert {
+  res.status: eq 200
+}

@@ -213,6 +213,7 @@
     "addCrossingHere": "Hier een overtocht toevoegen",
     "showOnMap": "Op de kaart tonen",
     "empty": "Nog geen verblijven: de tijdlijn begint bij het eerste verblijf.",
+    "emptyWithoutDates": "Er zijn nog geen verblijven met datums: de tijdlijn begint bij het eerste verblijf met datums.",
     "total": "De hele reis: {distance}",
     "totalAtLeast": "De hele reis: minstens {distance}",
     "strip": "{stays}, {nights}",
@@ -300,6 +301,8 @@
       "bnb": "B&B",
       "other": "Anders"
     },
+    "withoutDates": "Zonder datum",
+    "noDatesYet": "Nog geen datums",
     "arrivalDate": "Aankomstdatum",
     "departureDate": "Vertrekdatum",
     "price": "Prijs (€)",
@@ -314,6 +317,7 @@
       "booked": "Geboekt"
     },
     "chosenFull": "Deze plek is vol. Zoek een andere plek voor deze nachten.",
+    "chosenFullWithoutDates": "Deze plek is vol. Zoek een andere plek.",
     "otherBooked": "Een optie die niet gekozen is, is geboekt, en de gekozen optie niet.",
     "otherBookedShort": "Een andere optie is geboekt.",
     "optionCount": "{count} opties",

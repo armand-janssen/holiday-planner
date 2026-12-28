@@ -1,0 +1,21 @@
+meta {
+  name: The legs and the total are as before
+  type: http
+  seq: 37
+}
+
+get {
+  url: {{apiUrl}}/trips/{{looseTripId}}/legs
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("the same", function () {
+    expect(res.getBody()).to.eql(JSON.parse(bru.getVar("looseLegs")));
+  });
+}

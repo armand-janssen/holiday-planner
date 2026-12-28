@@ -1,10 +1,12 @@
 import {
   TRAVEL_MODES,
+  hasDates,
   tripAccess,
   tripHoldsCrossings,
   tripHoldsStays,
   tripRole,
   type CrossingDates,
+  type NoStayDates,
   type Place,
   type StayDates,
   type Trip,
@@ -110,7 +112,7 @@ export async function accessTrip(
 
 /**
  * The trips `user` owns or is a member of, the earliest first, each with the user's role,
- * whether it has a header photo (FR-82) and the dates of its stays and of its crossings in date order (FR-83). With
+ * whether it has a header photo (FR-82) and the dates of its stays that have them and of its crossings in date order (FR-83). With
  * `all` every trip, each also with its owner's name; for someone who is not an admin `all` counts for nothing.
  */
 export async function listTrips(db: Db, user: TripUser, asksAll = false): Promise<ListedTrip[]> {
@@ -120,7 +122,7 @@ export async function listTrips(db: Db, user: TripUser, asksAll = false): Promis
             exists (select 1 from example_photos where trip_id = trips.id) as header_photo,
             -- In the same query, so the list asks nothing per trip; the dates as text, as in columns.
             coalesce((select json_agg(json_build_object('arrivalDate', arrival_date::text, 'departureDate', departure_date::text) order by arrival_date)
-                        from stays where trip_id = trips.id), '[]') as stays,
+                        from stays where trip_id = trips.id and arrival_date is not null), '[]') as stays,
             coalesce((select json_agg(json_build_object('departureDate', departure_date::text, 'arrivalDate', arrival_date::text) order by departure_date, arrival_date)
                         from crossings where trip_id = trips.id), '[]') as crossings from trips
        left join trip_members m on m.trip_id = trips.id and m.user_id = $1
@@ -149,14 +151,14 @@ export async function createTrip(db: Db, userId: string, input: TripInput): Prom
 
 /**
  * Locks a trip for the rest of the transaction and answers its dates and those of its stays and
- * crossings; null when the trip is gone. Whatever else saves a stay or crossing of this trip, or
+ * crossings, null for a stay without dates; null when the trip is gone. Whatever else saves a stay or crossing of this trip, or
  * changes its dates, waits until this transaction is done, so the date rules are checked against
  * the dates that something is saved next to.
  */
 export async function lockTripSteps(
   transaction: Transaction,
   tripId: string,
-): Promise<{ trip: TripDates; stays: (StayDates & { id: string })[]; crossings: (CrossingDates & { id: string })[] } | null> {
+): Promise<{ trip: TripDates; stays: ((StayDates | NoStayDates) & { id: string })[]; crossings: (CrossingDates & { id: string })[] } | null> {
   const trips = await transaction.query<TripDates>(
     `select start_date::text as "startDate", end_date::text as "endDate" from trips where id = $1 for update`,
     [tripId],
@@ -164,7 +166,7 @@ export async function lockTripSteps(
   const trip = trips.rows.at(0);
   if (!trip) return null;
   const dates = `id, arrival_date::text as "arrivalDate", departure_date::text as "departureDate"`;
-  const stays = await transaction.query<StayDates & { id: string }>(`select ${dates} from stays where trip_id = $1`, [tripId]);
+  const stays = await transaction.query<(StayDates | NoStayDates) & { id: string }>(`select ${dates} from stays where trip_id = $1`, [tripId]);
   const crossings = await transaction.query<CrossingDates & { id: string }>(`select ${dates} from crossings where trip_id = $1`, [tripId]);
   return { trip, stays: stays.rows, crossings: crossings.rows };
 }
@@ -178,7 +180,7 @@ export function updateTrip(db: Db, id: string, input: TripInput): Promise<Trip |
   return inTransaction(db, async (transaction) => {
     const steps = await lockTripSteps(transaction, id);
     if (!steps) return null;
-    if (!tripHoldsStays(input, steps.stays)) return "stays_outside_trip";
+    if (!tripHoldsStays(input, steps.stays.filter(hasDates))) return "stays_outside_trip";
     if (!tripHoldsCrossings(input, steps.crossings)) return "crossings_outside_trip";
     const updated = await transaction.query<Row>(
       `update trips set name = $2, start_date = $3, end_date = $4, travel_mode = $5 where id = $1
