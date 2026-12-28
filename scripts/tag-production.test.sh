@@ -9,6 +9,11 @@ work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 fail() { echo "selftest: FAIL, $*" >&2; cat "$work/out" >&2; exit 1; }
 
+# The label's name comes from the Dockerfiles, which write it.
+# shellcheck disable=SC2016 # the Dockerfile's own $APP_VERSION
+COMMIT_LABEL=$(sed -n 's/^LABEL \(.*\)=\$APP_VERSION$/\1/p' "$here/../web/Dockerfile" "$here/../api/Dockerfile" | sort -u)
+export COMMIT_LABEL
+
 mkdir "$work/bin" "$work/repo"
 cat >"$work/bin/docker" <<'EOF2'
 #!/bin/bash
@@ -16,7 +21,7 @@ cat >"$work/bin/docker" <<'EOF2'
 name() { local ref=${1#ghcr.io/robin/trips-}; [[ $ref != "$1" ]] || { echo "stand-in docker: unexpected image $1" >&2; exit 2; }; echo "$REGISTRY/${ref/:/_}"; }
 [[ ! -e $REGISTRY/down ]] || { echo "ERROR: failed to do request: connection refused" >&2; exit 1; }
 case "$*" in
-  "buildx imagetools inspect --format {{index .Image.Config.Labels \"org.opencontainers.image.revision\"}} "*)
+  "buildx imagetools inspect --format {{index .Image.Config.Labels \"$COMMIT_LABEL\"}} "*)
     file=$(name "${@: -1}")
     [[ -e $file ]] || { echo "ERROR: ${*: -1}: not found" >&2; exit 1; }
     cat "$file" ;;
@@ -84,6 +89,10 @@ press "$three" || fail "the same version again was refused"
 [[ -e $REGISTRY/web_production-request ]] || fail "the same version again asked the server nothing"
 
 refused "$one" "$one is older than the version tagged production ($three)" "$three" "an older version"
+production "$aside"
+refused "$three" "The version tagged production ($aside) is not a commit of main" "$aside" "production on a commit of another branch"
+production "${two//[0-9]/0}"
+refused "$three" "The version tagged production (${two//[0-9]/0}) is not a commit of main" "${two//[0-9]/0}" "production on an unknown commit"
 production "$one"
 for bad in main "${two:0:12}" "$(tr a-f A-F <<<"$two")" "$two " "$two;id" "\$(id)" $'x\n::warning::y'; do
   refused "$bad" "The version must be a full commit hash" "$one" "the input '$bad'"
@@ -98,6 +107,10 @@ for app in web api; do
   echo >"$REGISTRY/${app}_$two"
   refused "$two" "There is no $app image of $two" "$one" "an $app image that names no commit"
 done
+registry "$one" && production "$one" && echo >"$REGISTRY/web_main"
+refused "" "No published version of main names its commit yet" "$one" "an empty input, and a newest version that names no commit"
+rm "$REGISTRY/web_main"
+refused "" "No published version of main names its commit yet" "$one" "an empty input, and nothing published"
 registry "$one" "$two" && production "$one" && touch "$REGISTRY/down"
 refused "$two" "Could not read" "$one" "a registry that does not answer"
 

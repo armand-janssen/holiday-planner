@@ -42,7 +42,12 @@ put "$work/file" 644 <<<"one" >/dev/null
 [[ $changed == 1 && $(cat "$work/file") == one ]] || fail "put did not write a new file"
 put "$work/file" 644 <<<"one" >/dev/null
 [[ $changed == 0 ]] || fail "put wrote a file whose content was the same"
+exec 7<"$work/file"
 put "$work/file" 644 < <(echo two) >/dev/null
+# A running script reads on in the file it was started from: put replaces a file, it does not write into it.
+[[ $(cat <&7) == one ]] || fail "put wrote into the file in place"
+exec 7<&-
+[[ -z $(find "$work" -name '*.new') ]] || fail "put left its temporary file"
 [[ $changed == 1 && $(cat "$work/file") == two ]] || fail "put did not report a changed file"
 if echo three | put "$work/file" 644 2>/dev/null; then fail "put ran in a pipe"; fi
 [[ $(cat "$work/file") == two ]] || fail "put wrote from a pipe"

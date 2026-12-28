@@ -4,15 +4,25 @@
 # Without flock (a Mac) it runs itself in a throw-away ubuntu:24.04 container.
 set -euo pipefail
 
-here=$(cd "$(dirname "$0")" && pwd)
+repo=$(cd "$(dirname "$0")/.." && pwd)
+here=$repo/scripts
 if ! command -v flock >/dev/null; then
-  exec docker run --rm --name "holiday-planner-test-deploy-$$" -v "$here:/scripts:ro" ubuntu:24.04 bash /scripts/deploy.test.sh
+  exec docker run --rm --name "holiday-planner-test-deploy-$$" -v "$repo:/repo:ro" ubuntu:24.04 bash /repo/scripts/deploy.test.sh
 fi
 
 root=$(mktemp -d)
 trap 'rm -rf "$root"' EXIT
 fail() { echo "selftest: FAIL, $case: $*" >&2; echo "--- output" >&2; cat "$work/out" >&2; echo "--- calls" >&2; cat "$work/calls" >&2; exit 1; }
 export PATH=$root/bin:$PATH
+
+# The names of the labels come from what writes them, not from deploy.sh: the button's request and
+# the two images. The stand-in docker answers only to these, so the two sides cannot drift apart.
+REQUEST_LABEL=$(sed -n 's/.*--push --label "\([^=]*\)=.*/\1/p' "$here/tag-production.sh")
+# shellcheck disable=SC2016 # the Dockerfile's own $APP_VERSION
+COMMIT_LABEL=$(sed -n 's/^LABEL \(.*\)=\$APP_VERSION$/\1/p' "$repo/web/Dockerfile" "$repo/api/Dockerfile" | sort -u)
+[[ $REQUEST_LABEL =~ ^[a-z.]+$ && $COMMIT_LABEL =~ ^[a-z.]+$ ]] ||
+  { echo "selftest: FAIL, no single label name: '$REQUEST_LABEL' in tag-production.sh, '$COMMIT_LABEL' in the Dockerfiles" >&2; exit 1; }
+export REQUEST_LABEL COMMIT_LABEL
 
 mkdir "$root/bin"
 cat >"$root/bin/docker" <<'EOF2'
@@ -21,12 +31,16 @@ cat >"$root/bin/docker" <<'EOF2'
 # version the containers run. A file $WORK/fail-<step> makes that step fail.
 step() { echo "$1" >>"$WORK/calls"; [[ ! -e $WORK/fail-$1 ]] || { echo "ERROR: invented failure of $1" >&2; exit 1; }; }
 ref() { local r=${1#registry.example.test/robin/trips-}; [[ $r != "$1" ]] || { echo "stand-in docker: image $1" >&2; exit 2; }; echo "${r/:/_}"; }
+wants() { [[ $1 == "$2" ]] || { echo "stand-in docker: asked for $1, not $2" >&2; exit 2; }; }
 case "$*" in
   "compose config --environment")
     [[ ! -e $WORK/bad-env ]] || { echo "failed to read .env: unexpected character near \"$(grep PASSWORD .env)\"" >&2; exit 1; }
     grep -v '^#' .env ;;
   "buildx imagetools inspect --format "*)
     [[ ! -e $WORK/fail-look ]] || { echo "ERROR: failed to authorize: 401 Unauthorized" >&2; exit 1; }
+    label=$COMMIT_LABEL
+    [[ ${@: -1} != *:production-request ]] || label=$REQUEST_LABEL
+    wants "$5" "{{index .Image.Config.Labels \"$label\"}}"
     file=$WORK/tags/$(ref "${@: -1}")
     [[ -e $file ]] || { echo "ERROR: ${*: -1}: not found" >&2; exit 1; }
     cat "$file" ;;
@@ -34,6 +48,7 @@ case "$*" in
     step pull
     [[ -e $WORK/pull-nothing ]] || touch "$WORK/images/web_$IMAGE_TAG" "$WORK/images/api_$IMAGE_TAG" ;;
   "image inspect --format "*)
+    wants "$4" "{{index .Config.Labels \"$COMMIT_LABEL\"}}"
     image=$(ref "${@: -1}")
     [[ -e $WORK/images/$image ]] || { echo "Error: No such image" >&2; exit 1; }
     echo "${image#*_}" ;;
@@ -43,7 +58,9 @@ case "$*" in
   "compose up -d --no-build") step up; sed -n 's/^IMAGE_TAG=//p' .env >"$WORK/running" ;;
   "compose port web 3000") echo 127.0.0.1:3710 ;;
   "compose ps -q web api") echo web-id; echo api-id ;;
-  "inspect --format "*" web-id api-id") if [[ -e $WORK/still-old ]]; then echo old; echo old; else cat "$WORK/running" "$WORK/running"; fi ;;
+  "inspect --format "*" web-id api-id")
+    wants "$3" "{{index .Config.Labels \"$COMMIT_LABEL\"}}"
+    if [[ -e $WORK/still-old ]]; then echo old; echo old; else cat "$WORK/running" "$WORK/running"; fi ;;
   *) echo "stand-in docker: unexpected call: $*" >&2; exit 2 ;;
 esac
 EOF2
@@ -204,6 +221,16 @@ for bad in "" main "${new:0:39}" "$new$new" "$new;id" "x/&$new"; do
   pinged "$heartbeat/fail"
   untouched
   quiet
+done
+
+for bad in "" "x y" "1" "2-1 done"; do
+  begin "the bad request '$bad'"
+  echo "$bad" >"$work/tags/web_production-request"
+  look 1
+  calls ""
+  pinged "$heartbeat/fail"
+  logged "does not say which use of the button it is"
+  untouched
 done
 
 begin "stopped halfway by a restart of the server"

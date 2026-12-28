@@ -29,6 +29,7 @@ read_revision() {
 if [[ -z $version ]]; then
   read_revision "$images-web:main"
   version=$revision
+  [[ -n $version ]] || refuse "No published version of main names its commit yet: wait for the CI run of main, or give a commit hash"
 fi
 # The input is not repeated in the message: until here it can be any text.
 [[ $version =~ ^[0-9a-f]{40}$ ]] || refuse "The version must be a full commit hash (40 characters, 0-9 and a-f) of main"
@@ -42,6 +43,8 @@ done
 read_revision "$images-web:production"
 previous=$revision
 if [[ -n $previous ]]; then
+  git merge-base --is-ancestor "$previous" HEAD 2>/dev/null ||
+    refuse "The version tagged production ($previous) is not a commit of main, so older or newer cannot be told: tag a version of main production by hand first"
   git merge-base --is-ancestor "$previous" "$version" ||
     refuse "$version is older than the version tagged production ($previous), which may have changed the database: go back by hand, see Deploy in the README"
 fi

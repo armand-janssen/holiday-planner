@@ -50,8 +50,10 @@ put() {
     return
   fi
   mkdir -p "$(dirname "$path")"
-  printf '%s\n' "$new" >"$path"
-  chmod "$mode" "$path"
+  # Renamed into place: a deploy.sh that is running reads on in the old file. No reader takes a *.new file.
+  printf '%s\n' "$new" >"$path.new"
+  chmod "$mode" "$path.new"
+  mv "$path.new" "$path"
   changed=1
   say "wrote $path"
 }

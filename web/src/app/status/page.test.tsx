@@ -89,7 +89,7 @@ const commit = "0123456789abcdef0123456789abcdef01234567";
 test("shows an admin the running version, also while the API cannot be reached", async () => {
   vi.stubEnv("APP_VERSION", commit);
   await renderWithApiAnswering(() => Promise.reject(new TypeError("fetch failed")));
-  expect(screen.getByText(`Running version: ${commit}`)).toBeTruthy();
+  expect(screen.getByText(en.status.version.replace("{version}", commit))).toBeTruthy();
 });
 
 test("a user who is not an admin does not see the running version", async () => {
@@ -109,4 +109,9 @@ test("shows the page in the user's language", async () => {
   await renderWithApiAnswering(ok);
   expect(screen.getByText(nl.status.apiReachable)).toBeTruthy();
   expect(screen.getByText(nl.status.databaseReachable)).toBeTruthy();
+  expect(screen.getByText(nl.status.versionUnknown)).toBeTruthy();
+  cleanup();
+  vi.stubEnv("APP_VERSION", commit);
+  await renderWithApiAnswering(ok);
+  expect(screen.getByText(`Draaiende versie: ${commit}`)).toBeTruthy();
 });

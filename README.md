@@ -327,7 +327,8 @@ systemctl start holiday-planner-deploy && journalctl -u holiday-planner-deploy -
 ```
 
 It uses the server's own login to ghcr.io (root's, see Images from GitHub) and does nothing until the button is used
-for the first time. A newer `deploy.sh` gets there the same way. For an e-mail when something is wrong, make a check on
+for the first time. A server built with an earlier version of the script has an account `deploy` that nothing uses any
+more: `userdel -r deploy` removes it (look first with `ls -A /home/deploy/.ssh` that nobody put a key there). A newer `deploy.sh` gets there the same way. For an e-mail when something is wrong, make a check on
 [healthchecks.io](https://healthchecks.io) (period 5 minutes, grace time 45 minutes, as an update can take a while) and
 put its ping address in `.env` as `DEPLOY_HEARTBEAT_URL` (`https` only): it gets a ping after each
 good look, and a failure ping when a look or an update fails, for example because the
