@@ -26,10 +26,14 @@ FROM node:24-alpine
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 PORT=3000
 # Docker sets HOSTNAME to the container's name; the server must listen on every address.
 ENV HOSTNAME=0.0.0.0
+# In milliseconds; read by Next's server.js. Longer than what is in front keeps an idle connection (Caddy:
+# 2 minutes), or a request can reuse one just as it closes here and fail (ECONNRESET). Next takes 0 as its default, 5 s.
+ENV KEEP_ALIVE_TIMEOUT=600000
 WORKDIR /app
 COPY --from=build /app/web/.next/standalone ./
 COPY --from=build /app/web/.next/static web/.next/static
 COPY --from=build /app/web/public web/public
+COPY web/close-idle-on-stop.mjs web/
 USER node
 WORKDIR /app/web
-CMD ["node", "server.js"]
+CMD ["node", "--import", "./close-idle-on-stop.mjs", "server.js"]
