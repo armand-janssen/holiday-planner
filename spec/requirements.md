@@ -136,7 +136,8 @@ points of interest (museum, other city, village, winery etc.), and by assigning 
     decimal sign of the user's language and whole euros without decimals. Changing the dates leaves the price as
     it is; the form says that it is for the whole stay. The page shows it in the way of the user's language, with
     the price per night next to it, rounded to whole cents, half a cent up. 0 is a price, empty is none
-  - notes and a website (`url`), with the rules and limits of a POI's (FR-11)
+  - notes and a website (`url`), with the rules and limits of a POI's (FR-11); the website can also be taken
+    over from the place card (FR-17)
   - an availability: asked, available, full or booked (Dutch: aangevraagd, beschikbaar, vol, geboekt), set by
     hand and stored as a code. It changes nothing by itself; when the chosen option is full the stay's page
     shows a notice, in words, and so it does when an option that is not chosen is booked and the chosen one is not
@@ -192,9 +193,11 @@ points of interest (museum, other city, village, winery etc.), and by assigning 
   or a service that fails or is slow, shows no card and no error, and saving a place never waits
   for or fails on its details.
 - FR-17: Someone who may edit the trip can refresh a place's details (fetched anew once they are
-  10 minutes old; a newer refresh shows them as they are), and on a POI use the
-  card's website ("use this website") as the POI's url; that is offered only when the two differ.
-  A stay's card does not offer its website to use. Nothing is filled in by itself.
+  10 minutes old; a newer refresh shows them as they are), and use the card's website ("use this
+  website") as the url of the POI, or of the stay's option (FR-09); that is offered only when the two differ.
+  On a stay both are for the option the card was shown for, also when another was chosen in the meantime; when that
+  option is gone the card says so and nothing changes. Using the website of a stay changes nothing else: what
+  someone else changed about the option or the dates after the page was opened stays. Nothing is filled in by itself.
 - FR-18: The place card also shows the place's picture, taken from Wikimedia Commons through the
   picture (P18) of its Wikidata item, with a meaningful alt text and its credit under it: the
   author, the licence (a link when Commons gives its address) and a link to the file's page on
@@ -902,6 +905,9 @@ Fallback (future): self-host OpenRouteService or Valhalla in Docker for unlimite
     chosen one, the only one included
 - POST /trips/:id/stays/:stayId/options/:optionId/choose   (makes it the chosen one, also when it is already; 200, answers the
   stay; whoever may edit; 404 `not_found` as above)
+- PUT /trips/:id/stays/:stayId/options/:optionId/url   { url }   (changes only the website of the option, chosen or not; 200,
+  answers the option as it is in `options`; whoever may edit; left out, null and empty all mean none; refusals of `url` as a
+  POI's, then 404 `not_found` as above)
 - GET /trips/:id/stays/:stayId/options/drives   (FR-28, for viewers: `[{ optionId, before, after }]` in the order of the
   options, also with one; `before` and `after` are each `{ distanceMeters, durationSeconds }`, or `{ status }` as a leg has it
   (`no_route`, `unavailable`), or null without a step on that side; 404 `not_found` for an unknown trip or stay)
@@ -941,10 +947,15 @@ Fallback (future): self-host OpenRouteService or Valhalla in Docker for unlimite
 - GET /trips/:id/stays/:stayId/details, GET /trips/:id/pois/:poiId/details   (optional `lang`;
   `{ description, website, openingHours, picture }`, each null when unknown; `picture` is
   `{ author, licence, licenceUrl, page }`; viewers of the trip)
+  - Of a stay an optional `optionId` in the query says which option's; left out, the chosen one. Anything that is not an
+    option of this stay: 404 `not_found`, and nothing is asked of outside services
 - GET /trips/:id/stays/:stayId/picture, GET /trips/:id/pois/:poiId/picture   (the picture's
   bytes with its type, `nosniff` and private caching; 404 when there is none; viewers of the trip)
+  - Of a stay it takes the same optional `optionId` in the query, with the same meaning and 404
 - POST /trips/:id/stays/:stayId/details/refresh, POST /trips/:id/pois/:poiId/details/refresh
   (fetched anew; whoever may edit the trip)
+  - Of a stay it takes `optionId` in its body, with the same meaning and 404; without a body, the chosen one. A body that
+    cannot be read or is no object: 400 `invalid_request`
 - Under /trips/:id/stays/:stayId and /trips/:id/pois/:poiId, the example photo (FR-19):
   - GET .../example-photo   (`{ available, photo }`: whether photos can be searched, and the
     chosen photo's `{ photographer, page }` or null; viewers of the trip)

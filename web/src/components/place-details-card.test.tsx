@@ -27,12 +27,12 @@ const credit = {
   page: "https://commons.wikimedia.org/wiki/File:Rijksmuseum.jpg",
 };
 
-function open({ details = full as PlaceDetails | (() => Promise<Response>), poi = museum as Poi | undefined, canEdit = true, messages = en, locale = "en" as "en" | "nl", stay = false } = {}) {
+function open({ details = full as PlaceDetails | (() => Promise<Response>), poi = museum as Poi | undefined, canEdit = true, messages = en, locale = "en" as "en" | "nl", stay = false, url = null as string | null } = {}) {
   const fetchMock = vi.fn<typeof fetch>(typeof details === "function" ? details : async () => Response.json(details));
   vi.stubGlobal("fetch", fetchMock);
   render(
     <Provider>
-      <PlaceDetailsCard tripId="7" of={stay ? { stays: "3", optionId: "21" } : { pois: "9" }} place={poi?.place ?? rijksmuseum} poi={stay ? undefined : poi} canEdit={canEdit} locale={locale} messages={messages} />
+      <PlaceDetailsCard tripId="7" of={stay ? { stays: "3", optionId: "21", url } : { pois: "9" }} place={poi?.place ?? rijksmuseum} poi={stay ? undefined : poi} canEdit={canEdit} locale={locale} messages={messages} />
     </Provider>,
   );
   return fetchMock;
@@ -55,9 +55,7 @@ test("the card shows the description, the website as a link that opens apart, th
 test("the details are asked in the UI's language, for a stay at the stay's address, and shown in Dutch", async () => {
   const fetchMock = open({ stay: true, locale: "nl", messages: nl });
   expect((await screen.findByRole("region", { name: "Over deze plek" })).textContent).toContain("Openingstijden: Mo-Su 09:00-17:00");
-  expect(fetchMock.mock.calls[0]![0]).toBe("/api/trips/7/stays/3/details?lang=nl");
-  // A stay has no url to fill.
-  expect(screen.queryByRole("button", { name: "Gebruik deze website" })).toBeNull();
+  expect(fetchMock.mock.calls[0]![0]).toBe("/api/trips/7/stays/3/details?lang=nl&optionId=21");
   expect(screen.getByRole("button", { name: "Gegevens vernieuwen" })).toBeTruthy();
 });
 
@@ -144,6 +142,8 @@ test("refreshing fetches the details anew and shows them", async () => {
   expect(url).toBe("/api/trips/7/pois/9/details/refresh?lang=en");
   expect(init?.method).toBe("POST");
   expect(new Headers(init?.headers).get("content-type")).toBe("application/json");
+  expect(init?.body).toBe("{}");
+  expect(refresh).not.toHaveBeenCalled();
 });
 
 test.each([
@@ -174,7 +174,7 @@ test("the picture is shown from the app, with an alt text naming the place, and 
 test("a stay's picture is asked at the stay's address, its alt text in Dutch", async () => {
   open({ details: { ...none, picture: credit }, stay: true, locale: "nl", messages: nl });
   await screen.findByRole("region", { name: "Over deze plek" });
-  expect(screen.getByRole("img", { name: "Foto van Rijksmuseum" }).getAttribute("src")).toBe("/api/trips/7/stays/3/picture?v=21.0");
+  expect(screen.getByRole("img", { name: "Foto van Rijksmuseum" }).getAttribute("src")).toBe("/api/trips/7/stays/3/picture?optionId=21&v=0");
 });
 
 test("a place with a picture but nothing else shows the card with the picture", async () => {
@@ -232,4 +232,50 @@ test("the card is a section card named by its title, with the section's icon, an
   expect(shown.dataset.block).toBe("section-card");
   expect(shown.querySelector("h2 svg")).toBeTruthy();
   expect(shown.querySelector('[data-block="row"]')).toBeNull();
+});
+
+/** What a stay's card says and sends, in both languages. */
+const languages = [["en", en, "Use this website", "Refresh details"], ["nl", nl, "Gebruik deze website", "Gegevens vernieuwen"]] as const;
+
+test.each(languages)("a stay's card offers its website in %s to who may edit, only when the option has another one or none", async (locale, messages, use, renew) => {
+  const buttons = async (props: { url?: string | null; canEdit?: boolean }) => {
+    cleanup();
+    open({ stay: true, locale, messages, ...props } as Parameters<typeof open>[0]);
+    await screen.findByRole("region", { name: messages.placeDetails.title });
+    return screen.queryAllByRole("button").map((button) => button.textContent || button.getAttribute("aria-label"));
+  };
+  expect(await buttons({})).toEqual([use, renew]);
+  expect(await buttons({ url: "https://example.com" })).toEqual([use, renew]);
+  expect(await buttons({ url: full.website })).toEqual([renew]);
+  expect(await buttons({ canEdit: false })).toEqual([]);
+});
+
+test("using the website of a stay sends only that, to the option the card was shown for, and brings the page up to date", async () => {
+  const fetchMock = open({ stay: true });
+  await card();
+  fireEvent.click(screen.getByRole("button", { name: "Use this website" }));
+  await waitFor(() => expect(refresh).toHaveBeenCalledTimes(1));
+  const [url, init] = fetchMock.mock.calls.at(-1)!;
+  expect([url, init?.method, init?.body]).toEqual(["/api/trips/7/stays/3/options/21/url", "PUT", JSON.stringify({ url: full.website })]);
+});
+
+test("refreshing a stay's card asks for the option it was shown for, and shows that option's new picture", async () => {
+  const fetchMock = open({ stay: true, details: { ...full, picture: credit } });
+  await card();
+  fireEvent.click(screen.getByRole("button", { name: "Refresh details" }));
+  await waitFor(() => expect(screen.getByRole("img").getAttribute("src")).toBe("/api/trips/7/stays/3/picture?optionId=21&v=1"));
+  const [url, init] = fetchMock.mock.calls.at(-1)!;
+  expect([url, init?.method, init?.body]).toEqual(["/api/trips/7/stays/3/details/refresh?lang=en", "POST", JSON.stringify({ optionId: "21" })]);
+});
+
+test.each(languages)("when the option is gone a stay's card says so in %s, for its website and for a refresh, and stays", async (locale, messages, use, renew) => {
+  const fetchMock = open({ stay: true, locale, messages } as Parameters<typeof open>[0]);
+  await screen.findByRole("region", { name: messages.placeDetails.title });
+  fetchMock.mockImplementation(async () => Response.json({ code: "not_found" }, { status: 404 }));
+  for (const [name, action] of [[use, messages.placeDetails.useWebsiteFailed], [renew, messages.placeDetails.refreshFailed]] as const) {
+    fireEvent.click(screen.getByRole("button", { name }));
+    await waitFor(() => expect(screen.getByRole("alert").textContent).toBe(`${action} ${messages.errors.not_found}`));
+  }
+  expect(screen.getByRole("region").textContent).toContain("national museum in Amsterdam");
+  expect(refresh).not.toHaveBeenCalled();
 });

@@ -235,6 +235,13 @@ export function createApp(
       sendError(response, 400, { code: "invalid_request" });
       return null;
     };
+    /** The object in the request's body, which may be left out: then an empty one. Any other body is refused, as it may have named an option. */
+    const readOptionalObject = async () => {
+      const body = await readJson(request, {});
+      if (typeof body === "object" && body !== null && !Array.isArray(body)) return body as Record<string, unknown>;
+      sendError(response, 400, { code: "invalid_request" });
+      return null;
+    };
     if (testControls && request.method === "POST" && path === "/test/clock/shift") {
       const seconds = ((await readJson(request)) as { seconds?: unknown } | null)?.seconds;
       if (typeof seconds !== "number" || !Number.isFinite(seconds) || seconds <= 0) {
@@ -671,10 +678,10 @@ export function createApp(
           return optionId === undefined ? owner : (await photoPlace(db, "stays", tripId, photoPlaceId!, optionId))?.owner;
         };
         if (method === "DELETE") {
-          // Only a stay's body says anything, and it may be left out; one that cannot be read may have named another option.
-          const body = photoTable === "stays" ? await readJson(request, {}) : {};
-          if (typeof body !== "object" || body === null || Array.isArray(body)) return sendError(response, 400, { code: "invalid_request" });
-          const from = await ownerIn(body as Record<string, unknown>);
+          // Only a stay's body says anything.
+          const body = photoTable === "stays" ? await readOptionalObject() : {};
+          if (!body) return;
+          const from = await ownerIn(body);
           if (!from) return notFound();
           const file = await dropPhoto(db, from);
           if (file) await removePicture(file);
@@ -732,22 +739,31 @@ export function createApp(
       }
       // What OpenStreetMap and Wikidata know about the place of a stay or POI, in the UI language
       // `lang`: for whoever may view the trip, and fetched anew for whoever may edit it. Always an
-      // answer: a place without details, or a service that fails, has all of them null.
+      // answer: a place without details, or a service that fails, has all of them null. Of a stay
+      // they are those of its option `optionId`, in the query or a refresh's body, or of its chosen one.
+      const searchParams = new URLSearchParams(query);
+      const optionAsked = { optionId: searchParams.get("optionId") ?? undefined };
       const [, table, placeId, refresh] =
         new RegExp(`^/trips/${tripId}/(stays|pois)/(${idRule})/details(/refresh)?$`).exec(path) ?? [];
       if (placeId && method === (refresh ? "POST" : "GET")) {
         if (!(await tripFor(refresh ? "edit" : "view"))) return;
-        const osm = await placeOsm(db, table as "stays" | "pois", tripId, placeId);
+        let optionId: string | undefined;
+        if (table === "stays") {
+          const body = refresh ? await readOptionalObject() : optionAsked;
+          if (!body) return;
+          optionId = optionIdInput(body);
+        }
+        const osm = await placeOsm(db, table as "stays" | "pois", tripId, placeId, optionId);
         if (osm === undefined) return notFound();
-        const language = LANGUAGES.find((code) => code === new URLSearchParams(query).get("lang")) ?? "en";
+        const language = LANGUAGES.find((code) => code === searchParams.get("lang")) ?? "en";
         return sendJson(response, 200, osm ? await placeDetails.details(osm, language, !!refresh, session.id) : NO_DETAILS);
       }
-      // The picture of the place of a stay or POI, for whoever may view the trip. Nothing in the
-      // address names a file: it is found from the trip, the place and the database.
+      // The picture of the place of a stay or POI, for whoever may view the trip; of a stay that of its option
+      // `optionId`, or of its chosen one. Nothing in the address names a file: it is found from the trip, the place and the database.
       const [, pictureTable, picturePlace] = new RegExp(`^/trips/${tripId}/(stays|pois)/(${idRule})/picture$`).exec(path) ?? [];
       if (picturePlace && method === "GET") {
         if (!(await tripFor("view"))) return;
-        const osm = await placeOsm(db, pictureTable as "stays" | "pois", tripId, picturePlace);
+        const osm = await placeOsm(db, pictureTable as "stays" | "pois", tripId, picturePlace, pictureTable === "stays" ? optionIdInput(optionAsked) : undefined);
         const picture = osm ? await placeDetails.picture(osm) : null;
         if (!picture) return notFound();
         // A refresh stores a new file under a new name.

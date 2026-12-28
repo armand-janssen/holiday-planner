@@ -1,0 +1,23 @@
+meta {
+  name: The second stay gets an option at a place with a picture
+  type: http
+  seq: 26
+}
+
+post {
+  url: {{apiUrl}}/trips/{{websiteTripId}}/stays/{{websiteSecondStayId}}/options
+  body: json
+  auth: none
+}
+
+body:json {
+  {"type": "other", "place": {"name": "Rijksmuseum", "lat": 52.36, "lon": 4.8852, "osm": {"type": "W", "id": 29989787}}}
+}
+
+assert {
+  res.status: eq 201
+}
+
+script:post-response {
+  bru.setVar("websiteMuseumId", res.getBody().id);
+}

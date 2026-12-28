@@ -1,0 +1,21 @@
+meta {
+  name: The picture of an unknown option
+  type: http
+  seq: 51
+}
+
+get {
+  url: {{apiUrl}}/trips/{{websiteTripId}}/stays/{{websiteSecondStayId}}/picture?optionId=999999999
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 404
+}
+
+tests {
+  test("only the refusal", function () {
+    expect(res.getBody()).to.eql({ code: "not_found" });
+  });
+}

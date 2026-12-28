@@ -1,0 +1,25 @@
+meta {
+  name: Without a body too
+  type: http
+  seq: 23
+}
+
+post {
+  url: {{apiUrl}}/trips/{{websiteTripId}}/stays/{{websiteStayId}}/details/refresh?lang=en
+  body: none
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("what OpenStreetMap knows of the place of that option", function () {
+    expect(res.getBody().openingHours).to.equal("Tu-Sa 12:00-22:00");
+  });
+}

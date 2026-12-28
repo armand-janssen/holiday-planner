@@ -1,0 +1,24 @@
+meta {
+  name: The owner adds a stay
+  type: http
+  seq: 9
+}
+
+post {
+  url: {{apiUrl}}/trips/{{websiteTripId}}/stays
+  body: json
+  auth: none
+}
+
+body:json {
+  {"type": "camping", "place": {"name": "Camping A", "lat": 52.4, "lon": 5.1, "osm": {"type": "N", "id": 1000000002}, "address": null, "mapsQuery": null}, "priceCents": 12345, "notes": "Pitch 12", "url": "https://example.com/a", "availability": "asked", "arrivalDate": "2026-07-05", "departureDate": "2026-07-08"}
+}
+
+assert {
+  res.status: eq 201
+}
+
+script:post-response {
+  bru.setVar("websiteStayId", res.getBody().id);
+  bru.setVar("websiteFirstId", res.getBody().options[0].id);
+}

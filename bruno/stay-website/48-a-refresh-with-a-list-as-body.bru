@@ -1,0 +1,25 @@
+meta {
+  name: A refresh with a list as body
+  type: http
+  seq: 48
+}
+
+post {
+  url: {{apiUrl}}/trips/{{websiteTripId}}/stays/{{websiteStayId}}/details/refresh?lang=en
+  body: json
+  auth: none
+}
+
+body:json {
+  []
+}
+
+assert {
+  res.status: eq 400
+}
+
+tests {
+  test("only the refusal", function () {
+    expect(res.getBody()).to.eql({ code: "invalid_request" });
+  });
+}

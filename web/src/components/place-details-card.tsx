@@ -15,13 +15,13 @@ import { CardPicture, PictureCard } from "./layout.tsx";
 
 type Props = {
   tripId: string;
-  /** The stay, with its chosen option when the page was made, or the POI whose place this is. */
-  of: { stays: string; optionId: string } | { pois: string };
+  /** The stay, with its chosen option when the page was made and that option's url, or the POI whose place this is. */
+  of: { stays: string; optionId: string; url: string | null } | { pois: string };
   place: MappedPlace;
   locale: Locale;
-  /** May edit the trip: may refresh the details and, for a POI, use the website. */
+  /** May edit the trip: may refresh the details and use the website. */
   canEdit: boolean;
-  /** The POI whose url "use this website" fills; a stay has no url. */
+  /** The POI whose url "use this website" fills; for a stay it fills that of the option in `of`. */
   poi?: Poi;
   /**
    * The place's example photo as the API gave it when the page was made (FR-19): shown or offered
@@ -34,10 +34,10 @@ type Props = {
 /** The website from the details, only when it is an http or https address: anything else is never a link nor saved. */
 export const safeWebsite = (details: PlaceDetails) => (details.website && isWebUrl(details.website) ? details.website : null);
 
-/** Whether "use this website" is offered: to someone who may edit, for a POI whose url is not that website already. */
-export const offersWebsite = (details: PlaceDetails, poi: Poi | undefined, canEdit: boolean) => {
+/** Whether "use this website" is offered: to someone who may edit, for an option or a POI whose url is not that website already. */
+export const offersWebsite = (details: PlaceDetails, saved: { url: string | null } | undefined, canEdit: boolean) => {
   const website = safeWebsite(details);
-  return canEdit && !!poi && !!website && website !== poi.url;
+  return canEdit && !!saved && !!website && website !== saved.url;
 };
 
 /** The picture's page on Commons, only when it is one: anything else is never a link. */
@@ -74,7 +74,8 @@ function FetchedDetails({ tripId, of, place, locale, canEdit, poi, messages, exa
   const t = messages.placeDetails;
   const router = useRouter();
   const path = `/api/trips/${tripId}/${"stays" in of ? `stays/${of.stays}` : `pois/${of.pois}`}/details`;
-  const fetched = useFetched<PlaceDetails>(`${path}?lang=${locale}`, JSON.stringify(place.osm));
+  // The option is said, so the details, and the website to use, are never those of one chosen since the page was made.
+  const fetched = useFetched<PlaceDetails>(`${path}?lang=${locale}${"stays" in of ? `&optionId=${of.optionId}` : ""}`, JSON.stringify(place.osm));
   const [refreshed, setRefreshed] = useState<PlaceDetails | null>(null);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState<string | null>(null);
@@ -107,7 +108,7 @@ function FetchedDetails({ tripId, of, place, locale, canEdit, poi, messages, exa
     setFailed(null);
     let failure: ApiError = { code: "unknown" };
     try {
-      const response = await fetch(`${path}/refresh?lang=${locale}`, { method: "POST", headers: { "content-type": "application/json" }, body: "{}" });
+      const response = await fetch(`${path}/refresh?lang=${locale}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify("stays" in of ? { optionId: of.optionId } : {}) });
       if (response.ok) {
         setRefreshed((await response.json()) as PlaceDetails);
         setVersion((count) => count + 1);
@@ -122,18 +123,21 @@ function FetchedDetails({ tripId, of, place, locale, canEdit, poi, messages, exa
     setBusy(false);
   }
 
-  /** Saves the website as the POI's url through the POI's own update, with everything else as it is. */
+  /** Saves the website: for a stay on its own, as the option's; for a POI through the POI's own update, with everything else as it is. */
   async function takeWebsite() {
-    if (!poi || !website) return;
+    const change =
+      "stays" in of
+        ? { address: `stays/${of.stays}/options/${of.optionId}/url`, body: { url: website } }
+        : poi && { address: `pois/${poi.id}`, body: { place: poi.place, category: poi.category, url: website, notes: poi.notes, source: poi.source, stayId: poi.stayId } };
+    if (!website || !change) return;
     setBusy(true);
     setFailed(null);
     let failure: ApiError = { code: "unknown" };
     try {
-      const { place, category, notes, source, stayId } = poi;
-      const response = await fetch(`/api/trips/${tripId}/pois/${poi.id}`, {
+      const response = await fetch(`/api/trips/${tripId}/${change.address}`, {
         method: "PUT",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ place, category, url: website, notes, source, stayId }),
+        body: JSON.stringify(change.body),
       });
       if (response.ok) {
         router.refresh();
@@ -151,7 +155,7 @@ function FetchedDetails({ tripId, of, place, locale, canEdit, poi, messages, exa
     <PictureCard title={t.title} icon={sectionIcons.placeDetails}>
       {picture && (
         <CardPicture
-          src={`${path.replace(/\/details$/, "/picture")}${pictureVersion(version, "stays" in of ? of.optionId : undefined)}`}
+          src={`${path.replace(/\/details$/, "/picture")}${"stays" in of ? `?optionId=${of.optionId}&v=${version}` : pictureVersion(version)}`}
           alt={t.pictureAlt.replace("{name}", () => place.name)}
           onError={() => setPictureFailed(true)}
           credit={
@@ -195,7 +199,7 @@ function FetchedDetails({ tripId, of, place, locale, canEdit, poi, messages, exa
       </Text>
       {canEdit && (
         <Flex wrap="wrap" gap="2">
-          {offersWebsite(details, poi, canEdit) && (
+          {offersWebsite(details, "stays" in of ? of : poi, canEdit) && (
             <Button loading={busy} onClick={takeWebsite}>
               {t.useWebsite}
             </Button>
