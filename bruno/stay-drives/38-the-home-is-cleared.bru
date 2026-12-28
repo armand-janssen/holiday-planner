@@ -1,0 +1,19 @@
+meta {
+  name: The home is cleared
+  type: http
+  seq: 38
+}
+
+delete {
+  url: {{apiUrl}}/trips/{{drivesTripId}}/home
+  body: json
+  auth: none
+}
+
+body:json {
+  {}
+}
+
+assert {
+  res.status: eq 204
+}

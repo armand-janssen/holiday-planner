@@ -1,0 +1,15 @@
+meta {
+  name: The stays are read with their options
+  type: http
+  seq: 14
+}
+
+get {
+  url: {{apiUrl}}/trips/{{drivesTripId}}/stays
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}

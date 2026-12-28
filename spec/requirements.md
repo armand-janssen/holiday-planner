@@ -126,7 +126,8 @@ points of interest (museum, other city, village, winery etc.), and by assigning 
   after a confirmation that names it. The options keep the order in which they were added. Adding and changing
   one use the stay's form without dates; the chosen one is changed in the stay's form itself. The API does each, choosing too,
   while it holds the trip, so two people at the same moment cannot pass the limit. For an option that is not
-  chosen nothing is asked of outside services: no details, picture, route or travel time.
+  chosen nothing is asked of outside services: no details, picture, route or travel time; only comparing the drives, which
+  the user asks for, takes routes (FR-28).
   An option also has, all optional and filled in with its form:
   - a price: what it costs for the whole stay, all nights and everyone together, in euros, from 0 to
     99,999.99. In the form one comma or point is the decimal sign, with one or two digits after it, and spaces
@@ -255,6 +256,18 @@ points of interest (museum, other city, village, winery etc.), and by assigning 
 - FR-27: When the routing service is unavailable or its daily limit is reached, the app
   shows the results it has cached and a clear message that other results are
   temporarily unavailable; the rest of the app keeps working.
+- FR-28: On the page of a stay with two or more options (FR-09) whoever may see the trip, a reader included, can compare
+  their drives with the button "Compare drives". Each option gets the distance and travel time from the step before and to
+  the step after, those of the journey (FR-21): another stay with its chosen option, the harbour a crossing arrives at (before) or departs from (after), or home. The travel
+  time is that of the trip's travel mode, as for a leg (FR-06). Each option but the chosen one also gets the difference with the chosen one, in
+  distance and in time, over both sides together. They show in each option's own row, whose place and order do not
+  change: the row has the lines from the start, with a dash until the drives are asked for. A side without a step is left out, and without
+  a step on either side a sentence says so in place of the button. A drive without a route, or one that is unavailable,
+  says so as a leg does; then the others still show, with a dash for the difference that needs it.
+  Nothing is asked of the routing service until the button is pressed. The drives come from the cache of the legs (NFR-04) and
+  count for the user's share as legs do (NFR-05); those of the chosen option are asked for first, then those of the others in their order.
+  When some are unavailable a message says to try again in a minute, and pressing again asks only for what is missing.
+  What the comparison is doing and that it is there is said in words, which a screen reader hears.
 
 ### 4.4 Map
 - FR-30: Show home, stays and POIs as markers with distinct icons per type/category, and both harbours
@@ -528,7 +541,8 @@ points of interest (museum, other city, village, winery etc.), and by assigning 
   remove (not on the chosen one) and change. A form or a confirmation opens on the page itself, and after choosing, saving,
   removing or cancelling the stay's page shows; why a choice failed is said under its button. The other options are
   on the map of that page too (FR-30). "Add an option" is under the rows, with one option next to
-  the stay's own buttons; with ten a sentence says that there is no room for more; on a
+  the stay's own buttons; with ten a sentence says that there is no room for more. "Compare drives" (FR-28) is
+  under the rows too, with under it how it goes and for which travel mode the times are; on a
   POI's page its facts and its place card are cards, and on a crossing's page its facts and each harbour. The trip list and the admin's lists of users and categories are each
   a card with a list of rows. The place card is last on a stay's and a POI's page: its details
   arrive after the page, and nothing below it can move then. Every block takes its look from the
@@ -628,7 +642,8 @@ points of interest (museum, other city, village, winery etc.), and by assigning 
   of `ORS_REQUESTS_PER_MINUTE`, at least 1, when not set) and `ORS_USER_REQUESTS_PER_DAY` in any 24 hours
   (200 when not set), so one user cannot use up the minute's or the day's calls of everyone.
   Over their share, that user's new routes, travel times and areas are unavailable, as when the
-  budget is used up; cached answers stay available.
+  budget is used up; cached answers stay available. Comparing the drives of a stay's options (FR-28) takes at most
+  two calls per option, so with many new options one press may not get them all.
 - NFR-06: Search input is debounced (≥ 300 ms) before calling the geocoder.
 - NFR-07: API keys and configuration are stored in `.env` files, not in source control.
 - NFR-08: The UI is responsive and usable on a laptop and a phone (primarily iOS Safari).
@@ -887,6 +902,9 @@ Fallback (future): self-host OpenRouteService or Valhalla in Docker for unlimite
     chosen one, the only one included
 - POST /trips/:id/stays/:stayId/options/:optionId/choose   (makes it the chosen one, also when it is already; 200, answers the
   stay; whoever may edit; 404 `not_found` as above)
+- GET /trips/:id/stays/:stayId/options/drives   (FR-28, for viewers: `[{ optionId, before, after }]` in the order of the
+  options, also with one; `before` and `after` are each `{ distanceMeters, durationSeconds }`, or `{ status }` as a leg has it
+  (`no_route`, `unavailable`), or null without a step on that side; 404 `not_found` for an unknown trip or stay)
 - GET/POST /trips/:id/crossings, PUT/DELETE /trips/:id/crossings/:crossingId   (list, in the order of the
   journey, for viewers; add, change and remove for whoever may edit; a change sends the whole crossing)
   - `{ id, from, to, departureDate, arrivalDate, departureTime, arrivalTime }`: `from` and `to` as a

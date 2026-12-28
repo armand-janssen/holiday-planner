@@ -1,0 +1,27 @@
+meta {
+  name: Asked again the missing drives are there
+  type: http
+  seq: 31
+}
+
+get {
+  url: {{apiUrl}}/trips/{{drivesTripId}}/stays/{{drivesStayId}}/options/drives
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  const drive = (distanceMeters, durationSeconds) => ({ distanceMeters, durationSeconds });
+  test("all of them", function () {
+    expect(res.getBody()).to.eql([
+      { optionId: bru.getVar("drivesAId"), before: drive(10000, 450), after: drive(50000, 2250) },
+      { optionId: bru.getVar("drivesBId"), before: drive(30000, 1350), after: drive(30000, 1350) },
+      { optionId: bru.getVar("drivesCId"), before: { status: "no_route" }, after: { status: "no_route" } },
+      { optionId: bru.getVar("drivesDId"), before: drive(45000, 2025), after: drive(15000, 675) },
+    ]);
+  });
+}

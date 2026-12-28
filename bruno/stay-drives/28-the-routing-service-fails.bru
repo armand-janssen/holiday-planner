@@ -1,0 +1,19 @@
+meta {
+  name: The routing service fails
+  type: http
+  seq: 28
+}
+
+put {
+  url: {{fakeUrl}}/control/behaviour/ors
+  body: json
+  auth: none
+}
+
+body:json {
+  {"behaviour": "error"}
+}
+
+assert {
+  res.status: eq 204
+}

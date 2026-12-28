@@ -1,0 +1,21 @@
+meta {
+  name: The refused requests asked for no routes
+  type: http
+  seq: 52
+}
+
+get {
+  url: {{fakeUrl}}/control/requests
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("0 new routes", function () {
+    expect(res.getBody().ors).to.equal(0);
+  });
+}

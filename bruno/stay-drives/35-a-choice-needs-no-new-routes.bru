@@ -1,0 +1,21 @@
+meta {
+  name: A choice needs no new routes
+  type: http
+  seq: 35
+}
+
+get {
+  url: {{fakeUrl}}/control/requests
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("still 2 routes since the count started again", function () {
+    expect(res.getBody().ors).to.equal(2);
+  });
+}

@@ -1,0 +1,23 @@
+meta {
+  name: The reader logs in
+  type: http
+  seq: 53
+}
+
+post {
+  url: {{apiUrl}}/auth/login
+  body: json
+  auth: none
+}
+
+headers {
+  X-Forwarded-For: 203.0.113.108
+}
+
+body:json {
+  {"username": "stay-drives-reader-{{runId}}", "password": "reader-password-1"}
+}
+
+assert {
+  res.status: eq 200
+}

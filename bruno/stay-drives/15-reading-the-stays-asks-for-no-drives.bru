@@ -1,0 +1,21 @@
+meta {
+  name: Reading the stays asks for no drives
+  type: http
+  seq: 15
+}
+
+get {
+  url: {{fakeUrl}}/control/requests
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("0 new routes", function () {
+    expect(res.getBody().ors).to.equal(0);
+  });
+}

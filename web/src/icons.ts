@@ -87,6 +87,7 @@ export const actionIcons = {
   select: ListChecks,
   choose: ChevronDown,
   chooseOption: Check,
+  compareDrives: Route,
   up: ArrowUp,
   down: ArrowDown,
 } satisfies Record<string, LucideIcon>;

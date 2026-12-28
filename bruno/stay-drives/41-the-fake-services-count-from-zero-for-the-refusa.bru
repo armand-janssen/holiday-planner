@@ -1,0 +1,19 @@
+meta {
+  name: The fake services count from zero for the refusals
+  type: http
+  seq: 41
+}
+
+post {
+  url: {{fakeUrl}}/control/reset
+  body: json
+  auth: none
+}
+
+body:json {
+  {}
+}
+
+assert {
+  res.status: eq 204
+}

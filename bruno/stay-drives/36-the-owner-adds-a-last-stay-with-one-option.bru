@@ -1,0 +1,24 @@
+meta {
+  name: The owner adds a last stay with one option
+  type: http
+  seq: 36
+}
+
+post {
+  url: {{apiUrl}}/trips/{{drivesTripId}}/stays
+  body: json
+  auth: none
+}
+
+body:json {
+  {"type": "bnb", "place": {"name": "Last", "lat": {{drivesLastLat}}, "lon": 5}, "arrivalDate": "2026-07-10", "departureDate": "2026-07-12"}
+}
+
+assert {
+  res.status: eq 201
+}
+
+script:post-response {
+  bru.setVar("drivesLastStayId", res.getBody().id);
+  bru.setVar("drivesLastId", res.getBody().options[0].id);
+}

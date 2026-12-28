@@ -1,0 +1,24 @@
+meta {
+  name: The owner adds a stay
+  type: http
+  seq: 10
+}
+
+post {
+  url: {{apiUrl}}/trips/{{drivesTripId}}/stays
+  body: json
+  auth: none
+}
+
+body:json {
+  {"type": "camping", "place": {"name": "Camping A", "lat": {{drivesALat}}, "lon": 5}, "arrivalDate": "2026-07-05", "departureDate": "2026-07-08"}
+}
+
+assert {
+  res.status: eq 201
+}
+
+script:post-response {
+  bru.setVar("drivesStayId", res.getBody().id);
+  bru.setVar("drivesAId", res.getBody().options[0].id);
+}

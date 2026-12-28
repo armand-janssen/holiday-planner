@@ -49,7 +49,7 @@ import {
   type PhotoSearchGateway,
 } from "./example-photos.ts";
 import type { Geocoder } from "./geocoding.ts";
-import { tripLegs } from "./legs.ts";
+import { optionDrives, tripLegs } from "./legs.ts";
 import { PasswordChecksBusy } from "./password.ts";
 import { placeOsm, type DetailsGateway } from "./place-details.ts";
 import type { PictureStore } from "./pictures.ts";
@@ -619,6 +619,16 @@ export function createApp(
         // Always an answer: a leg whose route cannot be had says so itself.
         const [stays, crossings] = await Promise.all([listStays(db, tripId), listCrossings(db, tripId)]);
         return sendJson(response, 200, await tripLegs(trip, journey(stays, crossings), router, travelSpeeds, session.id));
+      }
+      // The drives of a stay's options, each from the step before and to the step after: only asked for to compare them.
+      const comparedStay = new RegExp(`^/stays/(${idRule})/options/drives$`).exec(inTrip)?.[1];
+      if (comparedStay && method === "GET") {
+        const trip = await tripFor("view");
+        if (!trip) return;
+        const [stays, crossings] = await Promise.all([listStays(db, tripId), listCrossings(db, tripId)]);
+        const stay = stays.find(({ id }) => id === comparedStay);
+        if (!stay) return notFound();
+        return sendJson(response, 200, await optionDrives(trip, journey(stays, crossings), stay, router, travelSpeeds, session.id));
       }
       // The travel times from a stay to its POIs, by car, by bike and on foot.
       const travelStay = /^\/stays\/([1-9]\d{0,17})\/travel-times$/.exec(inTrip)?.[1];

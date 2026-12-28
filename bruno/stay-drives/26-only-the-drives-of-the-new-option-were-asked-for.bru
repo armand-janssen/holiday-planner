@@ -1,0 +1,21 @@
+meta {
+  name: Only the drives of the new option were asked for
+  type: http
+  seq: 26
+}
+
+get {
+  url: {{fakeUrl}}/control/requests
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("6 routes in all: the 4 from before and 2 for the new option", function () {
+    expect(res.getBody().ors).to.equal(6);
+  });
+}

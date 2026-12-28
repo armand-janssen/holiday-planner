@@ -1,0 +1,25 @@
+meta {
+  name: With a caravan the drives take longer
+  type: http
+  seq: 21
+}
+
+get {
+  url: {{apiUrl}}/trips/{{drivesTripId}}/stays/{{drivesStayId}}/options/drives
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  const drive = (distanceMeters, durationSeconds) => ({ distanceMeters, durationSeconds });
+  test("their distance at 80 km/h, as the legs", function () {
+    expect(res.getBody()).to.eql([
+      { optionId: bru.getVar("drivesAId"), before: drive(10000, 450), after: drive(50000, 2250) },
+      { optionId: bru.getVar("drivesBId"), before: drive(30000, 1350), after: drive(30000, 1350) },
+    ]);
+  });
+}
