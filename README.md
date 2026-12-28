@@ -130,12 +130,14 @@ docker compose up -d
 
 The images hold only what they need to run (NFR-27). `web` is built in one stage and runs Next.js's
 standalone output in another, without the dev dependencies, the sources or the build cache; `api`
-and `fake` run their TypeScript sources with Node. All three are on `node:24-alpine` and run as the
+and `fake` run their TypeScript sources with Node. All three are on `node:26-alpine` and run as the
 user `node`. Node's binary alone on plain `alpine`, without npm, corepack and yarn, was tried: 194 MB
 against 238 MB for `node:24-alpine` by `docker images` (2026-12-05), 44 MB less per image. That is
-under the 50 MB agreed as worth a base of our own, so the images stay on `node:24-alpine`.
+under the 50 MB agreed as worth a base of our own, so the images stay on Node's own Alpine image.
 
-Sizes reached (2026-12-05), as the files in the image (`du` inside it, MB of 1,000,000 bytes), and
+On Node 26 (2026-12-28) the files take 214 MB in `web`, 196 MB in `api` and 190 MB in `fake` on arm64.
+
+Sizes reached on Node 24 (2026-12-05), as the files in the image (`du` inside it, MB of 1,000,000 bytes), and
 as `docker images` shows them on Docker Desktop, which also counts the compressed download:
 
 | Image | linux/amd64 (CI) | arm64 (Mac) | `docker images` (Mac) |

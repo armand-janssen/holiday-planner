@@ -13,7 +13,7 @@ here=$(cd "$(dirname "$0")" && pwd)
 name="holiday-planner-test-setup-server-run-$$"
 trap 'docker rm -f "$name" "$name-loki" >/dev/null 2>&1 || true; docker network rm "$name" >/dev/null 2>&1 || true' EXIT
 docker network create "$name" >/dev/null
-docker run -d --name "$name-loki" --network "$name" grafana/loki:3.4.2 >/dev/null
+docker run -d --name "$name-loki" --network "$name" grafana/loki:3.7.11 >/dev/null
 # The capability is the one the unit gives Alloy; only step 12 hands it on.
 docker run -d --name "$name" --network "$name" --cap-add DAC_READ_SEARCH -e "LOKI=http://$name-loki:3100" ubuntu:24.04 sleep infinity >/dev/null
 docker cp "$here/setup-server.sh" "$name:/root/setup-server.sh"
