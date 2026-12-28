@@ -71,8 +71,8 @@ test("a walking route from a parking to a museum shows its distance, its travel 
   await expect(legLines(page)).toHaveCount(2);
   await expect(routeLine(page)).toHaveCount(0);
   const before = await below(page);
-  // The legs' section, its heading, list and total, and the two legs.
-  expect(before).toHaveLength(6);
+  // The legs' section, its heading, sentence about the times, list and total, and the two legs.
+  expect(before).toHaveLength(7);
   expect(before.every(({ height }) => height > 0)).toBe(true);
 
   await from(page).selectOption({ label: "Parking Museumplein" });
@@ -137,7 +137,7 @@ async function errorLeavesTheRestInPlace(page: Page, status: number, code: "rout
   await page.goto(`${tripUrl}?tab=route`);
   await expect(legLines(page, messages)).toHaveCount(2);
   const before = await below(page);
-  expect(before).toHaveLength(6);
+  expect(before).toHaveLength(7);
   await expect(calculate(page, messages)).toBeEnabled();
   await calculate(page, messages).click();
   await expect(main(page).getByRole("alert")).toHaveText([messages.errors[code]]);
