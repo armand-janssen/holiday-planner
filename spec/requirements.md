@@ -23,6 +23,7 @@ points of interest (museum, other city, village, winery etc.), and by assigning 
 ### 3.1 In scope (v1)
 - Create and manage trips with an optional home location and an ordered list of stays
 - Options: several places for the same stay, one of them chosen
+- Stays without dates: places kept in the trip that are not part of its journey
 - Crossings: a boat (or a car train) between two harbours as a step of the trip
 - Travel mode per trip: car, caravan or camper
 - Add POIs manually (search, click on map, paste coordinates)
@@ -49,6 +50,10 @@ points of interest (museum, other city, village, winery etc.), and by assigning 
 - Options for home, crossings and POIs
 - Options that are not chosen on the trip's map, and their place card or photo without choosing them
 - Voting on options, or who prefers what
+- A list of places over all trips
+- Of a stay without dates: turning it into an option of another stay or an option into a stay, one date only, a number
+  of nights, a month or a season, an order of one's own, and drives or distances to it, also on request
+- Crossings without dates
 - Offline use (see section 11)
 - Mobile app (responsive web only)
 
@@ -64,9 +69,21 @@ points of interest (museum, other city, village, winery etc.), and by assigning 
   home legs are calculated. Setting home is offered on the trip page itself; changing and
   removing it in edit mode only (FR-80).
 - FR-03: A trip contains stays, ordered by arrival date, and crossings (FR-08). A new trip starts
-  without either.
+  without either. Stays without dates (FR-04) come after those with dates, in the order they were added; a change or
+  another choice of option does not move them.
 - FR-04: A stay has a type (camping, hotel, b&b, other), a location, arrival date and departure date, and
   optionally a price, notes, a website and an availability (FR-09).
+  A stay has both dates or neither; the database guards that. A stay without dates (Dutch: "zonder datum") is a place kept
+  before it is known when, or whether, the trip goes there. It is a stay in every other way, with options, a page and the
+  same permissions, and a trip can have any number of them. It is no step of the journey: it is not in the legs and their total,
+  the timeline, the strips and their text, the route tool, the date rules of FR-07 and FR-08, the dates a new stay or crossing
+  starts with, the comparison of drives, or the distances to POIs. The routing service is asked nothing for it, except
+  for its reachability area (FR-26) when the user asks for that.
+  The form of a new stay has the choice "No dates yet", off at first, also when opened from a gap of the timeline
+  (FR-83). While it is on, the date fields are hidden and the stay is saved without dates; taken off, the dates that were in the
+  form come back. The form of an existing stay without dates has no date fields and keeps it without dates; only the API
+  gives a stay dates later, by the rules of FR-07 and FR-08, or takes them away. Then its POIs stay assigned and lose their day and order.
+  Not there yet: these stays on the trip's map, and assigning POIs to them in the app (the API accepts it).
 - FR-05: The user can add, edit and remove stays, and the options of a stay (FR-09). The order follows the
   arrival dates; there is no separate manual reorder. The confirmation for removing a stay says how many
   POIs lose their stay and how many other options go with it.
@@ -83,6 +100,7 @@ points of interest (museum, other city, village, winery etc.), and by assigning 
   Stays and crossings (FR-08) follow one rule: two steps conflict when each starts before the other
   ends, compared by date, so a night belongs to one step only. A stay in a night on board or around a
   crossing is refused with its own message, and so are trip dates that leave a stay or a crossing outside.
+  Stays without dates (FR-04) are not looked at by any of these rules.
 - FR-08: A trip can have crossings (Dutch: "overtocht"): a boat, or a car train, from a departure
   harbour to an arrival harbour. A crossing is a step of the journey, not a kind of stay. Each
   harbour has what a stay's place has (name, coordinates, OpenStreetMap reference, address, Google
@@ -135,12 +153,13 @@ points of interest (museum, other city, village, winery etc.), and by assigning 
     field that shows how to write it, and nothing is saved. The form shows a stored price in that same way, with the
     decimal sign of the user's language and whole euros without decimals. Changing the dates leaves the price as
     it is; the form says that it is for the whole stay. The page shows it in the way of the user's language, with
-    the price per night next to it, rounded to whole cents, half a cent up. 0 is a price, empty is none
+    the price per night next to it, rounded to whole cents, half a cent up; of a stay without dates (FR-04) the
+    price only. 0 is a price, empty is none
   - notes and a website (`url`), with the rules and limits of a POI's (FR-11); the website can also be taken
     over from the place card (FR-17)
   - an availability: asked, available, full or booked (Dutch: aangevraagd, beschikbaar, vol, geboekt), set by
     hand and stored as a code. It changes nothing by itself; when the chosen option is full the stay's page
-    shows a notice, in words, and so it does when an option that is not chosen is booked and the chosen one is not
+    shows a notice, in words (without dates it does not speak of nights), and so it does when an option that is not chosen is booked and the chosen one is not
   The stay's page shows what is filled in to everyone who may see the trip: price and availability as chips, the
   notes with their line breaks, the website as a link. With one option they are with the stay's facts and nothing
   is said about options; with more they are in the row of each option (FR-81).
@@ -235,24 +254,25 @@ points of interest (museum, other city, village, winery etc.), and by assigning 
 - FR-20: If the trip has a home location, the app calculates the routes
   home → first stay or crossing (FR-08) and last stay or crossing → home.
 - FR-21: The app calculates the route between consecutive stays and crossings, in the order of the
-  journey: stays and crossings together by start date, then end date, so a crossing within one day
+  journey, which has only stays with dates (FR-04): stays and crossings together by start date, then end date, so a crossing within one day
   comes after the stay that ends that day and before the one that starts; crossings within the same
   days in the order of FR-08. A route goes to a crossing's departure harbour and on from its arrival
   harbour. The crossing itself is no leg: the routing service is never asked for it, and it is in
   no distance or travel time. Without a home the journey runs from its first to its last step; a
   trip with crossings and no stays has legs too.
 - FR-22: For each stay, the app shows distance (km) and travel time to its assigned POIs
-  for car, bike and walking.
+  for car, bike and walking. A stay without dates (FR-04) has none.
   A POI more than 10 km from the stay by car gets no walking result, and one more than
   40 km no cycling result: the routing service is not asked for them, also when a result
   is cached, and the app shows "Too far to walk" or "Too far to cycle" instead. Both limits
   are settings (`MAX_WALKING_CAR_KM`, `MAX_CYCLING_CAR_KM`). Without a car distance (the
   routing service is unavailable, or there is no car route) walking and cycling are
   calculated as usual.
-- FR-23: For unassigned POIs, the app shows the straight-line distance from each stay in
+- FR-23: For unassigned POIs, the app shows the straight-line distance from each stay with dates in
   the trip (no routing call), and one line above their list says that these distances are in a straight line. Real travel times are calculated only on request (FR-24).
 - FR-24: The user can calculate a route between any two places (e.g. parking → museum)
-  for a chosen mode (car, bike, foot): home, the stays, the harbours of the crossings (FR-08) and the POIs.
+  for a chosen mode (car, bike, foot): home, the stays with
+  dates, the harbours of the crossings (FR-08) and the POIs.
 - FR-25: Distances are shown in km (1 decimal), durations in hours and minutes.
 - FR-26: Show a reachability area around a stay
   (e.g. "within 20 min by bike") using isochrones.
@@ -271,6 +291,7 @@ points of interest (museum, other city, village, winery etc.), and by assigning 
   count for the user's share as legs do (NFR-05); those of the chosen option are asked for first, then those of the others in their order.
   When some are unavailable a message says to try again in a minute, and pressing again asks only for what is missing.
   What the comparison is doing and that it is there is said in words, which a screen reader hears.
+  A stay without dates (FR-04) has no drives to compare: no button, and no sentence about it.
 
 ### 4.4 Map
 - FR-30: Show home, stays and POIs as markers with distinct icons per type/category, and both harbours
@@ -309,7 +330,7 @@ points of interest (museum, other city, village, winery etc.), and by assigning 
 
 ### 4.5 Overview
 - FR-40: A trip overview lists all legs with distance and duration and the total trip distance: the
-  drives only, a crossing is not in the list or the total.
+  drives only, a crossing is not in the list or the total. A trip with only stays without dates (FR-04) and no crossings has no legs.
 - FR-41: A stay overview lists its POIs, sortable by distance or travel time.
 - FR-42: The trip's POIs tab lists every POI of the trip, grouped per stay. Each stay that has POIs
   is a group, in date order, with its name as the link to its page and its dates; the POIs without
@@ -329,16 +350,17 @@ points of interest (museum, other city, village, winery etc.), and by assigning 
   typing, what matches the search and all filters; a group without a match is hidden, and without any match a
   message says so, not the one of an empty trip. While something is typed or chosen it says how many match ("8 of 43 POIs"),
   to a screen reader once the typing stops, and one button clears the search and all filters. A chosen category,
-  type or stay that is gone from the trip no longer filters. The search and filters are kept
+  type or stay that is gone from the trip no longer filters. On the Stays tab all of this, the 6 stays, the count and the types
+  included, is about the stays with and without dates (FR-04) together; the filter of POIs by stay offers those with dates. The search and filters are kept
   while another tab is open and are gone when the trip is opened again. They ask the API and outside services nothing, and
   leave the map, the timeline and the crossings as they are.
 
 ### 4.6 Day planning
 - FR-50: A POI assigned to a stay can be assigned to a specific day within that stay's
-  arrival–departure range. Day planning has no clock times.
+  arrival–departure range. Day planning has no clock times. A POI of a stay without dates (FR-04) cannot have a day.
 - FR-51: POIs within a day have an order the user can change.
 - FR-52: A day overview lists the POIs of that day in order; POIs of the stay without a day
-  are listed separately.
+  are listed separately. A stay without dates (FR-04) has no day overview.
 
 ### 4.7 Users and sharing
 - FR-60: A user logs in with a username and password and sees only the trips they own
@@ -491,8 +513,11 @@ points of interest (museum, other city, village, winery etc.), and by assigning 
   the journey (FR-08): each with its harbours ("Kiel → Göteborg") as the link to its page, its dates, the times when known and
   the nights on board, with "add a crossing" for someone who may edit; a reader of a trip without
   crossings does not see that card.
+  The stays without dates (FR-04) are a group with the heading "Without dates" in the stays' card, under the stays with dates; the heading is
+  there only while the group shows a stay. A row has "Without dates" as the chip in place of the dates and no "show on
+  map". Such a stay's page has the same chip, and no card for POIs or the day plan.
   A stay's row has its type and dates as chips, then those about its options, with the notice under them (FR-09).
-  Each stay on the Stays tab and each POI on the POIs tab has a "show on map" button for everyone who sees the trip: it
+  Each stay with dates on the Stays tab and each POI on the POIs tab has a "show on map" button for everyone who sees the trip: it
   shows the place on the map as FR-33 says, and on a phone scrolls the page to the map. The open tab stays open, on a wide
   screen the list stays where it is, and while selecting POIs (FR-12) it does not select the row.
   Both lists can be searched and filtered (FR-43).
@@ -515,7 +540,8 @@ points of interest (museum, other city, village, winery etc.), and by assigning 
   POI and the trip link on the page of a POI or a new POI open the POIs tab; a new POI with a stay opens that
   stay's page. A changed stay, crossing or POI opens its own page again. A new stay opened from a gap of
   the timeline (its address has `arrival` and `departure`, FR-83) opens the Timeline tab after
-  saving and after Cancel, and so does a new crossing opened from one.
+  saving and after Cancel, and so does a new crossing opened from one; but a new stay saved without dates (FR-04) always
+  opens the Stays tab, where it shows.
 - FR-81: The screens are compact: the sizes of headings, the gaps between parts, the size
   of buttons and the style of list rows are set once in shared components, not per screen.
   Lists (trips, stays, POIs, legs, members, invitation links, a stay's day plan, the admin's
@@ -598,7 +624,8 @@ points of interest (museum, other city, village, winery etc.), and by assigning 
   here", which opens `/trips/:id/crossings/new` with the same two dates: the crossing departs on the gap's
   first day and arrives the day after. Both forms
   ignore values that are not dates inside the trip with a night between them. A trip without
-  stays and crossings shows the empty state with "add the first stay" for someone who may edit; a trip without
+  stays and crossings shows the empty state with "add the first stay" for someone who may edit. With only stays without dates (FR-04) and
+  no crossings it says that there are no stays with dates yet, with "add stay" for someone who may edit. A trip without
   a home has no home steps, only the legs between the stays and crossings. The timeline and the Route tab share
   the one request for the legs: until they are there the connectors keep their place, when they
   are refused the stays and crossings still show, the connectors carry no numbers and the message shows once,
@@ -850,7 +877,7 @@ Fallback (future): self-host OpenRouteService or Valhalla in Docker for unlimite
 - Invite: id, token, tripId, permission (writer | reader), createdBy, expiresAt, revokedAt
   (only the token's hash is stored; the id names a link in the owner's list and when revoking it)
 - Session: id, userId, expiresAt
-- Stay: id, tripId, arrive, depart, chosenOptionId (always one of its own options, FR-09)
+- Stay: id, tripId, arrive and depart (both or neither, FR-04), chosenOptionId (always one of its own options, FR-09)
 - StayOption: id, stayId, type (camping | hotel | b&b | other), place (Place),
   osmType (N | W | R, optional), osmId (optional; both or neither), address (optional),
   mapsQuery (optional; only with osmType and osmId), priceCents (optional; for the whole stay, in whole
@@ -887,6 +914,11 @@ Fallback (future): self-host OpenRouteService or Valhalla in Docker for unlimite
 - GET/POST/PUT/DELETE /trips/:id/stays   (GET gives each stay `picture`: "place" when its
   place's own picture is stored, else "example" when it has an example photo, else null; read
   from what is stored, nothing is fetched for it)
+  - `arrivalDate` and `departureDate` are both null for a stay without dates (FR-04). GET gives stays with dates in date
+    order, then those without in the order they were added
+  - Adding and changing take null for both dates: a stay without dates. Left out or empty stays 400
+    `validation_failed` with `required`, and one null with one date is `required` at the null one. Without dates there are no date
+    rules, and the POIs of the stay lose their day
   - Every answer with a stay has its `type` and `place`, those of the chosen option, and `options`, all
     of them in the order they were added: `[{ id, chosen, type, place, priceCents, notes, url, availability }]`, null for what is not filled in
   - Adding and changing take `priceCents`, `notes`, `url` and `availability` for that option; left out, null
@@ -910,7 +942,7 @@ Fallback (future): self-host OpenRouteService or Valhalla in Docker for unlimite
   POI's, then 404 `not_found` as above)
 - GET /trips/:id/stays/:stayId/options/drives   (FR-28, for viewers: `[{ optionId, before, after }]` in the order of the
   options, also with one; `before` and `after` are each `{ distanceMeters, durationSeconds }`, or `{ status }` as a leg has it
-  (`no_route`, `unavailable`), or null without a step on that side; 404 `not_found` for an unknown trip or stay)
+  (`no_route`, `unavailable`), or null without a step on that side, so both are null for a stay without dates; 404 `not_found` for an unknown trip or stay)
 - GET/POST /trips/:id/crossings, PUT/DELETE /trips/:id/crossings/:crossingId   (list, in the order of the
   journey, for viewers; add, change and remove for whoever may edit; a change sends the whole crossing)
   - `{ id, from, to, departureDate, arrivalDate, departureTime, arrivalTime }`: `from` and `to` as a
@@ -921,7 +953,7 @@ Fallback (future): self-host OpenRouteService or Valhalla in Docker for unlimite
     409 `crossing_outside_trip`, then 409 `crossing_overlaps`
   - A stay is refused after its own checks with 409 `stay_overlaps_crossing`, and new trip dates
     after `stays_outside_trip` with 409 `crossings_outside_trip`
-- GET /trips/:id/stays/:stayId/travel-times
+- GET /trips/:id/stays/:stayId/travel-times   (`[]` for a stay without dates)
 - GET/POST/PUT/DELETE /trips/:id/pois
   (a stay's and a POI's `place` has `osm`: `{ type, id }` or null, `address` and `mapsQuery` (the
   text of FR-35): text or null; search results have them too. Both texts are at most 200
@@ -975,7 +1007,7 @@ Fallback (future): self-host OpenRouteService or Valhalla in Docker for unlimite
   .../header-photo, as the example photo above, with the same roles and refusals; the default
   search words are the trip's name. GET /trips gives each trip `headerPhoto` (true when it has one).
 - GET /trips gives each trip `stays: [{ arrivalDate, departureDate }]` and
-  `crossings: [{ departureDate, arrivalDate }]`, the dates of its stays and of its crossings in date
+  `crossings: [{ departureDate, arrivalDate }]`, the dates of its stays with dates and of its crossings in date
   order (the timeline strip of FR-83), also in an admin's list of all trips.
 - GET /trips/:id/members, PUT/DELETE /trips/:id/members/:userId   (change a member's permission, remove a member)
 - GET/POST /trips/:id/invites, DELETE /trips/:id/invites/:inviteId   (list without tokens, create, revoke)
