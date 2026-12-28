@@ -6,6 +6,7 @@ import { useState } from "react";
 import { formatDate } from "../format.ts";
 import type { Locale, Messages } from "../messages.ts";
 import { actionIcons, rowIcons, sectionIcons } from "../icons.ts";
+import { useCopy } from "../use-copy.tsx";
 import { ActionButton } from "./action-button.tsx";
 import { Button } from "./button.tsx";
 import { Chip, CompactList, ConfirmBox, EmptyState, ListRow, RowFacts, SectionCard } from "./layout.tsx";
@@ -48,7 +49,7 @@ export function TripSharing({
   const [busy, setBusy] = useState(false);
   // What went wrong, shown in the card whose action it was.
   const [error, setError] = useState<{ text: string; card: Card } | null>(null);
-  const [copied, setCopied] = useState(false);
+  const { copy, clear: clearCopied, status: copyStatus } = useCopy(t);
 
   /** Sends one change to the API. A refusal shows its reason through `fail`. */
   async function send(fail: (text: string) => void, method: string, path: string, body?: unknown): Promise<{ ok: true; body: unknown } | { ok: false }> {
@@ -97,7 +98,7 @@ export function TripSharing({
   }
 
   function create() {
-    setCopied(false);
+    clearCopied();
     return change("links", "POST", "/invites", { permission }, (created) => setLink(created as NewInvite));
   }
 
@@ -112,15 +113,6 @@ export function TripSharing({
   const openLinks = invites.filter(({ state }) => state === "active").length;
   // A function, so a name like "$&" is not read as a pattern.
   const named = (text: string, name: string) => text.replaceAll("{name}", () => name);
-
-  async function copy(text: string) {
-    try {
-      await navigator.clipboard.writeText(text);
-      setCopied(true);
-    } catch {
-      // No clipboard here (a page served without HTTPS has none): the link is there to select.
-    }
-  }
 
   return (
     // In its own tab, which names it; the members and the links each a card with its title.
@@ -235,7 +227,7 @@ export function TripSharing({
                 <Button onClick={() => copy(address)}>{t.copy}</Button>
               </Flex>
               <Field.HelperText>{t.linkHints[link.permission]}</Field.HelperText>
-              {copied && <Text role="status">{t.copied}</Text>}
+              {copyStatus}
             </Field.Root>
           )}
           {failure("links")}
