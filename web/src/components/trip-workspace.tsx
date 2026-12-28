@@ -9,9 +9,11 @@ import { PageStack } from "./layout.tsx";
 import { Tabs } from "./tabs.tsx";
 
 /**
- * Where the five tabs do not fit next to each other with their icons in front (a phone, and the tabs' part of a small
- * laptop's screen): each icon above its name, the tabs together as wide as the list.
+ * The width up to which the five tabs do not fit next to each other with their icons in front: they need 460 px (28.75rem)
+ * in Dutch, the longest language, and the rest is room for a wider font. A 1280 px screen gives them 493 px.
  */
+const narrowTabs = "@container (max-width: 30rem)";
+/** A tab in such a narrow list (a phone, a small laptop): its icon above its name, the tabs together as wide as the list. */
 const narrowTab = { flexDirection: "column", gap: "0.5", flexGrow: "1", h: "auto", px: "1", py: "1.5" } as const;
 
 /**
@@ -84,7 +86,7 @@ export function TripWorkspace({
             return (
               // The focus ring inside the tab: the list's own scrolling would cut off one outside it.
               // Never narrower than its icon and name: the list scrolls when they do not fit.
-              <Tabs.Trigger key={value} value={value} flexShrink="0" _focusVisible={{ outlineOffset: "-2px" }} _icon={{ boxSize: "4" }} css={{ "@container (max-width: 29rem)": narrowTab }}>
+              <Tabs.Trigger key={value} value={value} flexShrink="0" _focusVisible={{ outlineOffset: "-2px" }} _icon={{ boxSize: "4" }} css={{ [narrowTabs]: narrowTab }}>
                 <Icon />
                 {label}
               </Tabs.Trigger>
