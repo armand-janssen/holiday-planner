@@ -529,7 +529,8 @@ test("popups lie in a layer above the map's own buttons, which moves with the ma
   const layer = popup.parentElement!.parentElement!;
   expect(layer).not.toBe(tiles);
   const wholeTrip = [...container.querySelectorAll("button")].find((button) => button.textContent === en.map.wholeTrip)!;
-  expect(Number(layer.style.zIndex)).toBeGreaterThan(Number(getComputedStyle(wholeTrip).zIndex));
+  expect(getComputedStyle(wholeTrip).zIndex).toBe("1001");
+  expect(Number(layer.style.zIndex)).toBeGreaterThan(1001);
   const leaflet = setView.mock.contexts[0] as L.Map;
   leaflet.panBy([30, 40], { animate: false });
   expect(L.DomUtil.getPosition(tiles)).toEqual(L.point(-30, -40));
