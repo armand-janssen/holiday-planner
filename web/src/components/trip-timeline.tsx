@@ -14,6 +14,7 @@ import { CrossingFacts } from "./crossing-facts.tsx";
 import { HeaderImage } from "./header-image.tsx";
 import { Card, cardStrip, Chip, CompactList, Connector, EmptyState, ListRow, RowFacts, SectionCard, SectionHeading, SubHeading, Timeline, TimelineStep } from "./layout.tsx";
 import { LegFacts, legName, LegsTotal, LegTimesNote } from "./leg-facts.tsx";
+import { StayChips, StayNotice } from "./option-chips.tsx";
 import { usePoiCategories } from "./poi-categories.tsx";
 import { useActionLabels } from "./provider.tsx";
 import type { ShownKind, ShownPlace } from "./trip-selection.tsx";
@@ -42,7 +43,7 @@ type Props = {
  * The Timeline tab of a trip (FR-83): the journey from home through each stay and crossing in date
  * order back home (`tripTimeline`). Each leg is a connector with the travel mode's icon and its numbers
  * (`LegFacts`); each stay a card with its name as the link to its page, its type, dates and nights,
- * its stored picture and its POIs per day; each crossing a card with its harbours as the link to
+ * how it stands with its options (`StayChips`), its stored picture and its POIs per day; each crossing a card with its harbours as the link to
  * its page and its facts (`CrossingFacts`); each gap the nights neither has, with, unless
  * `readOnly`, the ways to add a stay and a crossing there. Home again last, with the total of the legs.
  * Without stays and crossings, the empty state.
@@ -90,7 +91,7 @@ export function TripTimeline({ trip, stays, crossings, pois, legs, error, readOn
   const cardTitle = (name: string, page: string, showOnMap: () => void) => (
     <Flex direction={actionBelow ? { base: "column", sm: "row" } : "row"} align={actionBelow ? { base: "start", sm: "center" } : "center"} gap="2">
       <SectionHeading inCard flex="1" minW="0" overflowWrap="anywhere">
-        <Link asChild>
+        <Link asChild overflowWrap="anywhere">
           <NextLink href={`/trips/${trip.id}/${page}`}>{name}</NextLink>
         </Link>
       </SectionHeading>
@@ -117,11 +118,13 @@ export function TripTimeline({ trip, stays, crossings, pois, legs, error, readOn
           />
         )}
         {cardTitle(stay.place.name, `stays/${stay.id}`, () => onShowOnMap(stay.id, "stay"))}
-        <RowFacts columnGap="2" rowGap="1">
+        <RowFacts align="center" columnGap="2" rowGap="1">
           <Chip>{messages.stays.types[stay.type]}</Chip>
           <Chip>{formatDateRange(stay.arrivalDate, stay.departureDate, locale)}</Chip>
           <Chip>{count(t.night, t.nights, nights)}</Chip>
+          <StayChips stay={stay} messages={messages.stays} />
         </RowFacts>
+        <StayNotice stay={stay} messages={messages.stays} />
         {groups.map(({ day, name, planned }) => (
           <Stack key={day} gap="1">
             <SubHeading size="xs" color="fg.muted">

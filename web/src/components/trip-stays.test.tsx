@@ -1,7 +1,9 @@
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import type { Stay } from "@holiday-planner/shared";
+import { AVAILABILITIES, type Stay, type StayOption } from "@holiday-planner/shared";
 import { afterEach, expect, test } from "vitest";
 import en from "../../../locales/en.json";
+import nl from "../../../locales/nl.json";
+import type { Locale } from "../messages.ts";
 import { withOption } from "../test/with-option.ts";
 import { Provider } from "./provider.tsx";
 import { TripStays } from "./trip-stays.tsx";
@@ -9,10 +11,10 @@ import { TripStays } from "./trip-stays.tsx";
 afterEach(cleanup);
 
 const stay = (id: string, name: string, type: Stay["type"]): Stay => withOption({ id, type, place: { name, lat: 52, lon: 4.5, osm: null, address: null, mapsQuery: null }, arrivalDate: "2026-07-05", departureDate: "2026-07-08" });
-const show = (stays: Stay[], readOnly = false, theme: "default" | "beach" = "default") =>
+const show = (stays: Stay[], readOnly = false, theme: "default" | "beach" = "default", locale: Locale = "en") =>
   render(
     <Provider theme={theme}>
-      <TripStays tripId="7" stays={stays} readOnly={readOnly} locale="en" showOnMap={en.timeline.showOnMap} messages={en} />
+      <TripStays tripId="7" stays={stays} readOnly={readOnly} locale={locale} showOnMap={en.timeline.showOnMap} messages={{ en, nl }[locale]} />
     </Provider>,
   );
 /** The shared block an element is part of (layout.tsx). */
@@ -53,7 +55,7 @@ test("no stays is the shared empty state, with the first stay to add; a reader i
 
 /** How many match as it is seen, not the same text for a screen reader a moment later. */
 const seen = { ignore: "[role=status]" };
-const six = [stay("1", "De Berk", "camping"), stay("2", "Hotel Maas", "hotel"), stay("3", "Tromsø", "camping"), stay("4", "Bij Anna", "bnb"), stay("5", "Fjord", "hotel"), { ...stay("6", "Huisje", "camping"), place: { ...stay("6", "Huisje", "camping").place, address: "Maasweg 1" } }];
+const six = [stay("1", "De Berk", "camping"), stay("2", "Hotel Maas", "hotel"), stay("3", "Tromsø", "camping"), stay("4", "Bij Anna", "bnb"), stay("5", "Fjord", "hotel"), withOption({ ...stay("6", "Huisje", "camping"), place: { ...stay("6", "Huisje", "camping").place, address: "Maasweg 1" } })];
 const names = () => screen.queryAllByRole("listitem").map((row) => within(row).getAllByRole("link")[0]!.textContent);
 
 test("from 6 stays the list can be searched and filtered by type, by a reader too; one button clears both", async () => {
@@ -81,4 +83,55 @@ test("from 6 stays the list can be searched and filtered by type, by a reader to
   fireEvent.click(screen.getByRole("button", { name: "Clear filters" }));
   expect(names()).toHaveLength(6);
   expect(type.textContent).toBe("Type");
+});
+
+const other = (name: string, facts: Partial<StayOption> = {}): StayOption => ({ id: `9${name}`, chosen: false, type: "hotel", place: { name, lat: 3, lon: 4, osm: null, address: null, mapsQuery: null }, priceCents: null, notes: null, url: null, availability: null, ...facts });
+/** The chips after the type and the dates. */
+const chips = () => [...screen.getByRole("listitem").querySelectorAll('[data-block="chip"]')].slice(2);
+const notice = () => screen.queryByRole("listitem")?.querySelector('[data-block="notice"]')?.textContent;
+
+test.each([
+  ["en", ["Asked", "Available", "Full", "Booked"], "3 options", "Another option is booked."],
+  ["nl", ["Aangevraagd", "Beschikbaar", "Vol", "Geboekt"], "3 opties", "Een andere optie is geboekt."],
+] as const)("a stay's row shows in %s, to a reader too, how it stands with its chosen option and how many it has", (locale, texts, number, booked) => {
+  const berk = stay("3", "De Berk", "camping");
+  for (const [index, availability] of AVAILABILITIES.entries()) {
+    show([withOption(berk, { availability })], true, "default", locale);
+    expect(chips().map((chip) => chip.textContent)).toEqual([texts[index]]);
+    // Full is a warning, by its sign too, and is said once.
+    expect(chips()[0]!.querySelectorAll("svg")).toHaveLength(availability === "full" ? 1 : 0);
+    expect(notice()).toBeUndefined();
+    cleanup();
+    show([withOption(berk, { availability }, [other("Maas"), other("Rijn", { availability: "booked" })])], true, "default", locale);
+    expect(chips().map((chip) => chip.textContent)).toEqual([texts[index], number]);
+    expect(notice()).toBe(availability === "booked" ? undefined : booked);
+    cleanup();
+  }
+  // Nothing filled in; and what another option has is not the stay's.
+  show([berk], true, "default", locale);
+  expect(chips()).toEqual([]);
+  cleanup();
+  show([withOption(berk, {}, [other("Maas", { availability: "full" }), other("Rijn")])], true, "default", locale);
+  expect(chips().map((chip) => chip.textContent)).toEqual([number]);
+  expect(notice()).toBeUndefined();
+});
+
+test.each([
+  ["en", "also: "],
+  ["nl", "ook: "],
+] as const)("a stay found only by an option that is not chosen says which, in %s; found by its chosen one it does not", (locale, also) => {
+  const field = () => screen.getByRole("textbox");
+  show([...six.slice(1), withOption(stay("1", "De Berk", "camping"), {}, [other("Camping $& B", { notes: "Near the lake" }), other("Lakeside")])], true, "default", locale);
+  const texts = () => screen.queryAllByRole("listitem").map((row) => within(row).queryByText(new RegExp(`^${also}`))?.textContent);
+  expect(texts()).toEqual(Array(6).fill(undefined));
+  fireEvent.change(field(), { target: { value: "LAKE" } });
+  expect(names()).toEqual(["De Berk"]);
+  expect(texts()).toEqual([`${also}Camping $& B`]);
+  fireEvent.change(field(), { target: { value: "lakeside" } });
+  expect(texts()).toEqual([`${also}Lakeside`]);
+  fireEvent.change(field(), { target: { value: "berk" } });
+  expect(names()).toEqual(["De Berk"]);
+  expect(texts()).toEqual([undefined]);
+  fireEvent.change(field(), { target: { value: "berk lakeside" } });
+  expect(names()).toEqual([]);
 });
