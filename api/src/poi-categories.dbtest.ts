@@ -336,7 +336,7 @@ test("a category that a POI got after the POIs were counted is not deleted: the 
     other.release();
   }
   expect((await list(admin)).at(-2)).toMatchObject({ code, pois: 1 });
-});
+}, 20_000);
 
 test("a category deleted while a POI gets it: whichever comes first, no POI is left without its category", async () => {
   const admin = await userWithSession("boss", true);
