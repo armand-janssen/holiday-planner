@@ -1,6 +1,7 @@
 import { expect, type Page } from "@playwright/test";
 import en from "../../locales/en.json" with { type: "json" };
-import { createTrip, createUser, expectNoSidewaysScroll, logIn, openTab, test } from "../helpers.ts";
+import nl from "../../locales/nl.json" with { type: "json" };
+import { createTrip, createUser, expectNoSidewaysScroll, expectTabsFit, logIn, openTab, test } from "../helpers.ts";
 
 test.use({ locale: "en-GB" });
 
@@ -172,3 +173,24 @@ test("after the browser's Back and Forward the tab of the address is shown", asy
   await expect(tab(page, en.timeline.title)).toHaveAttribute("aria-selected", "true");
   await expect(main(page).getByRole("list", { name: en.timeline.label })).toBeVisible();
 });
+
+// 1024 px is no phone, but there the tabs have only two fifths of the page. From 514 px (a list of 482 px, just over the
+// 30rem of trip-workspace.tsx) and at 1280 px the icons are in front of the names.
+for (const [language, messages] of Object.entries({ nl, en })) {
+  test(`in ${language} no tab scrolls the page sideways and the tabs show their icons and names apart, from a narrow phone to a laptop`, async ({ page, request }, testInfo) => {
+    const tripUrl = await trip(page, request, testInfo);
+    expect((await page.request.put("/api/auth/me", { data: { language } })).status()).toBe(200);
+    await page.goto(tripUrl);
+    // The nights without a stay, with both buttons to fill them.
+    await expect(main(page).getByRole("link", { name: messages.timeline.addCrossingHere }).first()).toBeVisible();
+    for (const name of [messages.timeline.title, messages.route.title, messages.stays.title, messages.pois.title, messages.sharing.title]) {
+      await openTab(page, name);
+      for (const width of [320, 360, 390, 514, 1024, 1280]) {
+        await page.setViewportSize({ width, height: 844 });
+        await expect(tab(page, name)).toHaveCSS("flex-direction", width === 514 || width === 1280 ? "row" : "column");
+        await expectNoSidewaysScroll(page);
+        await expectTabsFit(page);
+      }
+    }
+  });
+}

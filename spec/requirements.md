@@ -340,7 +340,8 @@ points of interest (museum, other city, village, winery etc.), and by assigning 
   A main action and a form's buttons always show
   their text, and every action without an icon its text in every theme. The icons are Lucide's,
   bundled with the app: for edit, delete, remove, add, refresh, close, search, open in Google Maps,
-  whole trip, back and the four tabs of the trip page (next to their text), and in lists for each kind of
+  whole trip, back and the tabs of the trip page (next to their text, or above it where the tabs do not
+  fit next to each other that way, as on a phone), and in lists for each kind of
   place (home and each stay type: the icon closest to its marker's shape; a POI: its category's
   icon, which its marker shows too) and each travel mode; each is chosen once, in one module.
   The look reaches every screen through the shared components and Chakra UI's tokens and recipes,
