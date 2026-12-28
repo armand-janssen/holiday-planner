@@ -90,5 +90,8 @@ const server = createServer(
     pictures,
   }),
 );
+// Never close an idle connection: the web app's proxy never does either, so after Node's default of
+// 5 seconds it could reuse one just as it closes here, and that request failed (ECONNRESET).
+server.keepAliveTimeout = 0;
 server.listen(port, () => console.log(`api listening on ${port}`));
 process.on("SIGTERM", () => server.close(() => process.exit(0)));
