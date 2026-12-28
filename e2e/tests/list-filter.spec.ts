@@ -52,9 +52,12 @@ async function longTrip(page: Page, request: Parameters<typeof createUser>[0], t
 test("the POIs are searched and filtered by category and stay together; the filters stay when another tab is opened, one button clears them, and nothing is asked for", async ({ page, request }, testInfo) => {
   const phone = testInfo.project.name === "phone";
   const { tripUrl, stayIds } = await longTrip(page, request, testInfo);
+  // The page asks for the driving times by itself once it runs, on a slow machine after the network has been idle.
+  const legs = page.waitForResponse((response) => response.url().endsWith("/legs"));
   await page.goto(`${tripUrl}?tab=pois`);
   await expect(listed(page)).toHaveCount(12);
   await expect(clear(page)).toHaveCount(0);
+  await legs;
   await page.waitForLoadState("networkidle");
   const asked: string[] = [];
   page.on("request", (request) => new URL(request.url()).pathname.startsWith("/api/") && asked.push(request.url()));
