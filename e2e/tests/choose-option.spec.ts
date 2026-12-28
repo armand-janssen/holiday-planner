@@ -50,17 +50,21 @@ async function tripWithStay(page: Page, user: { username: string; password: stri
   };
   await api("PUT", `${trip}/home`, { name: "Thuis", lat: 52.3, lon: 4.9 });
   const { id, options } = await api("POST", `${trip}/stays`, { ...campingA, arrivalDate: "2026-07-12", departureDate: "2026-07-16" });
-  await api("POST", `${trip}/pois`, { place: { name: "Museum", lat: 52.42, lon: 4.9 }, category: "museum", source: "coordinates", stayId: id });
-  return { trip, stay: `${trip}/stays/${id}`, chosenId: options[0].id as string, api };
+  const museum = await api("POST", `${trip}/pois`, { place: { name: "Museum", lat: 52.42, lon: 4.9 }, category: "museum", source: "coordinates", stayId: id });
+  return { trip, stay: `${trip}/stays/${id}`, chosenId: options[0].id as string, museum: `${trip}/pois/${museum.id}`, api };
 }
 
-test("three places for the same nights: the first turns out to be full, another is chosen and the whole plan follows, but for the POI's day; the first is back as it was when chosen again", async ({ page, request }, testInfo) => {
-  const { trip, stay } = await tripWithStay(page, await createUser(request, testInfo, "choose"));
+// The day of the stay that the museum is planned on, and the POIs on it.
+const day = new Intl.DateTimeFormat("en", { dateStyle: "medium", timeZone: "UTC" }).format(new Date("2026-07-14"));
+const planned = (page: Page) => main(page).getByRole("list", { name: day }).getByRole("listitem");
+/** The POIs of the stay with their travel times. */
+const travelTimes = (page: Page) => main(page).getByRole("list", { name: en.pois.title, exact: true });
+
+test("three places for the same nights: the first turns out to be full, another is chosen on the map and the stay's page follows, but for the POI's day", async ({ page, request }, testInfo) => {
+  const { stay } = await tripWithStay(page, await createUser(request, testInfo, "choose"));
   await page.goto(stay);
-  const day = new Intl.DateTimeFormat("en", { dateStyle: "medium", timeZone: "UTC" }).format(new Date("2026-07-14"));
-  const planned = main(page).getByRole("list", { name: day }).getByRole("listitem");
   await main(page).getByRole("combobox", { name: named(en.days.dayOf, "Museum") }).selectOption({ label: day });
-  await expect(planned).toHaveText([/^Museum/]);
+  await expect(planned(page)).toHaveText([/^Museum/]);
 
   // Camping A gets an example photo.
   await photo(page).getByRole("button", { name: en.examplePhoto.find }).click();
@@ -84,8 +88,7 @@ test("three places for the same nights: the first turns out to be full, another 
   await expect(markers(page)).toHaveCount(4);
   await expect.poll(() => outOfSight(page)).toEqual([]);
   for (const [name, signs] of [["Camping A", 0], ["Camping B", 1], ["Hotel C", 1]] as const) await expect(marker(page, name).locator("circle")).toHaveCount(signs);
-  const travelTimes = main(page).getByRole("list", { name: en.pois.title, exact: true });
-  await expect(travelTimes).toContainText("2.0 km");
+  await expect(travelTimes(page)).toContainText("2.0 km");
 
   // They call: A is full.
   await button(page, t.edit).click();
@@ -103,8 +106,8 @@ test("three places for the same nights: the first turns out to be full, another 
   await expect(rows(page)).toHaveText([/^Camping A.*Full/, /^Camping BChosen.*Available/, /^Hotel C.*Full/]);
   await expect(main(page).getByText(t.chosenFull)).toHaveCount(0);
   // The POI is on its day, now 8 km away; and there is no photo of A.
-  await expect(planned).toHaveText([/^Museum/]);
-  await expect(travelTimes).toContainText("8.0 km");
+  await expect(planned(page)).toHaveText([/^Museum/]);
+  await expect(travelTimes(page)).toContainText("8.0 km");
   await expect(photo(page).getByRole("button", { name: en.examplePhoto.find })).toBeVisible();
   await expect(photo(page).getByRole("img")).toHaveCount(0);
   await expect(marker(page, "Camping A").locator("circle")).toHaveCount(1);
@@ -113,6 +116,18 @@ test("three places for the same nights: the first turns out to be full, another 
   const asked = page.waitForRequest("**/api/routes/isochrone");
   await button(page, en.reachability.show).click();
   expect((await asked).postDataJSON().location).toEqual({ lat: 52.5, lon: 4.9 });
+
+});
+
+test("the whole trip follows the option that is chosen; the first is back as it was, photo and all, when it is chosen again", async ({ page, request }, testInfo) => {
+  const { trip, stay, museum, api } = await tripWithStay(page, await createUser(request, testInfo, "choose"));
+  await api("PUT", `${museum}/day`, { day: "2026-07-14" });
+  // Camping A has an example photo, and Camping B is chosen.
+  const { photos } = (await api("POST", `${stay}/example-photo/search`)) as { photos: { id: number; photographer: string }[] };
+  await api("PUT", `${stay}/example-photo`, { id: photos.find(({ photographer }) => photographer === "Anna de Vries")!.id });
+  const { id } = await api("POST", `${stay}/options`, campingB);
+  await api("POST", `${stay}/options`, hotelC);
+  await api("POST", `${stay}/options/${id}/choose`);
 
   // The trip: the timeline with its drives and total, the map, the route tool, the stays and the POIs.
   await page.goto(trip);
@@ -140,14 +155,15 @@ test("three places for the same nights: the first turns out to be full, another 
 
   // Room at A after all: chosen in its row, it is as it was, and so is the plan.
   await page.goto(stay);
+  await expect(heading(page)).toHaveText("Camping B");
   await button(page, named(t.chooseNamed, "Camping A")).click();
   await expect(heading(page)).toHaveText("Camping A");
   await expect(rows(page).first()).toContainText("Pitch 12");
   await expect(rows(page).first()).toContainText("€100.00 (€25.00 per night)");
   await expect(photo(page).locator("figcaption")).toContainText("Anna de Vries");
   await expect.poll(() => photo(page).getByRole("img").evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth)).toBe(320);
-  await expect(travelTimes).toContainText("2.0 km");
-  await expect(planned).toHaveText([/^Museum/]);
+  await expect(travelTimes(page)).toContainText("2.0 km");
+  await expect(planned(page)).toHaveText([/^Museum/]);
   await page.goto(trip);
   await expect(timeline.getByRole("heading", { name: "Camping A" })).toBeVisible();
   await expect(timeline.locator('img[src*="/example-photo/"]')).toHaveCount(1);
