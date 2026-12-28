@@ -1,7 +1,7 @@
 "use client";
 
 import { Box, Flex, Text } from "@chakra-ui/react";
-import { MAX_OPTIONS, chosenOption, type Coordinates, type Me, type Place, type Poi, type Stay, type StayOption, type TravelMode, type TripDates } from "@holiday-planner/shared";
+import { MAX_OPTIONS, chosenOption, type Coordinates, type CrossingDates, type Me, type Place, type Poi, type Stay, type StayDates, type StayOption, type TravelMode, type TripDates } from "@holiday-planner/shared";
 import { useEffect, useRef, useState } from "react";
 import type { Locale, Messages } from "../messages.ts";
 import { actionIcons } from "../icons.ts";
@@ -25,6 +25,8 @@ import { useRemoval } from "../use-removal.ts";
 export function StayActions({
   tripId,
   trip,
+  stays,
+  crossings,
   stay,
   around,
   travelMode,
@@ -38,6 +40,9 @@ export function StayActions({
   tripId: string;
   /** The trip's dates, which the form's date fields offer. */
   trip?: TripDates;
+  /** The dates of the trip's stays and crossings: what a stay without dates starts with when it gets them. */
+  stays?: StayDates[];
+  crossings?: CrossingDates[];
   stay: Stay;
   /** The places the journey comes from to the stay and goes on to, and how the trip drives: what its options are compared by. */
   around: { before: Place | null; after: Place | null };
@@ -87,7 +92,7 @@ export function StayActions({
       <Box ref={form} tabIndex={-1} outline="none">
         <PageStack>
           {option && <SectionHeading>{option === "new" ? t.newOption : t.editOption}</SectionHeading>}
-          <StayForm tripId={tripId} trip={trip} stay={stay} option={option} pois={option ? [] : pois} tileUrl={tileUrl} messages={messages} locale={locale} onCancel={stop} />
+          <StayForm tripId={tripId} trip={trip} stays={stays} crossings={crossings} stay={stay} option={option} pois={option ? [] : pois} tileUrl={tileUrl} messages={messages} locale={locale} onCancel={stop} />
         </PageStack>
       </Box>
     );

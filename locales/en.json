@@ -353,6 +353,8 @@
     "removeConfirmed": "Remove stay",
     "datesConfirmPoi": "With these dates the stay no longer has the day 1 POI is planned on. It is kept and gets no day.",
     "datesConfirmPois": "With these dates the stay no longer has the days {count} POIs are planned on. They are kept and get no day.",
+    "noDatesConfirmPoi": "Without dates the stay no longer has the day 1 POI is planned on. It is kept and gets no day.",
+    "noDatesConfirmPois": "Without dates the stay no longer has the days {count} POIs are planned on. They are kept and get no day.",
     "datesConfirmed": "Save stay",
     "cancel": "Cancel",
     "search": "Search stays",

@@ -239,3 +239,14 @@ test("a stay without dates has the normal marker of its type on its own map, wit
   );
   expect(markers().map((marker) => marker?.split(" ")[0])).toEqual(["camping", "poi-shop"]);
 });
+
+test("the edit form of a stay without dates gets the trip's stays and crossings: its dates start after them", async () => {
+  render(
+    <Provider>
+      <StayActions tripId="7" trip={{ startDate: "2026-07-04", endDate: "2026-07-18" }} stays={[{ arrivalDate: "2026-07-04", departureDate: "2026-07-08" }]} crossings={[{ departureDate: "2026-07-08", arrivalDate: "2026-07-09" }]} stay={{ ...berk, arrivalDate: null, departureDate: null }} around={{ before: null, after: null }} travelMode="car" pois={[]} tileUrl="http://tiles.test/{z}/{x}/{y}.png" messages={en} locale="en" isochroneMaxMinutes={{ "driving-car": 60, "cycling-regular": 60, "foot-walking": 30 }} />
+    </Provider>,
+  );
+  click("Edit");
+  fireEvent.click(screen.getByRole("checkbox", { name: en.stays.noDatesYet }));
+  expect((await screen.findByLabelText<HTMLInputElement>("Arrival date")).value).toBe("2026-07-09");
+});
