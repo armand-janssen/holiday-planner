@@ -169,7 +169,9 @@ points of interest (museum, other city, village, winery etc.), and by assigning 
   chosen before is still shown and can be removed). No result, a time-out, too many requests or
   any other failure is one line in the chooser and never fails viewing or saving a place. A choice
   whose answer does not arrive may still have been stored: the chooser then reads the place's
-  example photo once, and the place shows it when there is one.
+  example photo once, and the place shows it when there is one. A photo whose file cannot be loaded (such as
+  one missing after a restore) is left out, and who may edit reads that it cannot be shown and can
+  choose another or remove it.
 
 ### 4.3 Routing and travel times
 - FR-20: If the trip has a home location, the app calculates the routes
@@ -338,7 +340,8 @@ points of interest (museum, other city, village, winery etc.), and by assigning 
   A main action and a form's buttons always show
   their text, and every action without an icon its text in every theme. The icons are Lucide's,
   bundled with the app: for edit, delete, remove, add, refresh, close, search, open in Google Maps,
-  whole trip, back and the four tabs of the trip page (next to their text), and in lists for each kind of
+  whole trip, back and the tabs of the trip page (next to their text, or above it where the tabs do not
+  fit next to each other that way, as on a phone), and in lists for each kind of
   place (home and each stay type: the icon closest to its marker's shape; a POI: its category's
   icon, which its marker shows too) and each travel mode; each is chosen once, in one module.
   The look reaches every screen through the shared components and Chakra UI's tokens and recipes,
@@ -473,7 +476,8 @@ points of interest (museum, other city, village, winery etc.), and by assigning 
   store and backup), but in Pixabay's 1280 px size (at most 2 MB), one per trip, removed with
   the trip, and shown with the credit "Header photo:
   {photographer} / Pixabay" (with the link of FR-19) on a solid band over the photo. A reader sees
-  it. Without `PIXABAY_API_KEY` the action is not offered and the theme's photo shows; a photo
+  it. When its file cannot be loaded there is no image, and who may edit reads so, as in FR-19.
+  Without `PIXABAY_API_KEY` the action is not offered and the theme's photo shows; a photo
   chosen before still shows and can be removed. The photos of the seven themes that have one are picked once from
   Pixabay and served by the app itself (`/themes/<theme>.jpg`, 1280 × 640 px, under 250 kB), each
   shown in the strip at a height chosen for it so the strip shows what the theme is; their
@@ -625,7 +629,9 @@ points of interest (museum, other city, village, winery etc.), and by assigning 
   be stored, is not stored, and the place's details are cached without it; on a refresh the place
   keeps the picture it had. The budget bounds the folder, not the disk: the disk needs about
   (`BACKUP_KEEP_DAYS` + 2) times it free, as each daily backup copies the folder. Details whose picture
-  file cannot be read are forgotten, so the next view fetches them anew. At its start and then
+  file cannot be read are forgotten, so the next view fetches them anew. A chosen example or header photo
+  whose file is missing is never forgotten by the app: an empty or wrongly mounted folder looks the same,
+  and a choice does not come back by itself. At its start and then
   daily the API removes the pictures and leftover partial files in the folder that no place picture
   or example or header photo (FR-19, FR-82) names and that are over an hour old, such as those a
   crash, a failed removal or a restore left behind, so they do not go into every backup (NFR-13);

@@ -28,7 +28,7 @@ type Props = {
  * the app stored, labelled "Example photo: {photographer} / Pixabay" with a link to its page on
  * Pixabay; for someone who may edit, buttons to choose another or remove it, or, without a photo,
  * to find one when photos can be searched. Shows nothing when there is nothing to show; a photo
- * that cannot be loaded is left out.
+ * that cannot be loaded is left out, and someone who may edit is told so.
  */
 export function ExamplePhoto({ path, state, name, locale, canEdit, messages }: Props) {
   const t = messages.examplePhoto;
@@ -48,6 +48,7 @@ export function ExamplePhoto({ path, state, name, locale, canEdit, messages }: P
           credit={<PhotoCredit label={t.label} photo={shown} source={t.source} />}
         />
       )}
+      {photo && broken && <Text role="status">{t.broken}</Text>}
       {canEdit && (
         <Flex wrap="wrap" gap="2">
           {state.available && (

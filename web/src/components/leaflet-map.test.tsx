@@ -514,6 +514,29 @@ describe("a new place on the map", () => {
   });
 });
 
+test("popups lie in a layer above the map's own buttons, which moves with the map", async () => {
+  // The map of jsdom has no size, and Leaflet pans only within it.
+  vi.spyOn(L.Map.prototype, "getSize").mockImplementation(() => L.point(390, 320));
+  const setView = vi.spyOn(L.Map.prototype, "setView");
+  const { container } = render(
+    <Provider>
+      <LeafletMap tileUrl="http://tiles.test/{z}/{x}/{y}.png" messages={en.map} markers={[{ kind: "place", place: museum }]} wholeTrip />
+    </Provider>,
+  );
+  fireEvent.click(container.querySelector(".leaflet-marker-icon")!);
+  const popup = await waitFor(() => container.querySelector(".leaflet-popup") as HTMLElement);
+  const tiles = container.querySelector(".leaflet-tile-pane")!.parentElement!;
+  const layer = popup.parentElement!.parentElement!;
+  expect(layer).not.toBe(tiles);
+  const wholeTrip = [...container.querySelectorAll("button")].find((button) => button.textContent === en.map.wholeTrip)!;
+  expect(getComputedStyle(wholeTrip).zIndex).toBe("1001");
+  expect(Number(layer.style.zIndex)).toBeGreaterThan(1001);
+  const leaflet = setView.mock.contexts[0] as L.Map;
+  leaflet.panBy([30, 40], { animate: false });
+  expect(L.DomUtil.getPosition(tiles)).toEqual(L.point(-30, -40));
+  expect(L.DomUtil.getPosition(layer)).toEqual(L.point(-30, -40));
+});
+
 test("a marker chosen elsewhere on the page (selected) is shown with its popup open and its map scrolled into view; choosing it again does it again", async () => {
   const scrolled = vi.fn();
   Element.prototype.scrollIntoView = scrolled;
