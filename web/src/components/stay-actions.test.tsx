@@ -6,6 +6,7 @@ import nl from "../../../locales/nl.json";
 import { loadPage } from "../navigate.ts";
 import type { PlaceMap } from "./place-map.tsx";
 import { Provider } from "../test/poi-categories.tsx";
+import { tick } from "../test/tick.ts";
 import { withOption } from "../test/with-option.ts";
 import { StayActions } from "./stay-actions.tsx";
 
@@ -247,6 +248,6 @@ test("the edit form of a stay without dates gets the trip's stays and crossings:
     </Provider>,
   );
   click("Edit");
-  fireEvent.click(screen.getByRole("checkbox", { name: en.stays.noDatesYet }));
+  await tick(screen.getByRole("checkbox", { name: en.stays.noDatesYet }));
   expect((await screen.findByLabelText<HTMLInputElement>("Arrival date")).value).toBe("2026-07-09");
 });

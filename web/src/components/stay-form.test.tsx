@@ -1,10 +1,11 @@
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { Poi, Stay, WithDates } from "@holiday-planner/shared";
 import { afterEach, expect, test, vi } from "vitest";
 import en from "../../../locales/en.json";
 import nl from "../../../locales/nl.json";
 import type { Locale } from "../messages.ts";
 import { loadPage } from "../navigate.ts";
+import { tick } from "../test/tick.ts";
 import { clearTypedBeforeReady, typedBeforeReady } from "../test/typed-before-ready.tsx";
 import { withOption } from "../test/with-option.ts";
 import { Provider } from "./provider.tsx";
@@ -43,11 +44,6 @@ function open(stay?: Stay, answer: () => Promise<Response> = async () => Respons
 const field = (label: string) => screen.getByLabelText(label) as HTMLInputElement;
 const fill = (label: string, value: string) => fireEvent.change(field(label), { target: { value } });
 const click = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
-/**
- * Ticks or clears a checkbox and waits until it has settled. Its library puts the box right in effects that run a moment after the form
- * is made and after each change: a click before that is undone. A browser runs them before the next click, a test does not (#240).
- */
-const tick = (input: HTMLElement) => act(async () => void fireEvent.click(input));
 /** The message that belongs to the field `label`, and whether the field is marked as wrong. */
 function messageAt(label: string) {
   const ids = (field(label).getAttribute("aria-describedby") ?? "").split(" ");
