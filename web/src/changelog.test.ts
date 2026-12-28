@@ -16,9 +16,13 @@ test("every entry of the changelog has a text in both languages, and a date with
   }
 });
 
-test("the entries are newest first", () => {
-  const dates = entries.flatMap(({ date }) => date ?? []);
+test("the entries are newest first, those without a date on top", () => {
+  const dates = entries.map(({ date }) => date ?? "without a date");
   expect(dates).toEqual(dates.toSorted().reverse());
+});
+
+test("no text is in the list twice", () => {
+  for (const locale of ["nl", "en"] as const) expect(new Set(entries.map((entry) => entry[locale])).size).toBe(entries.length);
 });
 
 test("no text refers to a ticket, a pull request or a requirement", () => {
