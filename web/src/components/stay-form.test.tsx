@@ -5,6 +5,7 @@ import en from "../../../locales/en.json";
 import nl from "../../../locales/nl.json";
 import type { Locale } from "../messages.ts";
 import { loadPage } from "../navigate.ts";
+import { tick } from "../test/tick.ts";
 import { clearTypedBeforeReady, typedBeforeReady } from "../test/typed-before-ready.tsx";
 import { withOption } from "../test/with-option.ts";
 import { Provider } from "./provider.tsx";
@@ -440,13 +441,13 @@ test.each([["en", en], ["nl", nl]] as const)("a new stay has the choice for no d
   fill(messages.places.name, "De Berk");
   fill(t.arrivalDate, "2026-07-08");
   fill(t.departureDate, "2026-07-12");
-  fireEvent.click(choice());
+  await tick(choice());
   await waitFor(() => expect(screen.queryByLabelText(t.arrivalDate)).toBeNull());
   expect(screen.queryByLabelText(t.departureDate)).toBeNull();
-  fireEvent.click(choice());
+  await tick(choice());
   await waitFor(() => expect(field(t.arrivalDate).value).toBe("2026-07-08"));
   expect(field(t.departureDate).value).toBe("2026-07-12");
-  fireEvent.click(choice());
+  await tick(choice());
   await waitFor(() => expect(screen.queryByLabelText(t.arrivalDate)).toBeNull());
   click(messages.places.save);
   await waitFor(() => expect(loadPage).toHaveBeenCalledWith("/trips/7?tab=stays"));
@@ -463,7 +464,7 @@ test("a new stay without dates opens the Stays tab, also from a gap of the timel
     );
     expect(dates()).toEqual(["2026-07-06", "2026-07-08"]);
     if (noDates) {
-      fireEvent.click(screen.getByRole("checkbox", { name: "No dates yet" }));
+      await tick(screen.getByRole("checkbox", { name: "No dates yet" }));
       await waitFor(() => expect(screen.queryByLabelText("Arrival date")).toBeNull());
     }
     fill("Coordinates", "52.3600, 4.8852");
@@ -490,7 +491,7 @@ function openExisting(stay: Stay, { stays = [last], pois = [], messages = en, lo
   return fetchMock;
 }
 const toggle = async (messages = en, on: boolean) => {
-  fireEvent.click(choice(messages));
+  await tick(choice(messages));
   await waitFor(() => expect(screen.queryByLabelText(messages.stays.arrivalDate) === null).toBe(on));
 };
 

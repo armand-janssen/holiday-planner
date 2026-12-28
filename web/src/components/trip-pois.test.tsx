@@ -5,6 +5,7 @@ import en from "../../../locales/en.json";
 import nl from "../../../locales/nl.json";
 import type { Locale } from "../messages.ts";
 import { Provider } from "../test/poi-categories.tsx";
+import { tick } from "../test/tick.ts";
 import { withOption } from "../test/with-option.ts";
 import { TripPois } from "./trip-pois.tsx";
 
@@ -140,8 +141,6 @@ const atBerk = "De Berk (Jul 5, 2026 – Jul 8, 2026)";
 const atMaas = "Maas (Jul 10, 2026 – Jul 12, 2026)";
 const press = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
 const box = (name: string) => screen.getByRole<HTMLInputElement>("checkbox", { name });
-/** Ticks or clears a checkbox, which answers a moment after the click. */
-const tick = (input: HTMLElement) => act(async () => void fireEvent.click(input));
 const group = (name: string) => box(`Select all: ${name}`);
 const state = (input: HTMLInputElement) => (input.indeterminate ? "some" : input.checked ? "all" : "none");
 const choice = () => screen.getByRole<HTMLSelectElement>("combobox", { name: "Stay to assign to" });
